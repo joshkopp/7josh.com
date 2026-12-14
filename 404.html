@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Not found | 7josh</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+@font-face{font-family:"Anybody";src:url("/fonts/anybody.woff2") format("woff2");font-weight:100 900;font-stretch:50% 150%;font-display:swap}
+@font-face{font-family:"Schibsted Grotesk";src:url("/fonts/schibsted-grotesk.woff2") format("woff2");font-weight:400 900;font-display:swap}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;display:grid;place-items:center;background:#fff;color:#000;font:400 17px/1.5 "Schibsted Grotesk",system-ui,sans-serif;padding:24px}
+main{display:flex;flex-direction:column;align-items:center;text-align:center;gap:28px}
+svg{width:min(56vw,280px);height:auto;overflow:visible}
+.d{animation:fall 1.6s cubic-bezier(.5,0,.75,0) infinite alternate;transform-box:fill-box;transform-origin:center bottom}
+@keyframes fall{from{transform:translateY(-96px)}to{transform:translateY(0)}}
+h1{margin:0;font-family:"Anybody","Arial Black",sans-serif;font-weight:800;font-stretch:125%;font-size:clamp(30px,5vw,56px);line-height:1;letter-spacing:-.02em}
+a{color:#000;font-weight:600;text-underline-offset:4px}
+a:focus-visible{outline:2px solid #ff3b30;outline-offset:4px}
+@media (prefers-reduced-motion:reduce){.d{animation:none}}
+</style>
+</head>
+<body>
+<main>
+  <svg viewBox="0 0 100 112" aria-hidden="true"><path d="M36 22H80L56.5 63C50.5 73.4 40 89 23 80" fill="none" stroke="#000" stroke-width="10"/><circle class="d" cx="14" cy="104" r="7" fill="#ff3b30"/></svg>
+  <h1>This page doesn't exist.</h1>
+  <a href="/">Go to 7josh.com</a>
+</main>
+</body>
+</html>
