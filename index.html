@@ -19,6 +19,8 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="/fonts/anybody.woff2" as="font" type="font/woff2" crossorigin>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Josh Koppanalil","alternateName":["Joshua Koppanalil","7josh"],"url":"https://7josh.com/","sameAs":["https://joshkoppanalil.com/","https://github.com/joshkopp","https://www.instagram.com/7joshdot/","https://www.snapchat.com/add/seven.josh","https://www.linkedin.com/in/joshkoppanalil"]}</script>
+<script>window.goatcounter={path:function(p){return location.host+p}}</script>
+<script data-goatcounter="https://joshkopp.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 <script>
 (function(){var d=document.documentElement;d.className+=" js";try{if(matchMedia("(prefers-reduced-motion: reduce)").matches){d.className+=" rm"}else if(!sessionStorage.getItem("7j")&&!location.hash){d.className+=" intro";setTimeout(function(){if(!window.__7j)d.classList.remove("intro")},4000)}}catch(e){}})();
 </script>
@@ -65,6 +67,31 @@ a{color:inherit}
 .hey.wave .line:first-child .i{animation:wave .95s cubic-bezier(.3,.6,.4,1)}
 @keyframes wave{0%,100%{transform:none}18%{transform:rotate(-10deg)}38%{transform:rotate(8deg)}58%{transform:rotate(-6deg)}78%{transform:rotate(3deg)}}
 .me p{margin:clamp(14px,2vh,22px) 0 0;max-width:30ch;font-size:clamp(17px,1.35vw,21px);line-height:1.4;color:var(--ink);text-wrap:pretty}
+
+.me .reach{display:inline-flex;align-items:baseline;gap:.42em;max-width:none;margin:clamp(18px,2.6vh,28px) 0 0 2px;padding:.55em 1.05em .6em;border:2.5px solid var(--ink);border-radius:999px;background:var(--paper);box-shadow:4px 4px 0 var(--ink);font-size:clamp(15px,1.3vw,20px);line-height:1;transform:rotate(-1.6deg)}
+.reach b{font-family:var(--disp);font-weight:900;font-stretch:112%;font-size:1.8em;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+
+.acc{position:absolute;right:var(--g);bottom:calc(12px + env(safe-area-inset-bottom));z-index:1;display:flex;align-items:center;width:182px;height:46px;padding:0 16px;border:2.5px solid var(--ink);border-radius:999px;background:var(--paper);box-shadow:4px 4px 0 var(--ink);cursor:text;overflow:hidden;transition:width .45s cubic-bezier(.3,1.3,.5,1),box-shadow .15s,background-color .2s}
+.acc:focus-within{width:240px;box-shadow:4px 4px 0 var(--red)}
+.acc input{position:absolute;inset:0;width:100%;height:100%;padding:0 16px;border:0;background:transparent;color:transparent;caret-color:transparent;font-size:16px;outline:none}
+.acc .ph{font-size:15px;color:var(--mute);white-space:nowrap;transition:opacity .2s,transform .3s}
+.acc.has .ph{opacity:0;transform:translateY(-10px);position:absolute}
+.acc .kb{display:flex;gap:4px;pointer-events:none;font:800 14px/1 var(--disp);font-stretch:110%}
+.acc .kb i{font-style:normal;display:grid;place-items:center;width:1.6em;height:1.75em;border-radius:.35em;background:var(--ink);color:var(--paper);box-shadow:0 .18em 0 #6a6a6a;animation:kpop .34s cubic-bezier(.3,1.7,.5,1) backwards}
+.acc .kb i.old{animation:none}
+.acc .kb i.cur{background:transparent;box-shadow:inset 0 0 0 1.5px #9a9a9a;animation:kblink 1s steps(2) infinite}
+.acc:not(:focus-within) .kb i.cur{display:none}
+.acc .ksk{position:absolute;right:17px;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;pointer-events:none}
+.acc .msg{position:absolute;left:18px;right:40px;color:var(--paper);font:800 15px/1 var(--disp);font-stretch:112%;white-space:nowrap;opacity:0;transition:opacity .3s .55s;pointer-events:none}
+.acc.bad{animation:shake .4s;border-color:var(--red)}
+.acc.bad .kb i{background:var(--red);box-shadow:0 .18em 0 #9e1c22}
+.acc.ok{background:var(--ink);box-shadow:4px 4px 0 var(--red)}
+.acc.ok .kb i,.acc.ok .kb i.old{background:var(--paper);color:var(--ink);box-shadow:none;animation:kdrop .5s calc(var(--k) * 55ms + .1s) cubic-bezier(.5,-.4,.8,.6) forwards}
+.acc.ok .msg{opacity:1}
+@keyframes kpop{from{transform:translateY(.6em) scale(.4);opacity:0}}
+@keyframes kblink{50%{opacity:0}}
+@keyframes kdrop{to{transform:translateY(2.6em) rotate(18deg);opacity:0}}
+@keyframes shake{25%{transform:translateX(-6px)}50%{transform:translateX(6px)}75%{transform:translateX(-3px)}}
 
 .tiles{list-style:none;margin:0;padding:0 8px 8px 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:clamp(112px,15vh,148px);gap:clamp(12px,1.1vw,18px)}
 .tiles li{min-width:0}
@@ -123,7 +150,8 @@ a{color:inherit}
   .wide .tx{flex:none;flex-direction:column;align-items:flex-start;gap:0}
   .wide .lb{font-size:clamp(20px,1.75vw,28px)}
   .wide .hd{margin-top:6px}
-  .foot{position:static;margin-top:26px}
+  .acc{position:relative;right:auto;bottom:auto;margin-top:30px}
+  .foot{position:static;margin-top:22px}
 }
 </style>
 </head>
@@ -139,6 +167,7 @@ a{color:inherit}
       <svg class="mark" viewBox="0 0 100 100" role="img" aria-label="7josh logo"><path class="seven" d="M36 22H80L56.5 63C50.5 73.4 40 89 23 80"/><circle class="sdot" cx="22" cy="22" r="7"/></svg>
       <h1 class="hey"><span class="line"><span class="i">hey</span></span> <span class="line"><span class="i">i'm josh</span></span></h1>
       <p class="fade">i build games, ML stuff and robot code.</p>
+      <p class="reach fade"><span>reached</span> <b><span id="reach" data-n="109">109</span>+</b> <span>people</span></p>
     </section>
     <nav class="links" aria-label="Links">
       <ul class="tiles">
@@ -172,6 +201,7 @@ a{color:inherit}
         </a></li>
       </ul>
     </nav>
+    <label class="acc fade" id="acc"><span class="ph" id="accPh">access code</span><span class="kb" id="accKeys" aria-hidden="true"></span><span class="msg" id="accMsg" aria-live="polite"></span><span class="ksk" aria-hidden="true"></span><input id="accIn" maxlength="10" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="Access code"></label>
     <p class="foot fade">© 2026 Josh Koppanalil</p>
   </div>
   <svg class="top" viewBox="0 0 100 100" aria-hidden="true">
@@ -230,7 +260,7 @@ a{color:inherit}
   const rPx = () => DOT_R * B.s;
   const homePx = () => { const [x, y] = px(HOME.x, HOME.y); return { x, y }; };
   function slotOf(a) {
-    const hr = hero.getBoundingClientRect(), r = a.querySelector('.sk').getBoundingClientRect();
+    const hr = hero.getBoundingClientRect(), r = a.querySelector('.sk, .ksk').getBoundingClientRect();
     return { x: r.left - hr.left + r.width / 2, y: r.top - hr.top + r.height / 2, sz: (r.width / 2) / (DOT_R * B.s), row: a };
   }
 
@@ -592,7 +622,7 @@ a{color:inherit}
 
   hero.addEventListener('click', e => {
     if (introOn || RM.matches || justDragged || st === 'drag') return;
-    if (e.target.closest('a,button,.hit')) return;
+    if (e.target.closest('a,button,.hit,.acc')) return;
     if (e.target.closest('.hey')) waveHey();
     const [x, y] = local(e);
     hopTo(x, y, false);
@@ -633,6 +663,7 @@ a{color:inherit}
 
   addEventListener('keydown', e => {
     if (e.key !== '7' || e.metaKey || e.ctrlKey || e.altKey || introOn || RM.matches) return;
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test((d.activeElement && d.activeElement.tagName) || '')) return;
     rain();
   });
 
@@ -650,6 +681,77 @@ a{color:inherit}
     tiles[(i + dir + tiles.length) % tiles.length].focus();
   });
   d.addEventListener('touchstart', () => {}, { passive: true });
+
+  /* ---------- people reached (same total as joshkoppanalil.com) ---------- */
+  const reachEl = d.getElementById('reach');
+  let reachNow = +reachEl.dataset.n;
+  function countTo(n) {
+    const from = reachNow, start = performance.now(), dur = RM.matches ? 0 : 1500;
+    reachNow = n;
+    const tick = now => {
+      const u = dur ? clamp((now - start) / dur, 0, 1) : 1;
+      reachEl.textContent = Math.round(lerp(from, n, outExpo(u))).toLocaleString('en-US');
+      if (u < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+  (() => {
+    const SB = 'https://nvfxdzxdlizznrknmunl.supabase.co', SBH = { apikey: 'sb_publishable_exrSq3la18u98vwYxoddFQ_YDQoYBnC' }, MONYX = 40;
+    const site = fetch('https://joshkopp.goatcounter.com/counter/TOTAL.json').then(r => r.json()).then(j => (parseInt(String(j.count).replace(/\D/g, ''), 10) || 0) + 359);
+    const accts = fetch(SB + '/rest/v1/rpc/reach_count', { method: 'POST', headers: { ...SBH, 'Content-Type': 'application/json' }, body: '{}' })
+      .then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => (+j.games || 0) + (+j.monyx || 0))
+      .catch(() => fetch(SB + '/rest/v1/profiles?select=id', { method: 'HEAD', headers: { ...SBH, Prefer: 'count=exact' } })
+        .then(r => { const m = /\/(\d+)$/.exec(r.headers.get('content-range') || ''); if (!m) throw 0; return +m[1] + MONYX; }));
+    Promise.allSettled([site, accts]).then(rs => {
+      const ok = rs.filter(r => r.status === 'fulfilled');
+      if (!ok.length) return;
+      const n = ok.reduce((t, r) => t + r.value, 0);
+      const go = () => { if (introOn) return setTimeout(go, 250); if (n !== reachNow) countTo(n); };
+      go();
+    });
+  })();
+
+  /* ---------- access code ---------- */
+  const acc = d.getElementById('acc'), accIn = d.getElementById('accIn'), accKeys = d.getElementById('accKeys'), accPh = d.getElementById('accPh'), accMsg = d.getElementById('accMsg');
+  const FNV = v => [...v].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
+  const CODE = 1261860442;
+  const UNLOCK = ''; // where the code takes you. Empty for now.
+  let accBusy = false, shown = '';
+  function drawKeys() {
+    const v = accIn.value.replace(/[^a-z0-9]/gi, '').slice(0, 10);
+    if (v !== accIn.value) accIn.value = v;
+    acc.classList.toggle('has', !!v);
+    accKeys.innerHTML = [...v].map((c, i) => '<i' + (i < shown.length && shown[i] === c ? ' class="old"' : '') + ' style="--k:' + i + '">' + c.toUpperCase() + '</i>').join('') + (v.length < 10 ? '<i class="cur"></i>' : '');
+    shown = v;
+  }
+  function resetAcc() {
+    accBusy = false; acc.classList.remove('ok', 'got'); accMsg.textContent = '';
+    accIn.value = ''; shown = ''; drawKeys();
+    if (target && target.row === acc) seekHome();
+  }
+  function unlock() {
+    accBusy = true;
+    acc.classList.add('ok');
+    const cur = accKeys.querySelector('.cur'); if (cur) cur.remove();
+    accMsg.textContent = "you're in";
+    accIn.blur();
+    if (!RM.matches && !introOn) { const s = slotOf(acc); s.fast = true; seek(s); }
+    setTimeout(() => { if (UNLOCK) location.href = UNLOCK; else resetAcc(); }, 2600);
+  }
+  function tryCode(enter) {
+    const v = accIn.value.trim().toLowerCase();
+    if (!v || accBusy) return;
+    if (FNV(v) === CODE) { unlock(); return; }
+    if (!enter) return;
+    acc.classList.remove('bad'); void acc.offsetWidth; acc.classList.add('bad');
+    accPh.textContent = 'wrong code';
+    setTimeout(() => { accIn.value = ''; shown = ''; drawKeys(); acc.classList.remove('bad'); }, 650);
+    setTimeout(() => { accPh.textContent = 'access code'; }, 1800);
+  }
+  accIn.addEventListener('input', () => { if (!accBusy) { drawKeys(); tryCode(false); } });
+  accIn.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); tryCode(true); } });
+  addEventListener('pageshow', e => { if (e.persisted) resetAcc(); });
+  drawKeys();
 
   /* ---------- boot ---------- */
   let rz = 0, lastW = innerWidth;
