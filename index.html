@@ -172,7 +172,7 @@ a{color:inherit}
       <svg class="mark" viewBox="0 0 100 100" role="img" aria-label="7josh logo"><path class="seven" d="M36 22H80L56.5 63C50.5 73.4 40 89 23 80"/><circle class="sdot" cx="22" cy="22" r="7"/></svg>
       <h1 class="hey"><span class="line"><span class="i">hey</span></span> <span class="line"><span class="i">i'm josh</span></span></h1>
       <p class="fade">i build games, ML stuff and robot code.</p>
-      <p class="reach fade"><span>reached</span> <b><span id="reach" data-n="109">109</span>+</b> <span>people</span></p>
+      <p class="reach fade"><span>reached</span> <b><span id="reach" data-n="1592">1,592</span>+</b> <span>people</span></p>
     </section>
     <nav class="links" aria-label="Links">
       <ul class="tiles">
@@ -687,7 +687,7 @@ a{color:inherit}
   });
   d.addEventListener('touchstart', () => {}, { passive: true });
 
-  /* ---------- people reached (same total as joshkoppanalil.com) ---------- */
+  /* ---------- people reached (same total as joshkoppanalil.com: site visitors + accounts + YouTube subscribers) ---------- */
   const reachEl = d.getElementById('reach');
   let reachNow = +reachEl.dataset.n;
   function countTo(n) {
@@ -701,7 +701,7 @@ a{color:inherit}
     requestAnimationFrame(tick);
   }
   (() => {
-    const SB = 'https://nvfxdzxdlizznrknmunl.supabase.co', SBH = { apikey: 'sb_publishable_exrSq3la18u98vwYxoddFQ_YDQoYBnC' }, MONYX = 40;
+    const SB = 'https://nvfxdzxdlizznrknmunl.supabase.co', SBH = { apikey: 'sb_publishable_exrSq3la18u98vwYxoddFQ_YDQoYBnC' }, MONYX = 40, YT = 1483;
     const site = fetch('https://joshkopp.goatcounter.com/counter/TOTAL.json').then(r => r.json()).then(j => (parseInt(String(j.count).replace(/\D/g, ''), 10) || 0) + 359);
     const accts = fetch(SB + '/rest/v1/rpc/reach_count', { method: 'POST', headers: { ...SBH, 'Content-Type': 'application/json' }, body: '{}' })
       .then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => (+j.games || 0) + (+j.monyx || 0))
@@ -710,7 +710,7 @@ a{color:inherit}
     Promise.allSettled([site, accts]).then(rs => {
       const ok = rs.filter(r => r.status === 'fulfilled');
       if (!ok.length) return;
-      const n = ok.reduce((t, r) => t + r.value, 0);
+      const n = YT + ok.reduce((t, r) => t + r.value, 0);
       const go = () => { if (introOn) return setTimeout(go, 250); if (n !== reachNow) countTo(n); };
       go();
     });
@@ -720,7 +720,6 @@ a{color:inherit}
   const acc = d.getElementById('acc'), accIn = d.getElementById('accIn'), accKeys = d.getElementById('accKeys'), accPh = d.getElementById('accPh'), accMsg = d.getElementById('accMsg');
   const FNV = v => [...v].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
   const CODE = 1261860442;
-  const UNLOCK = ''; // where the code takes you. Empty for now.
   let accBusy = false, shown = '';
   function drawKeys() {
     const v = accIn.value.replace(/[^a-z0-9]/gi, '').slice(0, 10);
@@ -734,19 +733,20 @@ a{color:inherit}
     accIn.value = ''; shown = ''; drawKeys();
     if (target && target.row === acc) seekHome();
   }
-  function unlock() {
+  function unlock(v) {
     accBusy = true;
+    try { localStorage.setItem('7j-lab', '1'); } catch (e) {}
     acc.classList.add('ok');
     const cur = accKeys.querySelector('.cur'); if (cur) cur.remove();
     accMsg.textContent = "you're in";
     accIn.blur();
     if (!RM.matches && !introOn) { const s = slotOf(acc); s.fast = true; seek(s); }
-    setTimeout(() => { if (UNLOCK) location.href = UNLOCK; else resetAcc(); }, 2600);
+    setTimeout(() => { location.href = '/' + v + '/'; }, RM.matches ? 300 : 1350); // each code opens the folder with its own name
   }
   function tryCode(enter) {
     const v = accIn.value.trim().toLowerCase();
     if (!v || accBusy) return;
-    if (FNV(v) === CODE) { unlock(); return; }
+    if (FNV(v) === CODE) { unlock(v); return; }
     if (!enter) return;
     acc.classList.remove('bad'); void acc.offsetWidth; acc.classList.add('bad');
     accPh.textContent = 'wrong code';
