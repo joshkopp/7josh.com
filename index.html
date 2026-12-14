@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>7josh | Josh Koppanalil</title>
-<meta name="description" content="Josh Koppanalil builds ML models, apps and games, and programs robots for FRC team 2687.">
+<meta name="description" content="Hey, I'm Josh. Instagram, Snapchat, WhatsApp, LinkedIn, email and my portfolio, all in one place.">
 <link rel="canonical" href="https://7josh.com/">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -12,157 +12,115 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://7josh.com/">
 <meta property="og:title" content="7josh">
-<meta property="og:description" content="Josh Koppanalil. ML models, apps, games and robot code.">
+<meta property="og:description" content="Hey, I'm Josh. All my links in one place.">
 <meta property="og:image" content="https://7josh.com/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="/fonts/anybody.woff2" as="font" type="font/woff2" crossorigin>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Josh Koppanalil","alternateName":["Joshua Koppanalil","7josh"],"url":"https://7josh.com/","sameAs":["https://joshkoppanalil.com/","https://github.com/joshkopp","https://www.linkedin.com/in/joshkoppanalil"]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Josh Koppanalil","alternateName":["Joshua Koppanalil","7josh"],"url":"https://7josh.com/","sameAs":["https://joshkoppanalil.com/","https://www.instagram.com/7joshdot/","https://www.snapchat.com/add/seven.josh","https://www.linkedin.com/in/joshkoppanalil"]}</script>
 <script>
 (function(){var d=document.documentElement;d.className+=" js";try{if(!matchMedia("(prefers-reduced-motion: reduce)").matches&&!sessionStorage.getItem("7j")&&!location.hash){d.className+=" intro";setTimeout(function(){if(!window.__7j)d.classList.remove("intro")},4000)}}catch(e){}})();
 </script>
 <style>
 @font-face{font-family:"Anybody";src:url("/fonts/anybody.woff2") format("woff2");font-weight:100 900;font-stretch:50% 150%;font-display:swap}
 @font-face{font-family:"Schibsted Grotesk";src:url("/fonts/schibsted-grotesk.woff2") format("woff2");font-weight:400 900;font-display:swap}
-:root{--ink:#000;--paper:#fff;--dot:#ff3b30;--mute:#5e5e5e;--mute-d:#a6a6a6;--g:clamp(20px,3.6vw,56px);--disp:"Anybody","Arial Black",sans-serif}
+:root{--ink:#000;--paper:#fff;--red:#ff3b30;--mute:#5e5e5e;--g:clamp(20px,3.6vw,56px);--disp:"Anybody","Arial Black",sans-serif;--slot:clamp(44px,3.6vw,58px);--sx:calc(var(--slot) / 2);--dot:clamp(13px,1.1vw,17px)}
 *,*::before,*::after{box-sizing:border-box}
-html{scrollbar-gutter:stable;-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+html{-webkit-text-size-adjust:100%}
 html.intro,html.intro body{overflow:hidden}
 body{margin:0;background:var(--paper);color:var(--ink);font:400 17px/1.5 "Schibsted Grotesk",system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
 a{color:inherit}
-::selection{background:var(--dot);color:#fff}
-:focus-visible{outline:2px solid var(--dot);outline-offset:4px}
-.nw{white-space:nowrap}
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+::selection{background:var(--red);color:#fff}
+:focus-visible{outline:2px solid var(--red);outline-offset:4px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
-/* hero */
-.hero{position:relative;height:100vh;height:100svh;min-height:540px;overflow:hidden;-webkit-user-select:none;user-select:none;--m:min(40vw,44svh,520px);--mx:62%;--my:41%}
-.layer{position:absolute;inset:0}
-.dark{z-index:1;background:#000;display:none}
+.hero{position:relative;overflow:hidden;-webkit-user-select:none;user-select:none}
+.dark{position:absolute;inset:0;z-index:1;background:#000;display:none}
 .intro .dark{display:block}
-.light{z-index:2;background:var(--paper)}
+.light{position:relative;z-index:2;min-height:100vh;min-height:100svh;background:var(--paper);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:center;column-gap:clamp(48px,7vw,140px);padding:clamp(92px,13vh,150px) var(--g) clamp(84px,11vh,130px)}
 .intro .light{clip-path:circle(0 at 50% 50%)}
-.field{position:absolute;inset:0;width:100%;height:100%;display:block}
-.mark{position:absolute;left:var(--mx);top:var(--my);width:var(--m);height:var(--m);transform:translate(-50%,-50%);overflow:visible}
+.field{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:0}
+.me,.links,.bar,.foot{position:relative;z-index:1}
+
+.mark{overflow:visible}
+.me .mark{display:block;--mw:clamp(200px,22vw,340px);width:var(--mw);height:var(--mw);margin-left:calc(var(--mw) * -.15)}
+.dark .mark,.top{position:absolute;left:var(--ox,0);top:var(--oy,0);width:var(--ow,0);height:var(--ow,0)}
 .seven{fill:none;stroke-width:10;stroke-miterlimit:4}
 .light .seven{stroke:var(--ink)}
 .dark .seven{stroke:#fff}
-.top{z-index:3;pointer-events:none}
-.top .dot circle,.top .extra{fill:var(--dot)}
-.ring{fill:none;stroke:var(--dot);opacity:0}
+.sdot{fill:var(--red)}
+.js .sdot{display:none}
+.top{z-index:3;pointer-events:none;display:none;overflow:visible}
+.js .top{display:block}
+.top .dot circle,.top .extra{fill:var(--red)}
+.ring{fill:none;stroke:var(--red);opacity:0}
 .hit{fill:transparent;pointer-events:auto;cursor:grab;touch-action:none}
 .top.grab .hit{cursor:grabbing}
-.dot circle{transform-box:fill-box;transform-origin:center;transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
-.hit:hover+.dot circle{transform:scale(1.14)}
+.top.busy .hit{pointer-events:none}
 
-.nav{position:absolute;top:0;left:0;right:0;z-index:2;display:flex;justify-content:space-between;align-items:center;padding:calc(14px + env(safe-area-inset-top)) var(--g) 14px}
-.wordmark{font:800 22px/1 var(--disp);font-stretch:125%;letter-spacing:-.02em;text-decoration:none;padding:8px 0}
-.nav nav{display:flex;gap:clamp(20px,2.6vw,40px)}
-.nav nav a,.acts a{font-weight:500;text-decoration:none;padding:10px 0;background:linear-gradient(currentColor,currentColor) 0 calc(100% - 6px)/0 2px no-repeat;transition:background-size .25s ease}
-.nav nav a:hover,.acts a:hover{background-size:100% 2px}
+.hey{margin:clamp(18px,3vh,34px) 0 0;--fs:100px;--st:125%;font-family:var(--disp);font-weight:900;font-size:var(--fs);font-stretch:var(--st);line-height:.9;letter-spacing:-.012em}
+.hey .line{display:block;white-space:nowrap}
+.hey .i{display:inline-block}
+.me p{margin:clamp(14px,2vh,22px) 0 0;max-width:30ch;font-size:clamp(17px,1.35vw,21px);line-height:1.4;color:var(--mute);text-wrap:pretty}
 
-.name{position:absolute;left:var(--g);right:var(--g);bottom:calc(var(--g) * .72 + env(safe-area-inset-bottom));z-index:2;--fs:9vw;--st:150%}
-.name h1{margin:0;font-family:var(--disp);font-weight:900;font-size:var(--fs);font-stretch:var(--st);line-height:.84;letter-spacing:-.005em;text-transform:uppercase}
-.name .line{display:block;white-space:nowrap}
-.name .i{display:inline-block}
-.name p{margin:0;position:absolute;right:0;bottom:calc(var(--fs) * .84 + clamp(10px,1.2vw,18px));max-width:31ch;font-size:clamp(16px,1.3vw,20px);line-height:1.4;text-wrap:pretty}
-.intro .name .i,.intro .fade{opacity:0}
+.links{list-style:none;margin:0;padding:0;border-top:2px solid var(--ink)}
+.links li{border-bottom:2px solid var(--ink)}
+.lk{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;column-gap:16px;min-height:56px;padding:clamp(14px,2.3vh,26px) clamp(14px,1.4vw,22px) clamp(14px,2.3vh,26px) var(--slot);text-decoration:none}
+.lk .slot{position:absolute;left:var(--sx);top:50%;width:var(--dot);height:var(--dot);margin:calc(var(--dot) / -2) 0 0 calc(var(--dot) / -2);border-radius:50%}
+html:not(.js) .lk .slot{background:var(--red);transform:scale(0)}
+.lk .lb{font-family:var(--disp);font-weight:800;font-stretch:118%;font-size:clamp(24px,3vw,50px);line-height:1.05;letter-spacing:-.015em}
+.lk .hd{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:clamp(14px,1.15vw,18px);color:var(--mute)}
+.lk:hover,.lk:focus-visible,.lk:active,.lk.sel{background:var(--ink);color:var(--paper);outline:none}
+.lk:hover .hd,.lk:focus-visible .hd,.lk:active .hd,.lk.sel .hd{color:#c4c4c4}
+html:not(.js) .lk:hover .slot,html:not(.js) .lk:focus-visible .slot{transform:scale(1)}
 
-@media (min-width:761px) and (max-aspect-ratio:4/5){.hero{--m:min(70vw,44svh,620px);--mx:50%;--my:42%}}
-@media (max-width:760px){
-  .hero{--m:min(92vw,44svh,420px);--mx:50%;--my:45%}
-  .name p{position:static;margin-top:16px;max-width:34ch}
+.bar{position:absolute;top:0;left:0;right:0;padding:calc(14px + env(safe-area-inset-top)) var(--g) 0}
+.wordmark{display:inline-block;padding:8px 0;font:800 22px/1 var(--disp);font-stretch:125%;letter-spacing:-.02em;text-decoration:none}
+.foot{position:absolute;left:var(--g);bottom:calc(18px + env(safe-area-inset-bottom));margin:0;font-size:14px;color:var(--mute)}
+.intro .fade,.intro .hey .i,.intro .lk{opacity:0}
+
+@media (max-width:899px){
+  :root{--sx:calc(var(--g) + 14px)}
+  .light{display:block;padding:calc(70px + env(safe-area-inset-top)) var(--g) calc(26px + env(safe-area-inset-bottom))}
+  .me .mark{--mw:clamp(140px,40vw,210px)}
+  .hey{margin-top:clamp(12px,2.4vh,24px)}
+  .links{margin:clamp(26px,4vh,40px) calc(var(--g) * -1) 0}
+  .lk{padding-left:calc(var(--g) + 34px);padding-right:var(--g);min-height:54px}
+  .foot{position:static;margin-top:22px}
 }
-
-/* work */
-.work{padding:clamp(88px,11vw,168px) var(--g) clamp(72px,9vw,140px)}
-.work h2{margin:0 0 clamp(32px,4.5vw,64px);font-family:var(--disp);font-weight:800;font-stretch:125%;font-size:clamp(40px,6vw,96px);line-height:.95;letter-spacing:-.02em;max-width:11ch}
-.list{list-style:none;margin:0 calc(var(--g) * -1);padding:0;border-top:2px solid var(--ink)}
-.list li{border-bottom:2px solid var(--ink)}
-.list a{position:relative;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:baseline;column-gap:32px;padding:clamp(16px,1.7vw,24px) var(--g) clamp(16px,1.7vw,24px) calc(var(--g) + clamp(26px,2.6vw,40px));text-decoration:none}
-.list a::before{content:"";position:absolute;left:var(--g);top:50%;width:clamp(12px,1.1vw,16px);height:clamp(12px,1.1vw,16px);border-radius:50%;background:var(--dot);transform:translateY(-50%) scale(0)}
-.list .t{font-family:var(--disp);font-weight:800;font-stretch:118%;font-size:clamp(26px,3.1vw,50px);line-height:1.05;letter-spacing:-.015em}
-.list .dsc{color:var(--mute);font-size:clamp(15px,1.15vw,18px);line-height:1.4}
-.list a:hover,.list a:focus-visible,.list a:active{background:var(--ink);color:var(--paper);outline:none}
-.list a:hover .dsc,.list a:focus-visible .dsc,.list a:active .dsc{color:#c4c4c4}
-.list a:hover::before,.list a:focus-visible::before,.list a:active::before{transform:translateY(-50%) scale(1)}
-@media (hover:hover){.list a::before{transition:transform .2s cubic-bezier(.3,1.6,.5,1)}}
-@media (max-width:760px){.list a{grid-template-columns:minmax(0,1fr);row-gap:6px}}
-
-/* contact */
-.contact{background:var(--ink);color:var(--paper);padding:clamp(96px,12vw,180px) var(--g) calc(22px + env(safe-area-inset-bottom))}
-.mail{display:block;width:fit-content;max-width:100%;font-family:var(--disp);font-weight:800;font-stretch:112%;font-size:8vw;line-height:1.1;letter-spacing:-.025em;text-decoration:none;white-space:nowrap}
-.mail .i{display:inline-block}
-.pd{position:relative;color:transparent}
-.pd::after{content:"";position:absolute;left:50%;bottom:.245em;width:.2em;height:.2em;margin-left:-.1em;border-radius:50%;background:var(--dot)}
-.mail:hover .pd::after,.mail:focus-visible .pd::after{animation:hop .6s cubic-bezier(.3,.7,.4,1)}
-@keyframes hop{0%,100%{transform:none}35%{transform:translateY(-.5em) scale(.85,1.15)}68%{transform:translateY(0) scale(1.3,.7)}84%{transform:scale(.92,1.08)}}
-.acts{display:flex;flex-wrap:wrap;align-items:center;gap:12px 30px;margin-top:clamp(28px,3.4vw,48px)}
-.copy{font:inherit;font-weight:600;color:var(--paper);background:none;border:2px solid var(--paper);border-radius:999px;min-height:48px;padding:0 24px;cursor:pointer;transition:background-color .15s,color .15s}
-.copy:hover{background:var(--paper);color:var(--ink)}
-.foot{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:clamp(64px,8vw,120px);padding-top:18px;border-top:1px solid #333;color:var(--mute-d);font-size:14px}
-.foot svg{width:30px;height:30px;overflow:visible;flex:none}
-@media (max-width:760px){.mail{font-stretch:92%}}
 </style>
 </head>
 <body>
-<section class="hero" id="top" aria-label="Josh Koppanalil">
-  <div class="layer dark" aria-hidden="true">
+<main class="hero" id="top">
+  <div class="dark" aria-hidden="true">
     <svg class="mark" viewBox="0 0 100 100"><path class="seven" d="M36 22H80L56.5 63C50.5 73.4 40 89 23 80"/></svg>
   </div>
-  <div class="layer light">
+  <div class="light">
     <canvas class="field" aria-hidden="true"></canvas>
-    <header class="nav fade">
-      <a class="wordmark" href="/" aria-label="7josh home">7josh</a>
-      <nav aria-label="Main"><a href="#work">Work</a><a href="#contact">Email</a></nav>
-    </header>
-    <svg class="mark" viewBox="0 0 100 100" role="img" aria-label="7josh logo"><path class="seven" d="M36 22H80L56.5 63C50.5 73.4 40 89 23 80"/></svg>
-    <div class="name">
-      <h1><span class="line"><span class="i">Josh</span></span> <span class="line"><span class="i">Koppanalil</span></span></h1>
-      <p class="fade">I build ML models, apps and games, and program robots for FRC team 2687.</p>
-    </div>
+    <header class="bar fade"><a class="wordmark" href="/" aria-label="7josh home">7josh</a></header>
+    <section class="me">
+      <svg class="mark" viewBox="0 0 100 100" role="img" aria-label="7josh logo"><path class="seven" d="M36 22H80L56.5 63C50.5 73.4 40 89 23 80"/><circle class="sdot" cx="22" cy="22" r="7"/></svg>
+      <h1 class="hey"><span class="line"><span class="i">hey</span></span> <span class="line"><span class="i">i'm josh</span></span></h1>
+      <p class="fade">i build games, ML stuff and robot code.</p>
+    </section>
+    <nav aria-label="Links">
+      <ul class="links">
+        <li><a class="lk" href="https://www.instagram.com/7joshdot/"><span class="slot" aria-hidden="true"></span><span class="lb">Instagram</span><span class="hd">@7joshdot</span></a></li>
+        <li><a class="lk" href="https://wa.me/" data-n="92880247371"><span class="slot" aria-hidden="true"></span><span class="lb">WhatsApp</span><span class="hd">message me</span></a></li>
+        <li><a class="lk" href="https://www.snapchat.com/add/seven.josh"><span class="slot" aria-hidden="true"></span><span class="lb">Snapchat</span><span class="hd">seven.josh</span></a></li>
+        <li><a class="lk" href="https://www.linkedin.com/in/joshkoppanalil"><span class="slot" aria-hidden="true"></span><span class="lb">LinkedIn</span><span class="hd">Josh Koppanalil</span></a></li>
+        <li><a class="lk" href="mailto:josh@7josh.com"><span class="slot" aria-hidden="true"></span><span class="lb">Email</span><span class="hd">josh@7josh.com</span></a></li>
+        <li><a class="lk" href="https://joshkoppanalil.com/"><span class="slot" aria-hidden="true"></span><span class="lb">Portfolio</span><span class="hd">joshkoppanalil.com</span></a></li>
+      </ul>
+    </nav>
+    <p class="foot fade">© 2026 Josh Koppanalil</p>
   </div>
-  <svg class="mark top" viewBox="0 0 100 100" aria-hidden="true">
+  <svg class="top" viewBox="0 0 100 100" aria-hidden="true">
     <circle class="ring" cx="22" cy="22" r="7"/>
     <circle class="hit" cx="22" cy="22" r="14"/>
     <g class="dot" transform="translate(22 22)"><circle r="7"/></g>
   </svg>
-</section>
-
-<main>
-<section class="work" id="work" aria-labelledby="work-h">
-  <h2 id="work-h">Try what I've built.</h2>
-  <ul class="list">
-    <li><a href="https://www.monyx.pro"><span class="t">Monyx</span><span class="dsc">Venmo-style payments on Solana. I <span class="nw">co-founded</span> it.</span></a></li>
-    <li><a href="https://frc-predictor-c8bkzggpngxjfjmcdfntmr.streamlit.app/"><span class="t">FRC Match Predictor</span><span class="dsc">Pick six robotics teams and it calls the winner.</span></a></li>
-    <li><a href="https://joshkoppanalil.com/digits/"><span class="t">Digit Classifier</span><span class="dsc">Write a digit. A neural net I trained reads it live.</span></a></li>
-    <li><a href="https://joshkoppanalil.com/frcvision/"><span class="t">FRC Note Detector</span><span class="dsc">A YOLO model I trained finds game pieces in your photos.</span></a></li>
-    <li><a href="https://joshkoppanalil.com/lds/"><span class="t">Chemistry Lab</span><span class="dsc">500+ compounds. Watch each one build, then spin it in 3D.</span></a></li>
-    <li><a href="https://joshkoppanalil.com/brilliant/"><span class="t">Brilliant Response</span><span class="dsc">Screenshot a text, pick a vibe, get three replies.</span></a></li>
-    <li><a href="https://joshkoppanalil.com/onchain/"><span class="t">Above Board</span><span class="dsc">A dice game you can prove isn't rigged.</span></a></li>
-    <li><a href="https://joshkoppanalil.com/treelab/"><span class="t">Tree Lab</span><span class="dsc">Random forests and XGBoost, explained by playing with them.</span></a></li>
-    <li><a href="https://joshkoppanalil.com/argmap/"><span class="t">Argument Map</span><span class="dsc">Paste a debate case and see where it's weak.</span></a></li>
-    <li><a href="https://joshkoppanalil.com/sorting/"><span class="t">Sorting Library</span><span class="dsc">38 sorting algorithms. Race any two.</span></a></li>
-    <li><a href="https://joshkoppanalil.com/allproj/"><span class="t">Everything else</span><span class="dsc">20+ live projects on joshkoppanalil.com</span></a></li>
-  </ul>
-</section>
-
-<section class="contact" id="contact" aria-label="Contact">
-  <a class="mail" href="mailto:josh@7josh.com"><span class="i">josh@7josh<span class="pd">.</span>com</span></a>
-  <div class="acts">
-    <button class="copy" type="button">Copy email</button>
-    <a href="https://github.com/joshkopp">GitHub</a>
-    <a href="https://www.linkedin.com/in/joshkoppanalil">LinkedIn</a>
-    <a href="https://joshkoppanalil.com/">joshkoppanalil.com</a>
-  </div>
-  <footer class="foot">
-    <span>© 2026 Josh Koppanalil</span>
-    <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="22" cy="22" r="7" fill="#ff3b30"/><path d="M36 22H80L56.5 63C50.5 73.4 40 89 23 80" fill="none" stroke="#fff" stroke-width="10"/></svg>
-  </footer>
-  <span class="sr" role="status" aria-live="polite"></span>
-</section>
 </main>
 
 <script>
@@ -172,16 +130,19 @@ a{color:inherit}
   const RM = matchMedia('(prefers-reduced-motion: reduce)');
   const hero = d.querySelector('.hero');
   const light = hero.querySelector('.light');
+  const lightMark = light.querySelector('.mark');
   const darkSeven = hero.querySelector('.dark .seven');
   const topSvg = hero.querySelector('.top');
   const dotG = topSvg.querySelector('.dot');
   const ring = topSvg.querySelector('.ring');
   const hit = topSvg.querySelector('.hit');
-  const nameEl = hero.querySelector('.name');
-  const lineEls = [...nameEl.querySelectorAll('.i')];
-  const fades = [...hero.querySelectorAll('.fade')];
-  const cv = hero.querySelector('.field');
+  const hey = light.querySelector('.hey');
+  const heyLines = [...hey.querySelectorAll('.i')];
+  const fades = [...light.querySelectorAll('.fade')];
+  const rows = [...light.querySelectorAll('.lk')];
+  const cv = light.querySelector('.field');
   const ctx = cv.getContext('2d');
+  const themeMeta = d.querySelector('meta[name=theme-color]');
   const HOME = { x: 22, y: 22 }, DOT_R = 7, TAU = Math.PI * 2, SVGNS = 'http://www.w3.org/2000/svg';
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const lerp = (a, b, t) => a + (b - a) * t;
@@ -192,16 +153,27 @@ a{color:inherit}
   const inQuad = t => t * t;
   const outBack = t => { const c = 1.9; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
 
+  const wa = d.querySelector('[data-n]');
+  wa.href = 'https://wa.me/' + wa.dataset.n.split('').reverse().join('');
+
   /* ---------- geometry ---------- */
   let B = { x: 0, y: 0, s: 1, w: 1, h: 1 };
   function measure() {
-    const hr = hero.getBoundingClientRect(), mr = topSvg.getBoundingClientRect();
-    B = { x: mr.left - hr.left, y: mr.top - hr.top, s: mr.width / 100 || 1, w: hr.width, h: hr.height };
+    const hr = hero.getBoundingClientRect(), mr = lightMark.getBoundingClientRect();
+    const x = mr.left - hr.left, y = mr.top - hr.top;
+    hero.style.setProperty('--ox', x + 'px');
+    hero.style.setProperty('--oy', y + 'px');
+    hero.style.setProperty('--ow', mr.width + 'px');
+    B = { x, y, s: mr.width / 100 || 1, w: hr.width, h: hr.height };
   }
   const px = (ux, uy) => [B.x + ux * B.s, B.y + uy * B.s];
   const local = e => { const r = hero.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   const rPx = () => DOT_R * B.s;
   const homePx = () => { const [x, y] = px(HOME.x, HOME.y); return { x, y }; };
+  function slotOf(a) {
+    const hr = hero.getBoundingClientRect(), r = a.querySelector('.slot').getBoundingClientRect();
+    return { x: r.left - hr.left + r.width / 2, y: r.top - hr.top + r.height / 2, sz: (r.width / 2) / (DOT_R * B.s), row: a };
+  }
 
   function drawDot(ux, uy, sx = 1, sy = 1, ang = 0) {
     dotG.setAttribute('transform', 'translate(' + ux.toFixed(2) + ' ' + uy.toFixed(2) + ') rotate(' + ang.toFixed(1) + ') scale(' + sx.toFixed(3) + ' ' + sy.toFixed(3) + ')');
@@ -210,45 +182,37 @@ a{color:inherit}
   }
 
   /* ---------- type fitting ---------- */
-  const stretchFinal = () => innerWidth >= 1000 ? 150 : innerWidth >= 640 ? 125 : 106;
-  function fitName() {
+  const wide = () => innerWidth >= 900;
+  const stretchFinal = () => wide() ? 125 : 106;
+  function fitHey() {
     const s = stretchFinal();
-    nameEl.style.setProperty('--st', s + '%');
-    nameEl.style.setProperty('--fs', '100px');
+    hey.style.setProperty('--st', s + '%');
+    hey.style.setProperty('--fs', '100px');
     let w = 0;
-    lineEls.forEach(el => {
+    heyLines.forEach(el => {
       const keep = el.style.fontStretch;
       el.style.fontStretch = s + '%';
       w = Math.max(w, el.getBoundingClientRect().width);
       el.style.fontStretch = keep;
     });
-    const max = Math.min(170, hero.clientHeight * .155);
-    nameEl.style.setProperty('--fs', Math.max(28, Math.min(max, Math.floor(nameEl.clientWidth / w * 99.4))) + 'px');
+    const cap = wide() ? Math.min(136, innerHeight * .15) : 68;
+    hey.style.setProperty('--fs', Math.max(30, Math.min(cap, Math.floor(hey.clientWidth / w * 99))) + 'px');
   }
-  const mail = d.querySelector('.mail');
-  function fitMail() {
-    const inner = mail.querySelector('.i');
-    mail.style.fontSize = '100px';
-    const w = inner.getBoundingClientRect().width;
-    const pcs = getComputedStyle(mail.parentElement), avail = mail.parentElement.clientWidth - parseFloat(pcs.paddingLeft) - parseFloat(pcs.paddingRight);
-    mail.style.fontSize = Math.min(168, Math.floor(avail / w * 98.5)) + 'px';
-  }
-  function fitAll() { fitName(); fitMail(); }
 
   /* ---------- dot field ---------- */
   let FW = 0, FH = 0, pts = new Float32Array(0), baseR = 1.2;
   function buildField() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    FW = hero.clientWidth; FH = hero.clientHeight;
+    FW = light.clientWidth; FH = light.clientHeight;
     cv.width = Math.round(FW * dpr); cv.height = Math.round(FH * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const gap = FW < 700 ? 19 : 24;
     baseR = FW < 700 ? 1.05 : 1.2;
-    const cols = Math.floor(FW / gap) + 2, rows = Math.floor(FH / gap) + 2;
-    const ox = (FW - (cols - 1) * gap) / 2, oy = (FH - (rows - 1) * gap) / 2;
-    pts = new Float32Array(cols * rows * 2);
+    const cols = Math.floor(FW / gap) + 2, rws = Math.floor(FH / gap) + 2;
+    const ox = (FW - (cols - 1) * gap) / 2, oy = (FH - (rws - 1) * gap) / 2;
+    pts = new Float32Array(cols * rws * 2);
     let k = 0;
-    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { pts[k++] = ox + i * gap; pts[k++] = oy + j * gap; }
+    for (let j = 0; j < rws; j++) for (let i = 0; i < cols; i++) { pts[k++] = ox + i * gap; pts[k++] = oy + j * gap; }
   }
   const ripples = [];
   const ptr = { x: -1e4, y: -1e4, t: -1e4 };
@@ -285,6 +249,7 @@ a{color:inherit}
 
   /* ---------- the dot ---------- */
   let st = 'home', hop = null, waitUntil = 0, restT = 0, hist = [], dragged = false, justDragged = false, grab = [0, 0];
+  let target = null, sz = 1, szT = 1;
   const P = { x: 0, y: 0 }, V = { x: 0, y: 0 }, G = 2600;
   let q = 0, qv = 0, qa = 0;
   const extras = [];
@@ -294,14 +259,17 @@ a{color:inherit}
     q = -clamp(speed / 2400, .1, .42); qv = 0; qa = ang;
   }
   function hopTo(tx, ty, toHome, opts) {
-    const r = rPx();
+    const r = rPx(), o = opts || {};
     tx = clamp(tx, r, B.w - r); ty = clamp(ty, r, B.h - r);
-    const o = opts || {};
     const ax = o.fromX != null ? o.fromX : P.x, ay = o.fromY != null ? o.fromY : P.y;
     const dist = Math.hypot(tx - ax, ty - ay);
     hop = { ax, ay, bx: tx, by: ty, t0: performance.now(), dur: o.dur || clamp(360 + dist * .45, 420, 950), lift: o.lift != null ? o.lift : 40 + dist * .28, ease: o.ease || inOutSine, home: toHome, hit: o.hit || 700 };
+    target = null; szT = 1; pick(null);
     st = 'hop'; wake();
   }
+  function pick(row) { rows.forEach(r => r.classList.toggle('sel', r === row)); }
+  function seek(t) { target = t; szT = t.sz; st = 'seek'; pick(t.row || null); wake(); }
+  function seekHome() { const h = homePx(); seek({ x: h.x, y: h.y, sz: 1, home: true }); }
   function spring(dt) {
     const a = -560 * q - 17 * qv; qv += a * dt; q += qv * dt;
     if (Math.abs(q) < .003 && Math.abs(qv) < .03) { q = 0; qv = 0; return false; }
@@ -333,16 +301,31 @@ a{color:inherit}
     } else if (st === 'wait') {
       busy = true;
       if (now >= waitUntil) { const h = homePx(); hopTo(h.x, h.y, true); }
-    } else if (st === 'home') {
-      const h = homePx(); P.x = h.x; P.y = h.y;
+    } else if (st === 'seek' || st === 'perch') {
+      const k = target.fast ? 620 : 320, c = 2 * Math.sqrt(k) * .74;
+      V.x += (k * (target.x - P.x) - c * V.x) * dt;
+      V.y += (k * (target.y - P.y) - c * V.y) * dt;
+      P.x += V.x * dt; P.y += V.y * dt;
+      const dist = Math.hypot(target.x - P.x, target.y - P.y), sp = Math.hypot(V.x, V.y);
+      busy = true;
+      if (st === 'seek' && dist < 2 && sp < 60) {
+        if (target.home) { st = 'home'; V.x = V.y = 0; target = null; }
+        else { st = 'perch'; ripple(P.x, P.y, .3); }
+      } else if (st === 'perch' && dist < .4 && sp < 4) {
+        P.x = target.x; P.y = target.y; V.x = V.y = 0; busy = false;
+      }
     }
+    if (st === 'home') { const h = homePx(); P.x = h.x; P.y = h.y; szT = 1; }
+    sz += (szT - sz) * (1 - Math.exp(-dt * 13));
+    if (Math.abs(szT - sz) > .003) busy = true; else sz = szT;
     let sx = 1, sy = 1, ang = 0;
     if (q !== 0) { sy = 1 + q; sx = 1 - q * .85; ang = qa; }
-    else if (st === 'fly' || st === 'drag') {
+    else if (st !== 'home' && st !== 'hop' && st !== 'wait') {
       const s = Math.min(Math.hypot(V.x, V.y) / 3200, .3);
       if (s > .02) { ang = Math.atan2(V.y, V.x) * 180 / Math.PI - 90; sy = 1 + s; sx = 1 / (1 + s); }
     }
-    drawDot((P.x - B.x) / B.s, (P.y - B.y) / B.s, sx, sy, ang);
+    drawDot((P.x - B.x) / B.s, (P.y - B.y) / B.s, sx * sz, sy * sz, ang);
+    topSvg.classList.toggle('busy', st === 'seek' || st === 'perch');
     if (extras.length) { stepExtras(dt, now); busy = true; }
     return busy;
   }
@@ -354,18 +337,18 @@ a{color:inherit}
       el.setAttribute('class', 'extra');
       el.setAttribute('r', '5');
       topSvg.appendChild(el);
-      extras.push({ el, x: B.w * (.06 + .88 * Math.random()), y: -30 - Math.random() * 320, vx: (Math.random() - .5) * 220, vy: 0, n: 0, end: 0 });
+      extras.push({ el, x: B.w * (.06 + .88 * Math.random()), y: scrollY - 30 - Math.random() * 320, vx: (Math.random() - .5) * 220, vy: 0, n: 0, end: 0 });
     }
     wake();
   }
   function stepExtras(dt, now) {
-    const r = 5 * B.s;
+    const r = 5 * B.s, floor = Math.min(B.h, scrollY + innerHeight);
     for (let i = extras.length - 1; i >= 0; i--) {
       const o = extras[i];
       if (!o.end) {
         o.vy += G * dt; o.x += o.vx * dt; o.y += o.vy * dt;
         if (o.x < r || o.x > B.w - r) { o.x = clamp(o.x, r, B.w - r); o.vx *= -.6; }
-        if (o.y > B.h - r && o.vy > 0) { o.y = B.h - r; ripple(o.x, o.y + r, o.vy / 1900); o.vy *= -.5; o.vx *= .8; if (++o.n > 2) o.end = now; }
+        if (o.y > floor - r && o.vy > 0) { o.y = floor - r; ripple(o.x, o.y + r, o.vy / 1900); o.vy *= -.5; o.vx *= .8; if (++o.n > 2) o.end = now; }
       }
       const k = o.end ? 1 - clamp((now - o.end) / 320, 0, 1) : 1;
       o.el.setAttribute('cx', ((o.x - B.x) / B.s).toFixed(2));
@@ -379,28 +362,27 @@ a{color:inherit}
   const T = { pop0: 160, pop1: 440, run0: 500, run1: 1260, fly1: 1880 };
   let introOn = false, t0 = 0, L7 = 1, impacted = false, impactAt = 0, floodR = 0, launch = null, failsafe = 0;
   function block(e) { if (introOn) e.preventDefault(); }
-  const themeMeta = d.querySelector('meta[name=theme-color]');
   function startIntro() {
     root.classList.add('intro');
     themeMeta.content = '#000000';
-    introOn = true; st = 'intro'; impacted = false; q = qv = 0;
+    introOn = true; st = 'intro'; impacted = false; q = qv = 0; target = null; sz = szT = 1;
     extras.splice(0).forEach(o => o.el.remove());
     scrollTo(0, 0);
-    measure(); fitAll();
+    fitHey(); measure(); buildField();
     L7 = darkSeven.getTotalLength();
     darkSeven.style.strokeDasharray = L7 + ' ' + L7;
     darkSeven.style.strokeDashoffset = L7;
     light.style.clipPath = 'circle(0px at 50% 50%)';
     ring.style.opacity = 0;
-    const s0 = stretchFinal();
-    lineEls.forEach(el => { el.style.fontStretch = '50%'; el.style.opacity = 0; });
+    heyLines.forEach(el => { el.style.fontStretch = '50%'; el.style.opacity = 0; });
     fades.forEach(el => { el.style.opacity = 0; });
+    rows.forEach(el => { el.style.opacity = 0; });
     const end = darkSeven.getPointAtLength(L7), pre = darkSeven.getPointAtLength(L7 - .8);
     let tx = end.x - pre.x, ty = end.y - pre.y; const tl = Math.hypot(tx, ty) || 1; tx /= tl; ty /= tl;
     const Tf = (T.fly1 - T.run1) / 1000, ya = -26, h1 = end.y - ya, h2 = HOME.y - ya;
     const g = 2 * Math.pow((Math.sqrt(h1) + Math.sqrt(h2)) / Tf, 2), vy = -Math.sqrt(2 * g * h1);
     const vx = ty < -.1 ? vy * tx / ty : -150;
-    launch = { x0: end.x, y0: end.y, g, vy, m0: clamp(vx * Tf * .62, -60, 60), Tf, s0 };
+    launch = { x0: end.x, y0: end.y, g, vy, m0: clamp(vx * Tf * .62, -60, 60), Tf, s0: stretchFinal() };
     drawDot(HOME.x, HOME.y, 0, 0);
     d.addEventListener('touchmove', block, { passive: false });
     d.addEventListener('wheel', block, { passive: false });
@@ -410,6 +392,7 @@ a{color:inherit}
   }
   function introStep(now, dt) {
     const t = now - t0;
+    measure();
     if (t < T.pop0) { drawDot(HOME.x, HOME.y, 0, 0); return; }
     if (t < T.pop1) { const s = Math.max(0, outBack((t - T.pop0) / (T.pop1 - T.pop0))); drawDot(HOME.x, HOME.y, s, s); return; }
     if (t < T.run0) { drawDot(HOME.x, HOME.y); return; }
@@ -452,36 +435,42 @@ a{color:inherit}
     ring.setAttribute('r', (fr / B.s + 1.2).toFixed(2));
     ring.setAttribute('stroke-width', lerp(3.4, .5, fu).toFixed(2));
     ring.style.opacity = (1 - outCubic(fu)).toFixed(3);
-    lineEls.forEach((el, i) => {
+    heyLines.forEach((el, i) => {
       const u = clamp((ti - 170 - i * 95) / 760, 0, 1), e = outExpo(u);
       el.style.fontStretch = lerp(50, launch.s0, e).toFixed(1) + '%';
       el.style.opacity = clamp(u * 4, 0, 1).toFixed(3);
     });
+    rows.forEach((el, i) => {
+      const u = clamp((ti - 380 - i * 70) / 420, 0, 1);
+      el.style.opacity = u.toFixed(3);
+      el.style.transform = 'translateY(' + ((1 - outCubic(u)) * 14).toFixed(1) + 'px)';
+    });
     const fo = clamp((ti - 560) / 420, 0, 1);
     fades.forEach(el => { el.style.opacity = fo.toFixed(3); });
-    if (ti > 1240) endIntro();
+    if (ti > 1260) endIntro();
   }
   function endIntro() {
     clearTimeout(failsafe);
-    introOn = false; st = 'home'; q = qv = 0;
+    introOn = false; st = 'home'; q = qv = 0; sz = szT = 1;
     root.classList.remove('intro');
     themeMeta.content = '#ffffff';
     light.style.clipPath = '';
     darkSeven.style.strokeDashoffset = 0;
     ring.style.opacity = 0;
-    lineEls.forEach(el => { el.style.fontStretch = ''; el.style.opacity = ''; });
+    heyLines.forEach(el => { el.style.fontStretch = ''; el.style.opacity = ''; });
     fades.forEach(el => { el.style.opacity = ''; });
+    rows.forEach(el => { el.style.opacity = ''; el.style.transform = ''; });
     d.removeEventListener('touchmove', block);
     d.removeEventListener('wheel', block);
     try { sessionStorage.setItem('7j', '1'); } catch (_) {}
-    fitAll();
+    fitHey(); measure(); buildField();
     const h = homePx(); P.x = h.x; P.y = h.y;
     drawDot(HOME.x, HOME.y);
     wake();
   }
 
   /* ---------- loop ---------- */
-  let raf = 0, last = 0, heroVis = true;
+  let raf = 0, last = 0;
   function wake() { if (!raf) raf = requestAnimationFrame(frame); }
   function frame(now) {
     raf = 0;
@@ -490,7 +479,7 @@ a{color:inherit}
     let busy = true;
     try {
       if (introOn) introStep(now, dt); else busy = step(dt, now);
-      if (heroVis) busy = drawField(now) || busy;
+      busy = drawField(now) || busy;
     } catch (err) { if (introOn) endIntro(); }
     if (busy || introOn) raf = requestAnimationFrame(frame); else last = 0;
   }
@@ -506,7 +495,7 @@ a{color:inherit}
     e.preventDefault(); e.stopPropagation();
     try { hit.setPointerCapture(e.pointerId); } catch (_) {}
     const [x, y] = local(e);
-    st = 'drag'; dragged = false; hop = null; V.x = V.y = 0;
+    st = 'drag'; dragged = false; hop = null; target = null; szT = 1; V.x = V.y = 0; pick(null);
     grab = [P.x - x, P.y - y];
     hist = [{ x, y, t: e.timeStamp }];
     topSvg.classList.add('grab');
@@ -541,10 +530,40 @@ a{color:inherit}
     hopTo(x, y, false);
   });
 
+  /* links: the dot is the cursor */
+  const free = () => !introOn && !RM.matches && st !== 'drag' && st !== 'fly' && st !== 'hop' && st !== 'wait';
+  let leaveT = 0, navT = 0;
+  rows.forEach(a => {
+    a.addEventListener('pointerenter', e => {
+      if (e.pointerType !== 'mouse' || !free()) return;
+      clearTimeout(leaveT); seek(slotOf(a));
+    });
+    a.addEventListener('pointerleave', e => {
+      if (e.pointerType !== 'mouse') return;
+      clearTimeout(leaveT);
+      leaveT = setTimeout(() => { if (target && target.row && !rows.some(r => r.matches(':hover'))) seekHome(); }, 200);
+    });
+    a.addEventListener('focus', () => { if (!free()) return; clearTimeout(leaveT); seek(slotOf(a)); });
+    a.addEventListener('blur', () => {
+      clearTimeout(leaveT);
+      leaveT = setTimeout(() => { if (target && target.row && !rows.includes(d.activeElement) && !rows.some(r => r.matches(':hover'))) seekHome(); }, 120);
+    });
+    a.addEventListener('click', e => {
+      if (RM.matches || introOn || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      const href = a.href;
+      if (!(target && target.row === a)) { const s = slotOf(a); s.fast = true; seek(s); }
+      clearTimeout(navT);
+      navT = setTimeout(() => {
+        location.href = href;
+        setTimeout(() => { if (target && target.row) seekHome(); }, 1500);
+      }, 320);
+    });
+  });
+  addEventListener('pageshow', e => { if (e.persisted) { clearTimeout(navT); measure(); seekHome(); } });
+
   addEventListener('keydown', e => {
-    if (e.key !== '7' || e.metaKey || e.ctrlKey || e.altKey || introOn || RM.matches || !heroVis) return;
-    const tag = (d.activeElement && d.activeElement.tagName) || '';
-    if (/^(INPUT|TEXTAREA|SELECT)$/.test(tag)) return;
+    if (e.key !== '7' || e.metaKey || e.ctrlKey || e.altKey || introOn || RM.matches) return;
     rain();
   });
 
@@ -554,47 +573,32 @@ a{color:inherit}
     if (!introOn) startIntro();
   });
 
-  const list = d.querySelector('.list');
+  const list = d.querySelector('.links');
   list.addEventListener('keydown', e => {
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
-    const links = [...list.querySelectorAll('a')], i = links.indexOf(d.activeElement);
+    const i = rows.indexOf(d.activeElement);
     if (i < 0) return;
     e.preventDefault();
-    links[(i + (e.key === 'ArrowDown' ? 1 : -1) + links.length) % links.length].focus();
+    rows[(i + (e.key === 'ArrowDown' ? 1 : -1) + rows.length) % rows.length].focus();
   });
-
-  const copyBtn = d.querySelector('.copy'), status = d.querySelector('.contact [role=status]');
-  copyBtn.addEventListener('click', async () => {
-    const txt = 'josh@7josh.com';
-    let ok = false;
-    try { await navigator.clipboard.writeText(txt); ok = true; }
-    catch (_) {
-      const ta = d.createElement('textarea');
-      ta.value = txt; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
-      d.body.appendChild(ta); ta.select();
-      try { ok = d.execCommand('copy'); } catch (__) {}
-      ta.remove();
-    }
-    if (!ok) return;
-    copyBtn.textContent = 'Copied';
-    status.textContent = 'Email copied';
-    setTimeout(() => { copyBtn.textContent = 'Copy email'; status.textContent = ''; }, 1800);
-  });
-
   d.addEventListener('touchstart', () => {}, { passive: true });
 
   /* ---------- boot ---------- */
-  new IntersectionObserver(([en]) => { heroVis = en.isIntersecting; if (heroVis) wake(); }).observe(hero);
-  let rz = 0;
+  let rz = 0, lastW = innerWidth;
   function onResize() {
-    measure(); buildField(); if (!introOn) fitAll();
+    if (!introOn) fitHey();
+    measure(); buildField();
     if (st === 'home') { const h = homePx(); P.x = h.x; P.y = h.y; }
+    if ((st === 'seek' || st === 'perch') && target && target.row) seek(slotOf(target.row));
     wake();
   }
-  addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(onResize, 120); });
-  if (d.fonts && d.fonts.ready) d.fonts.ready.then(() => { fitAll(); measure(); });
+  addEventListener('resize', () => {
+    clearTimeout(rz);
+    rz = setTimeout(() => { if (innerWidth !== lastW || !('ontouchstart' in window)) { lastW = innerWidth; onResize(); } else { measure(); buildField(); wake(); } }, 120);
+  });
+  if (d.fonts && d.fonts.ready) d.fonts.ready.then(() => { if (!introOn) fitHey(); measure(); buildField(); wake(); });
 
-  measure(); buildField(); fitAll();
+  fitHey(); measure(); buildField();
   const h0 = homePx(); P.x = h0.x; P.y = h0.y;
   if (root.classList.contains('intro')) {
     try { startIntro(); } catch (err) { endIntro(); }
