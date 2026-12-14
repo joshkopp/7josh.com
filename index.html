@@ -93,36 +93,41 @@ a{color:inherit}
 @keyframes kdrop{to{transform:translateY(2.6em) rotate(18deg);opacity:0}}
 @keyframes shake{25%{transform:translateX(-6px)}50%{transform:translateX(6px)}75%{transform:translateX(-3px)}}
 
-.tiles{list-style:none;margin:0;padding:0 8px 8px 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:clamp(112px,15vh,148px);gap:clamp(12px,1.1vw,18px)}
+.tiles{list-style:none;margin:0;padding:0 8px 8px 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:clamp(138px,17vh,166px);gap:clamp(12px,1.1vw,18px)}
 .tiles li{min-width:0}
 .tiles .big{grid-column:span 2;grid-row:span 2}
 .tiles .wide{grid-column:span 3}
 .tile{--rot:0deg;position:relative;display:flex;flex-direction:column;justify-content:flex-end;height:100%;padding:var(--pad);border:2.5px solid var(--ink);border-radius:18px;background-color:var(--paper);color:var(--ink);text-decoration:none;box-shadow:5px 5px 0 var(--ink);transition:transform .16s cubic-bezier(.3,1.6,.5,1),box-shadow .16s ease,background-color .12s,color .12s}
 .tile.dk{background-color:var(--ink);color:var(--paper);box-shadow:3px 3px 0 var(--paper),6px 6px 0 var(--ink)}
 .big .tile{background-image:radial-gradient(circle,#333 1.3px,transparent 1.7px);background-size:18px 18px}
-.ic{position:absolute;top:var(--pad);left:var(--pad);width:clamp(36px,3.1vw,48px);height:auto;aspect-ratio:1;overflow:visible;fill:none;stroke:currentColor;stroke-width:2;transform-origin:50% 60%}
-.ic .fl{fill:currentColor;stroke:none}
-.ic .sk{stroke-width:1.5;transition:opacity .15s}
+.tile{--bgc:var(--paper);--lip:#6b6b6b;--sheen:rgba(255,255,255,.5)}
+.tile.dk{--bgc:var(--ink);--lip:#b5b5b5;--sheen:rgba(0,0,0,.14)}
+.app{position:absolute;top:var(--pad);left:var(--pad);width:clamp(40px,3.3vw,50px);aspect-ratio:1;border-radius:26%;background:currentColor;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.22),0 4px 0 var(--lip);overflow:hidden;transform-origin:50% 60%;transition:background-color .12s}
+.app::after{content:"";position:absolute;inset:-50%;background:linear-gradient(115deg,transparent 42%,var(--sheen) 50%,transparent 58%);transform:translateX(-75%);pointer-events:none}
+.ic{position:absolute;left:18%;top:18%;width:64%;height:64%;overflow:visible;fill:none;stroke:var(--bgc);stroke-width:2.1}
+.ic .fl{fill:var(--bgc);stroke:none}
+.ic .sk{stroke-width:1.6;transition:opacity .15s}
 .got .ic .sk{opacity:0}
-.got .ic{animation:wig .55s cubic-bezier(.3,1.4,.5,1)}
+.got .app{animation:wig .55s cubic-bezier(.3,1.4,.5,1)}
+.tile:hover .app::after,.tile.sel .app::after,.tile:focus-visible .app::after{transform:translateX(75%);transition:transform .75s cubic-bezier(.3,.7,.4,1)}
 @keyframes wig{0%,100%{transform:none}30%{transform:rotate(-12deg) scale(1.1)}62%{transform:rotate(7deg)}}
 .tx{display:flex;flex-direction:column;min-width:0}
 .lb{font-family:var(--disp);font-weight:800;font-stretch:115%;font-size:clamp(20px,1.75vw,28px);line-height:1;letter-spacing:-.01em}
 .hd{margin-top:6px;font-size:clamp(13px,.98vw,15px);opacity:.72;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.big .ic{width:clamp(56px,5.4vw,84px)}
+.big .app{width:clamp(76px,6.6vw,104px)}
 .big .lb{font-size:clamp(32px,3.2vw,54px)}
 .big .hd{font-size:clamp(15px,1.2vw,19px)}
 .wide .tile{flex-direction:row;align-items:center;justify-content:flex-start;gap:calc(var(--pad) * 1.2)}
-.wide .ic{position:static;flex:none}
+.wide .app{position:relative;top:auto;left:auto;flex:none}
 .wide .tx{flex:1;flex-direction:row;align-items:baseline;justify-content:space-between;gap:16px}
 .wide .lb{font-size:clamp(26px,2.4vw,40px)}
 .wide .hd{margin-top:0;font-size:clamp(14px,1.1vw,17px)}
-.tile:focus-visible,.tile.sel,.tile.dk:focus-visible,.tile.dk.sel{transform:translate(-3px,-3px) rotate(var(--rot));box-shadow:8px 8px 0 var(--red);background-color:var(--ink);color:var(--paper);outline:none}
-.tile.dk:focus-visible,.tile.dk.sel{background-color:var(--paper);color:var(--ink)}
+.tile:focus-visible,.tile.sel,.tile.dk:focus-visible,.tile.dk.sel{transform:translate(-3px,-3px) rotate(var(--rot));box-shadow:8px 8px 0 var(--red);background-color:var(--ink);color:var(--paper);outline:none;--bgc:var(--ink);--lip:#b5b5b5;--sheen:rgba(0,0,0,.14)}
+.tile.dk:focus-visible,.tile.dk.sel{background-color:var(--paper);color:var(--ink);--bgc:var(--paper);--lip:#6b6b6b;--sheen:rgba(255,255,255,.5)}
 .big .tile.sel,.big .tile:focus-visible{background-image:radial-gradient(circle,#d4d4d4 1.3px,transparent 1.7px)}
 @media (hover:hover){
-  .tile:hover,.tile.dk:hover{transform:translate(-3px,-3px) rotate(var(--rot));box-shadow:8px 8px 0 var(--red);background-color:var(--ink);color:var(--paper)}
-  .tile.dk:hover{background-color:var(--paper);color:var(--ink)}
+  .tile:hover,.tile.dk:hover{transform:translate(-3px,-3px) rotate(var(--rot));box-shadow:8px 8px 0 var(--red);background-color:var(--ink);color:var(--paper);--bgc:var(--ink);--lip:#b5b5b5;--sheen:rgba(0,0,0,.14)}
+  .tile.dk:hover{background-color:var(--paper);color:var(--ink);--bgc:var(--paper);--lip:#6b6b6b;--sheen:rgba(255,255,255,.5)}
   .big .tile:hover{background-image:radial-gradient(circle,#d4d4d4 1.3px,transparent 1.7px)}
 }
 .tile:active,.tile.dk:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--ink);transition-duration:.06s}
@@ -138,14 +143,14 @@ a{color:inherit}
   .light{display:block;padding:calc(66px + env(safe-area-inset-top)) var(--g) calc(26px + env(safe-area-inset-bottom))}
   .me .mark{--mw:clamp(120px,34vw,190px)}
   .hey{margin-top:clamp(10px,2vh,22px)}
-  .tiles{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:clamp(114px,30vw,138px);margin-top:clamp(24px,3.6vh,36px);gap:12px}
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:clamp(126px,33vw,150px);margin-top:clamp(24px,3.6vh,36px);gap:12px}
   .tiles .big{grid-row:span 1}
   .tiles .wide{grid-column:span 1}
   .wide .tile{flex-direction:column;align-items:stretch;justify-content:flex-end}
-  .wide .ic{position:absolute}
+  .wide .app{position:absolute;top:var(--pad);left:var(--pad)}
   .big .tile{flex-direction:row;align-items:center;justify-content:flex-start;gap:16px}
-  .ic{width:30px}
-  .big .ic{position:static;flex:none;width:52px}
+  .app{width:44px}
+  .big .app{position:relative;top:auto;left:auto;flex:none;width:62px}
   .big .lb{font-size:clamp(28px,8vw,36px)}
   .wide .tx{flex:none;flex-direction:column;align-items:flex-start;gap:0}
   .wide .lb{font-size:clamp(20px,1.75vw,28px)}
@@ -172,31 +177,31 @@ a{color:inherit}
     <nav class="links" aria-label="Links">
       <ul class="tiles">
         <li class="big"><a class="tile dk t1" href="https://www.instagram.com/7joshdot/">
-          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8H8L9.5 5H14.5L16 8H21V19H3Z"/><circle cx="12" cy="13.5" r="3.7"/><circle class="sk" cx="12" cy="13.5" r="1.9"/></svg>
+          <span class="app" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8H8L9.5 5H14.5L16 8H21V19H3Z"/><circle cx="12" cy="13.5" r="3.7"/><circle class="sk" cx="12" cy="13.5" r="2.2"/></svg></span>
           <span class="tx"><span class="lb">Instagram</span><span class="hd">@7joshdot</span></span>
         </a></li>
         <li><a class="tile t2" href="https://wa.me/" data-n="92880247371">
-          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4H21V17H10.5L5.5 21V17H3Z"/><circle class="fl" cx="8" cy="10.5" r="1.4"/><circle class="fl" cx="12" cy="10.5" r="1.4"/><circle class="sk" cx="16" cy="10.5" r="1.75"/></svg>
+          <span class="app" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4H21V17H10.5L5.5 21V17H3Z"/><circle class="fl" cx="8" cy="10.5" r="1.4"/><circle class="fl" cx="12" cy="10.5" r="1.4"/><circle class="sk" cx="16.2" cy="10.5" r="2.1"/></svg></span>
           <span class="tx"><span class="lb">WhatsApp</span><span class="hd">message me</span></span>
         </a></li>
         <li><a class="tile dk t3" href="https://www.snapchat.com/add/seven.josh">
-          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2.5L5 13.5H11.5L10 21.5L18.5 9.5H12.5Z"/><circle class="sk" cx="19.6" cy="4.4" r="2.1"/></svg>
+          <span class="app" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2.5L5 13.5H11.5L10 21.5L18.5 9.5H12.5Z"/><circle class="sk" cx="19.4" cy="4.6" r="2.5"/></svg></span>
           <span class="tx"><span class="lb">Snapchat</span><span class="hd">seven.josh</span></span>
         </a></li>
         <li><a class="tile dk t4" href="https://www.linkedin.com/in/joshkoppanalil">
-          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5H21V19.5H3Z"/><path d="M8.5 7.5V4.5H15.5V7.5"/><path d="M3 12.5H10M14 12.5H21"/><circle class="sk" cx="12" cy="12.5" r="1.95"/></svg>
+          <span class="app" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5H21V19.5H3Z"/><path d="M8.5 7.5V4.5H15.5V7.5"/><path d="M3 12.5H10M14 12.5H21"/><circle class="sk" cx="12" cy="12.5" r="2.3"/></svg></span>
           <span class="tx"><span class="lb">LinkedIn</span><span class="hd">joshkoppanalil</span></span>
         </a></li>
         <li><a class="tile t5" href="https://github.com/joshkopp">
-          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6.5" cy="5" r="2.2"/><circle cx="6.5" cy="19" r="2.2"/><path d="M6.5 7.2V16.8"/><path d="M17.5 9.3C17.5 14 6.5 12.6 6.5 16.6"/><circle class="sk" cx="17.5" cy="7" r="2.2"/></svg>
+          <span class="app" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6.5" cy="5" r="2.2"/><circle cx="6.5" cy="19" r="2.2"/><path d="M6.5 7.2V16.8"/><path d="M17.5 9.3C17.5 14 6.5 12.6 6.5 16.6"/><circle class="sk" cx="17.5" cy="7" r="2.6"/></svg></span>
           <span class="tx"><span class="lb">GitHub</span><span class="hd">joshkopp</span></span>
         </a></li>
         <li><a class="tile t6" href="mailto:josh@7josh.com">
-          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 6H3V19H21V9.5"/><path d="M3 6.6L12 13L18 8.7"/><circle class="sk" cx="20.5" cy="5.5" r="2.4"/></svg>
+          <span class="app" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 6H3V19H21V9.5"/><path d="M3 6.6L12 13L18 8.7"/><circle class="sk" cx="20.3" cy="5.7" r="2.8"/></svg></span>
           <span class="tx"><span class="lb">Email</span><span class="hd">josh@7josh.com</span></span>
         </a></li>
         <li class="wide"><a class="tile dk t7" href="https://joshkoppanalil.com/">
-          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4H21V20H3Z"/><path d="M3 9H21"/><path d="M7 13.5H17M7 16.5H13"/><circle class="sk" cx="6.3" cy="6.5" r="1.6"/></svg>
+          <span class="app" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4H21V20H3Z"/><path d="M3 9H21"/><circle class="fl" cx="5.9" cy="6.5" r=".95"/><circle class="fl" cx="8.7" cy="6.5" r=".95"/><circle class="sk" cx="12" cy="14.5" r="3"/></svg></span>
           <span class="tx"><span class="lb">Portfolio</span><span class="hd">joshkoppanalil.com</span></span>
         </a></li>
       </ul>
