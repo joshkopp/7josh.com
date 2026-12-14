@@ -1,4 +1,4 @@
-// JK people: the same tile-headed characters in the lobby and the casino. Procedural animation, clothes, name tags, chat bubbles.
+// JK people: the tile-headed characters in the casino. Procedural animation, clothes, name tags, chat bubbles.
 // look = { outfit, hat, face, back, trail, suit, skin, hair }
 import * as THREE from 'three';
 const FONT = '"Switzer", "DM Sans", "Segoe UI", Arial, sans-serif';

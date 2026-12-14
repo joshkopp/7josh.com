@@ -1,6 +1,6 @@
 /* The lab's game layer. It opens over the lab without touching the URL, and closing it (or leaving a game) always
-   goes back to the lab, so the only way back in is typing 7j again. Games run from this site in a frame and use the
-   same JK accounts as joshkoppanalil.com. */
+   goes back to the lab, so the only way back in is typing 7j again. Games run from this site in a frame and use
+   JK accounts. */
 const GAMES = {
   strike: { name: 'J Strike', src: '/7josh/kinetics/' },
   casino: { name: 'Casino', src: '/7josh/equilibria/' },

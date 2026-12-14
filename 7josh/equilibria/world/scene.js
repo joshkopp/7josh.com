@@ -415,7 +415,7 @@ export function buildCasino(scene, opts = {}) {
     colliders.push({ t: 'b', x: 5.1, z: 18.9, hw: 1.3, hd: .85, a: 0 });
     station('__press', 'Joker Press', g, { hot: [0, 1.5], r: 1.9, lbl: [0, 4.4, .2], look: [0, 0], sub: 'TURN CHIPS INTO JOKERS' });
   }
-  /* ================================================= front doors: back to the JK lobby */
+  /* ================================================= front doors: back to the lab */
   { const g = new THREE.Group(); place(g, 0, HALL.z1 - .4, Math.PI); station('__lobby', 'Lab', g, { hot: [0, .9], r: 1.5, lbl: [0, 3.4, .2], look: [0, 0], sub: 'WALK OUT' }); }
 
   /* ================================================= High Roller Lounge door (north wall): velvet curtains, brass rope, a host */

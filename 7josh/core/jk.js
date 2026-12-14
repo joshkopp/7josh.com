@@ -1,6 +1,6 @@
-/* JK accounts inside the 7josh lab. Same accounts, saves and rules as joshkoppanalil.com/jk/jk.js, but the games run
-   in the lab's game layer: no login → the lab asks for one, links home and the side tab close the game, and a game
-   opened on its own goes back to the lab. Without data-game (the lab itself) it only handles the login. */
+/* JK accounts for the games in the 7josh lab: one login, and each game's saves follow the account to any device.
+   The games run in the lab's game layer: no login → the lab asks for one, links home and the side tab close the game,
+   and a game opened on its own goes back to the lab. Without data-game (the lab itself) it only handles the login. */
 window.JK = (() => {
   'use strict';
   const API = 'https://nvfxdzxdlizznrknmunl.supabase.co', PK = 'sb_publishable_exrSq3la18u98vwYxoddFQ_YDQoYBnC', DOM = '@players.joshkoppanalil.com';
@@ -106,19 +106,19 @@ window.JK = (() => {
       drop(); giveName();
       Promise.race([pull(), new Promise(r => setTimeout(() => r(true), 5000))]).catch(() => true).then(ok => { if (ok) raise(); });
       setInterval(() => { if (!document.hidden) push(); }, 20000);
-      // who is playing what, for the counters over the lobby doorways
+      // who is playing what
       const here = () => { if (!document.hidden) rpc('jk_here', { g: game }).catch(() => {}); }; setTimeout(here, 2500); setInterval(here, 50000); document.addEventListener('visibilitychange', () => { if (!document.hidden) here(); });
       addEventListener('pagehide', () => { push(true); if (S.at && S.exp > Date.now()) req('/rest/v1/rpc/jk_here', { method: 'POST', body: { g: '' }, tok: S.at, beacon: true }).catch(() => {}); }); document.addEventListener('visibilitychange', () => { if (document.hidden) push(true); });
     }
     addEventListener('DOMContentLoaded', () => {
-      document.querySelectorAll('a[href="/"]').forEach(a => { a.title = 'Back to the lab'; if (/joshkoppanalil\.com/.test(a.textContent)) a.textContent = a.textContent.replace('joshkoppanalil.com', 'the lab'); });
+      document.querySelectorAll('a[href="/"]').forEach(a => { a.title = 'Back to the lab'; });
       document.querySelectorAll('input#name,input#mpName').forEach(i => { i.value = S.name || i.value; i.readOnly = true; i.title = 'Your JK name'; });
       const b = document.createElement('a'); b.id = 'jkb'; b.href = '/'; b.title = 'Back to the lab'; b.setAttribute('aria-label', 'Back to the lab'); b.innerHTML = MARK('#000'); document.body.append(b);
       document.addEventListener('pointerlockchange', () => { b.style.display = document.pointerLockElement ? 'none' : ''; });
     });
-    // anything that would leave for the JK lobby or the home page closes the game instead
+    // anything that would leave the game closes it instead
     document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href]'); if (!a) return; const h = a.getAttribute('href');
-      if (h === '/' || /^\/(study|7josh)(\/|$|\?)/.test(h)) { e.preventDefault(); e.stopPropagation(); ask7('leave'); } }, true);
+      if (h === '/' || /^\/7josh(\/|$|\?)/.test(h)) { e.preventDefault(); e.stopPropagation(); ask7('leave'); } }, true);
   }
   let adm = null; const isAdmin = async () => { if (adm !== null) return adm; try { adm = !!(await rpc('jk_me')).admin; } catch (e) { adm = false; } return adm; };
   return { S, API, PK, TILE, token, rpc, isAdmin, req, auth, nameStatus, signOut, push, signin: () => ask7('signin'), leave: () => ask7('leave'), get name() { return S.name; }, get id() { return S.id; } };

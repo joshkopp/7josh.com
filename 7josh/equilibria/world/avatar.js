@@ -1,2 +1,2 @@
-// Everyone in the casino is the same JK person they are in the lobby.
+// Everyone in the casino is their JK person.
 export * from '/7josh/core/avatar.js';

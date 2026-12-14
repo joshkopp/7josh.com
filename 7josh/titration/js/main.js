@@ -178,7 +178,6 @@ async function enterRoom(mode) {
   finally { $('bCreate').disabled = $('bJoin').disabled = false; }
 }
 $('bCopy').onclick = () => { navigator.clipboard.writeText($('roomCode').textContent).then(() => { $('bCopy').textContent = 'Copied'; setTimeout(() => $('bCopy').textContent = 'Copy', 1400); }).catch(() => {}); };
-$('bLink').onclick = () => { navigator.clipboard.writeText('https://joshkoppanalil.com/lab/?room=' + $('roomCode').textContent).then(() => { $('bLink').textContent = 'Copied'; setTimeout(() => $('bLink').textContent = 'Link', 1400); }).catch(() => {}); };
 $('bReady').onclick = () => { G.ready = !G.ready; net.update({ ready: G.ready }); sfx.click(); renderLobby(); };
 $('bMic').onclick = () => { S.mic = S.mic === 'off' ? 'open' : 'off'; $('sMic').value = S.mic; applyMic(); };
 $('bStart').onclick = () => { if (!isHost()) return; hostStart(); };

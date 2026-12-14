@@ -19,7 +19,7 @@ window.Jokers = (() => {
 .jpx{position:absolute;left:24px;top:max(20px,env(safe-area-inset-top));border:0;background:none;color:#f4e5bd;font:600 17px "DM Sans",sans-serif;cursor:pointer;min-height:44px;z-index:3}.jpx:hover{color:#fff}
 .jpj{position:absolute;right:28px;top:max(20px,env(safe-area-inset-top));z-index:3;color:#fff;font:700 40px/1 "Playfair Display",serif}
 @media(max-width:640px){.jkj{font-size:15px}.jkj i{width:26px;height:26px;font-size:14px}.jpl{right:-46px}}@media(prefers-reduced-motion:reduce){.jp:before,.jp.go *{animation:none!important}}`; document.head.append(css);
-  const b = document.createElement('button'); b.className = 'jkj'; b.title = 'Jokers: press more here, spend them in the JK lobby'; b.innerHTML = '<i>J</i><span>0</span>'; $('#purse').before(b); b.onclick = () => open();
+  const b = document.createElement('button'); b.className = 'jkj'; b.title = 'Jokers'; b.innerHTML = '<i>J</i><span>0</span>'; $('#purse').before(b); b.onclick = () => open();
   const o = document.createElement('div'); o.className = 'jp'; o.hidden = true; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', 'The Joker Press'); o.innerHTML = `<button class="jpx">Step back</button><div class="jpj"></div><div class="jpm"><div class="jpk"></div><div class="jpb"><div class="jpr"></div><div class="jpr r"></div><div class="jpr"></div><div class="jpn"></div><p class="jpt"></p></div><button class="jpl" aria-label="Pull the lever"></button></div>`; document.body.append(o);
   const q = s => o.querySelector(s), lever = q('.jpl'); q('.jpx').onclick = close; function close() { if (!busy) o.hidden = true; } addEventListener('keydown', e => { if (!o.hidden && e.key === 'Escape') { e.stopImmediatePropagation(); close(); } }, true);
   function paint() {
