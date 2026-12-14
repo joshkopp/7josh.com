@@ -834,7 +834,7 @@ function run(raw,opt={}){
   }
   msg('');show(c,opt);
 }
-$('f').addEventListener('submit',e=>{e.preventDefault();const a=document.querySelector('#sug .act');if(a&&!$('sug').hidden){a.click();return}run($('q').value);$('q').blur()});
+$('f').addEventListener('submit',e=>{e.preventDefault();if(code())return;const a=document.querySelector('#sug .act');if(a&&!$('sug').hidden){a.click();return}run($('q').value);$('q').blur()});
 $('rnd').addEventListener('click',()=>{const x=LIB[Math.floor(Math.random()*LIB.length)].c.f;$('q').value=x;run(x)});
 document.querySelector('.ex').addEventListener('click',e=>{const b=e.target.closest('button');if(b){$('q').value=b.dataset.f;run(b.dataset.f)}});
 $('re').addEventListener('click',()=>cur&&render(cur));
@@ -855,7 +855,7 @@ function showSug(){
   $('sug').innerHTML=res.map(([,e])=>`<button type="button" role="option" data-f="${e.c.f}"><span class="sf">${fmt(e.c.f)}</span><span class="sn">${e.c.n||''}</span><span class="st">${TL[e.cats[0]]}</span></button>`).join('');
   $('sug').hidden=false;$('q').setAttribute('aria-expanded','true');sugI=-1;
 }
-$('q').addEventListener('input',showSug);
+$('q').addEventListener('input',()=>{if(!code())showSug()});
 $('q').addEventListener('keydown',e=>{
   const it=[...$('sug').querySelectorAll('button')];
   if($('sug').hidden||!it.length)return;
@@ -865,6 +865,18 @@ $('q').addEventListener('keydown',e=>{
 $('sug').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('q').value=b.dataset.f;run(b.dataset.f);$('q').blur()});
 document.addEventListener('click',e=>{if(!e.target.closest('.find'))hideSug()});
 document.addEventListener('keydown',e=>{if(e.key==='/'&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();$('q').focus();$('q').select()}});
+
+/* ---- a code typed in the search box opens the file named after it; nothing in the URL changes ---- */
+const FNV=v=>[...v].reduce((h,c)=>Math.imul(h^c.charCodeAt(0),16777619)>>>0,2166136261);
+function code(){
+  const raw=$('q').value.trim(),v=raw.toLowerCase();
+  for(let n=2;n<=Math.min(10,v.length);n++){
+    const c=v.slice(-n);if(FNV(c)!==1709543060)continue;
+    $('q').value=raw.slice(0,-n).trim();hideSug();msg('');$('q').blur();
+    import('./'+c+'.js?v=1').then(m=>m.open()).catch(()=>{});return true;
+  }
+  return false;
+}
 
 /* ================= 3D ================= */
 const unit=v=>{const l=Math.hypot(...v)||1;return v.map(x=>x/l)};
@@ -1103,6 +1115,8 @@ $('png').addEventListener('click',()=>{
     URL.revokeObjectURL(url);const a=document.createElement('a');a.download=`lewis-${cur.f.replace(/\s/g,'')}.png`;a.href=c2.toDataURL('image/png');a.click();toast('Image saved')};
   img.src=url;
 });
+
+addEventListener('g7',e=>{cancelAnimationFrame(raf3);tip.classList.remove('on');if(!e.detail&&view3)loop()}); // pause the 3D view while something covers the lab
 
 /* ================= BOOT ================= */
 const h0=decodeURIComponent(location.hash.slice(1));

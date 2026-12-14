@@ -1,0 +1,214 @@
+/* =====================================================================
+   The Back Room — "Grand Salon" finish
+   One quiet, high-end look on top of everything else: champagne gold,
+   ivory type, emerald felt tables with leather rails, black lacquer
+   machines. Loaded last, so it refines casino.css and world.css.
+   ===================================================================== */
+:root{
+  --bg:#070808;--ink:#f3ebdb;--muted:#b9ad95;--dim:#7c7262;
+  --gold:#d4b26a;--gold2:#a8843f;--gold3:#5f4724;--goldhi:#f4e5bd;
+  --felt:#0f4c39;--felt2:#072a1f;--felt3:#0b3b2c;
+  --red:#a61d36;--red2:#6e1023;--blk:#101111;
+  --win:#7cdca6;--lose:#e8798a;--blue:#8fb8e0;--violet:#c2a6e8;
+  --line:rgba(212,178,106,.16);--line2:rgba(212,178,106,.32);
+  --gg:linear-gradient(180deg,#f1dca4 0%,#d4b26a 55%,#b99348 100%);
+  --disp:"Playfair Display","Cinzel",Georgia,serif;
+  --lacq:linear-gradient(180deg,#15171a,#0c0d0f);
+  --rail:0 0 0 1px rgba(255,236,190,.10),0 0 0 2px #8f6f33,0 0 0 13px #17110c,0 0 0 14px rgba(212,178,106,.38),0 34px 70px -24px rgba(0,0,0,.85);
+}
+
+/* ---------------- room: calm, warm, no wallpaper noise ---------------- */
+body::before{background:
+  radial-gradient(1200px 640px at 50% -12%,rgba(212,178,106,.11),transparent 62%),
+  radial-gradient(900px 600px at 50% 120%,rgba(15,76,57,.16),transparent 65%),
+  linear-gradient(180deg,#0a0b0b,#060707 60%)!important}
+body::after{display:none}
+#dust{opacity:.35}
+::selection{background:rgba(212,178,106,.3)}
+
+/* ---------------- header ---------------- */
+.top{background:rgba(8,9,9,.86);backdrop-filter:blur(16px) saturate(130%);-webkit-backdrop-filter:blur(16px) saturate(130%);border-bottom:1px solid var(--line)}
+.top::after{opacity:.35}
+.top .wrap{height:62px}
+.brand{font:600 21px var(--disp);letter-spacing:.01em;gap:11px}
+.brand i{width:30px;height:30px;font-size:13px;color:var(--gold);background:none;box-shadow:inset 0 0 0 1px var(--gold2);transition:transform .5s var(--ease)}
+.brand:hover i{transform:rotate(90deg)}
+#gtitle{font:500 italic 19px var(--disp);letter-spacing:0;color:var(--goldhi)}
+.backb{height:36px;border-color:var(--line2);background:transparent;color:var(--goldhi);font-weight:600;letter-spacing:.02em}
+.iconb{border-color:var(--line);background:transparent}
+.purse{padding:4px 16px 4px 5px;background:linear-gradient(180deg,#15130f,#0d0c0a);border-color:var(--line2);box-shadow:inset 0 1px 0 rgba(255,240,200,.06)}
+.purse .coin{width:30px;height:30px;font-size:10px;background:radial-gradient(circle at 35% 30%,#fbf0cf,#d4b26a 50%,#8a6a2e 85%);box-shadow:inset 0 0 0 2px rgba(95,71,36,.55)}
+.purse b{font:600 18px var(--disp);letter-spacing:.01em}
+.purse small{letter-spacing:.24em}
+.floater{font:700 22px var(--disp)}
+
+/* ---------------- lobby hero: an engraved invitation, not a light-up sign ---------------- */
+.marquee{margin:30px auto 8px;padding:64px 30px 54px;border-radius:6px;
+  background:radial-gradient(70% 90% at 50% 0%,rgba(212,178,106,.13),transparent 70%),linear-gradient(180deg,#121313,#0a0b0b);
+  box-shadow:inset 0 0 0 1px rgba(212,178,106,.42),inset 0 0 0 7px #0b0c0c,inset 0 0 0 8px rgba(212,178,106,.2),0 40px 90px -40px rgba(0,0,0,.9)}
+.marquee .bulbs{display:none}
+.marquee::before,.marquee::after{content:"";position:absolute;left:50%;width:min(340px,60%);height:1px;transform:translateX(-50%);background:linear-gradient(90deg,transparent,var(--gold),transparent);opacity:.55}
+.marquee::before{top:30px}.marquee::after{bottom:28px}
+.marquee .kick{font:600 11px "DM Sans",sans-serif;letter-spacing:.5em;color:var(--gold)}
+.marquee h1{margin:16px 0 10px;font:700 clamp(44px,8.4vw,104px)/.95 var(--disp);letter-spacing:-.01em;color:var(--ink);text-shadow:none;animation:none;
+  background:linear-gradient(180deg,#fbf3e1 10%,#e9d3a0 60%,#b99348 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.marquee h1 .flick{animation:none;font-style:italic;font-weight:500}
+.marquee p{color:var(--muted);font-size:15.5px;max-width:520px}
+.suits{gap:22px;margin-top:22px;font-size:15px}
+.suits span{animation:none;opacity:.85}
+.suits .r{color:#c94a5e;text-shadow:none}.suits .k{color:var(--goldhi);text-shadow:none}
+.pstats{gap:0;margin:22px auto 6px;width:fit-content;max-width:100%;border:1px solid var(--line);border-radius:4px;background:rgba(255,255,255,.015)}
+.pstat{min-width:150px;padding:14px 22px;border:0;border-radius:0;background:none}
+.pstat+.pstat{border-left:1px solid var(--line)}
+.pstat b{font:600 22px var(--disp);color:var(--goldhi)}
+.pstat span{font-size:9.5px;letter-spacing:.24em}
+@media(max-width:640px){.pstats{display:grid;grid-template-columns:1fr 1fr;width:100%}.pstat{min-width:0}.pstat:nth-child(3){border-left:0}.pstat:nth-child(n+3){border-top:1px solid var(--line)}}
+
+/* ---------------- game directory ---------------- */
+.cat{margin:56px 0 18px}
+.cat h2{font:600 13px "DM Sans",sans-serif;letter-spacing:.42em;color:var(--gold)}
+.cat .n{font:italic 400 15px var(--disp);letter-spacing:0;color:var(--dim)}
+.cat::after{background:linear-gradient(90deg,var(--line2),transparent 80%)}
+.tiles{gap:18px}
+.tile .tin{border-radius:10px;border-color:var(--line);background:linear-gradient(180deg,#121313,#0b0c0c);box-shadow:0 1px 0 rgba(255,240,200,.04) inset}
+.tile:hover .tin{border-color:rgba(212,178,106,.6);box-shadow:0 28px 60px -28px rgba(0,0,0,.9),0 0 0 1px rgba(212,178,106,.25)}
+.tile .tin::after{background:radial-gradient(260px circle at var(--gx,50%) var(--gy,0%),rgba(255,236,190,.08),transparent 60%)}
+.art{height:158px;background:radial-gradient(circle at 50% 115%,color-mix(in srgb,var(--tc,#0f4c39) 55%,transparent),transparent 70%),linear-gradient(180deg,#0e100f,#0a0b0b)}
+.art::before{background:radial-gradient(rgba(255,255,255,.035) 1px,transparent 1.5px) 0 0/10px 10px}
+.art::after{content:"";position:absolute;left:16px;right:16px;bottom:0;height:1px;background:linear-gradient(90deg,transparent,var(--line2),transparent)}
+.tile .meta{padding:16px 18px 18px}
+.tile h3{font:600 21px var(--disp);letter-spacing:0}
+.tile p{font-size:13px;line-height:1.5}
+.tile .rtp{background:none;border:1px solid var(--line);color:var(--dim);font-weight:600}
+.ribbon{background:none;color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold2);animation:none;font-weight:700}
+
+/* ---------------- game header ---------------- */
+.ghead{margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.ghead h2{font:700 clamp(30px,5vw,48px)/1 var(--disp);letter-spacing:-.005em;color:var(--ink)}
+.ghead p{color:var(--muted);font-size:14.5px}
+
+/* ---------------- tables: emerald felt inside a padded leather rail ---------------- */
+.felt{border-radius:30px;padding:26px;box-shadow:var(--rail),inset 0 0 90px rgba(0,0,0,.5);
+  background:radial-gradient(ellipse at 50% 28%,#196b50 0%,var(--felt) 46%,var(--felt2) 100%)}
+.felt::before{opacity:.22}
+.felt .print,.arc{color:rgba(244,229,189,.38);font-family:"Cinzel",serif}
+/* baccarat stays a high-limit burgundy; everything else that was red sits on green */
+.felt.red{background:radial-gradient(ellipse at 50% 28%,#6a1a2b 0%,#4a1020 48%,#250710 100%)}
+#g-dice .felt.red{background:radial-gradient(ellipse at 50% 28%,#196b50 0%,var(--felt) 46%,var(--felt2) 100%)}
+/* machines (video poker, keno, crash, plinko, tower, scratch): black lacquer cabinet with a brass bezel */
+.felt.navy,.felt.dark,#g-tower .felt,#g-scratch .felt{border-radius:22px;
+  background:radial-gradient(ellipse at 50% 0%,rgba(143,184,224,.10),transparent 60%),linear-gradient(180deg,#14171b,#0b0c0e)!important;
+  box-shadow:0 0 0 1px rgba(255,255,255,.06),0 0 0 2px #2a2b2e,0 0 0 9px #0d0e10,0 0 0 10px rgba(212,178,106,.45),0 34px 70px -24px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.05)}
+.felt.navy::before,.felt.dark::before,#g-tower .felt::before,#g-scratch .felt::before{opacity:.08}
+/* money wheel: polished walnut stage; derby: a real turf track */
+#g-wheel .felt{background:radial-gradient(ellipse at 50% 25%,#3a2817,#1d130b 65%,#120b06)!important}
+#g-derby .felt{background:radial-gradient(ellipse at 50% 25%,#196b50,#0f4c39 55%,#072a1f)!important}
+
+/* ---------------- buttons, toggles, inputs ---------------- */
+.btn{height:46px;padding:0 24px;border-radius:999px;font:700 13px "DM Sans",sans-serif;letter-spacing:.12em;color:#1c1508;
+  background:var(--gg);background-size:100% 100%;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 1px 0 rgba(0,0,0,.4),0 10px 24px -12px rgba(212,178,106,.65)}
+.btn::after{background:linear-gradient(100deg,transparent,rgba(255,255,255,.35),transparent)}
+.btn:hover{filter:brightness(1.06)}
+.btn:active{transform:translateY(1px);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 4px 12px -8px rgba(212,178,106,.6)}
+.btn.red{color:#fff3f3;background:linear-gradient(180deg,#c2374f,#a61d36 60%,#861429);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 10px 24px -12px rgba(166,29,54,.7)}
+.btn.grn{color:#eafff3;background:linear-gradient(180deg,#2a9a6a,#1b7a52 60%,#13603f);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 10px 24px -12px rgba(27,122,82,.7)}
+.btn.ghost{color:var(--goldhi);background:transparent;border:1px solid var(--line2);box-shadow:none}
+.btn.ghost:hover{border-color:var(--gold);background:rgba(212,178,106,.06)}
+.btn.sm{height:36px;padding:0 16px;font-size:11.5px}
+.btn.big{height:54px;padding:0 36px;font-size:14px}
+@keyframes pulse{50%{box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 0 0 6px rgba(212,178,106,.14),0 10px 30px -8px rgba(212,178,106,.8)}}
+.seg{background:rgba(0,0,0,.35);border-color:var(--line)}
+.seg button{color:var(--muted);font-weight:600}
+.seg button.on{background:var(--gg);color:#1c1508;box-shadow:none}
+.lbl{letter-spacing:.22em;font-weight:600}
+.num{border-color:var(--line2);background:rgba(0,0,0,.4);border-radius:10px}
+input[type=range]{height:6px;background:linear-gradient(90deg,var(--gold) var(--p,50%),rgba(255,255,255,.1) var(--p,50%))}
+.banner{font:600 clamp(18px,2.5vw,24px) var(--disp);letter-spacing:0}
+.banner.win{color:var(--win);text-shadow:0 0 24px rgba(124,220,166,.35)}
+.banner.lose{color:var(--lose);text-shadow:none}
+.mult,.dcbig{font-family:var(--disp)!important;font-weight:700!important}
+.paytab span,.statline,.ctlbox{border-color:var(--line)}
+.ctlbox{background:rgba(0,0,0,.28);border-radius:12px}
+.tot{font-family:"DM Sans",sans-serif;font-weight:700}
+
+/* ---------------- bet rail at the bottom ---------------- */
+.betbar{background:linear-gradient(0deg,rgba(7,8,8,.98) 55%,rgba(7,8,8,0))}
+.betbar .in{border-radius:16px;border:1px solid var(--line2);background:linear-gradient(180deg,#141514,#0c0d0d);box-shadow:inset 0 1px 0 rgba(255,240,200,.05),0 20px 50px -20px rgba(0,0,0,.9)}
+.betbox .num{font:600 18px var(--disp);color:var(--goldhi)}
+.minis button{border-color:var(--line);background:transparent;color:var(--muted);font-weight:700;border-radius:8px}
+.minis button:hover{color:var(--goldhi);border-color:var(--line2);background:rgba(212,178,106,.06)}
+/* chips: classic clay colours, inlaid edge spots */
+.chip{box-shadow:inset 0 0 0 2px rgba(0,0,0,.22),inset 0 0 0 5px rgba(255,255,255,.12),0 3px 0 rgba(0,0,0,.45),0 6px 12px rgba(0,0,0,.45)}
+.chip.c1{--c:#ece6d6;--e:#24508f}.chip.c5{--c:#a61d36;--e:#f3ebdb}.chip.c25{--c:#1b7a52;--e:#f3ebdb}.chip.c100{--c:#151515;--e:#d4b26a}
+.chip.sel{box-shadow:inset 0 0 0 2px rgba(0,0,0,.22),0 0 0 2px #0c0d0d,0 0 0 4px var(--gold),0 0 18px rgba(212,178,106,.55)}
+
+/* ---------------- cards ---------------- */
+.cardz .f{background:linear-gradient(160deg,#fffdf7,#f4eedf);border-color:#ddd2b6}
+.cardz.red .f{color:#b0182f}
+.cardz .ix,.cardz .face{font-family:"Playfair Display",Georgia,serif}
+.cardz .b{border-color:#f4eedf;background:
+  repeating-linear-gradient(45deg,rgba(212,178,106,.32) 0 1px,transparent 1px 7px),repeating-linear-gradient(-45deg,rgba(212,178,106,.32) 0 1px,transparent 1px 7px),
+  linear-gradient(160deg,#7d1527,#4a0c18)}
+.cardz .b::after{font:700 20px var(--disp);color:var(--goldhi)}
+.shoe{background:linear-gradient(160deg,#1c1d1f,#0b0c0d);border-color:rgba(212,178,106,.4)}
+.shoe::after{background:linear-gradient(160deg,#7d1527,#4a0c18)}
+.bjh.act{background:rgba(244,229,189,.06);border-color:rgba(212,178,106,.45);box-shadow:none}
+
+/* ---------------- per-game touches ---------------- */
+/* slots cabinet: black lacquer and brass instead of candy red */
+.cab{background:linear-gradient(180deg,#17181a,#0b0c0d);box-shadow:0 0 0 1px rgba(255,255,255,.06),0 0 0 3px #8f6f33,0 0 0 10px #0d0e10,0 0 0 11px rgba(212,178,106,.45),0 40px 80px -30px rgba(0,0,0,.9)}
+.cabtop{font-family:var(--disp);font-weight:700;letter-spacing:.06em;color:var(--goldhi)}
+.reels{background:#08090a;box-shadow:inset 0 0 0 1px rgba(212,178,106,.5),inset 0 10px 30px rgba(0,0,0,.7)}
+.sldisp{background:#08090a}
+.lever .knob{background:radial-gradient(circle at 35% 30%,#f6e6bd,#d4b26a 55%,#7d5e27);box-shadow:0 0 10px rgba(212,178,106,.5)}
+/* tower + keno + mines: lacquer tiles with gold light, no purple */
+.twc{background:linear-gradient(180deg,#22252a,#15171a);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 3px 0 #070809}
+.twrow.act{background:rgba(212,178,106,.07);box-shadow:0 0 0 1px rgba(212,178,106,.45),0 0 24px rgba(212,178,106,.18)}
+.a-tower i{--hl:#d4b26a}
+.tileb{background:linear-gradient(180deg,#1f2124,#141517);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 4px 0 #070809,0 8px 16px rgba(0,0,0,.4)}
+.tileb:hover:not(:disabled){box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 6px 0 #070809,0 0 16px rgba(212,178,106,.25)}
+.tileb.gem{background:radial-gradient(circle at 50% 40%,#1f8a5c,#0b3a27)}
+.kc{font-family:"DM Sans",sans-serif}
+/* scratch card: a cleaner printed ticket */
+.sct{background:linear-gradient(150deg,#f3dfa8,#d4b26a 45%,#b18a45)}
+/* roulette table print + derby rail */
+.rtab .c.o{font-family:"DM Sans",sans-serif;font-weight:700;letter-spacing:.06em}
+.dbh.sel{border-color:var(--gold);background:rgba(212,178,106,.1);box-shadow:none}
+
+/* ---------------- big win, toast, footer ---------------- */
+#bigwin{background:radial-gradient(circle,rgba(14,12,8,.82),rgba(0,0,0,.94))}
+#bigwin .rays{opacity:.6}
+#bigwin h3{font-family:var(--disp);font-weight:700;letter-spacing:-.01em}
+#bigwin .amt{font-family:var(--disp);text-shadow:0 0 30px rgba(124,220,166,.5),0 3px 0 #000}
+.toast{background:#f1e6c8;color:#1c1508;font-weight:700;box-shadow:0 14px 40px -12px rgba(0,0,0,.8)}
+footer{color:var(--dim)}
+
+/* ---------------- leaderboard + account ---------------- */
+.lb h2{font:700 24px var(--disp)}
+.lbl b{font-family:var(--disp)}
+
+/* ---------------- 3D floor HUD: same finish ---------------- */
+.wbtn{border-color:var(--line2);background:rgba(10,11,11,.82);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.wbtn b{font-family:var(--disp)}
+
+/* ---------------- second pass ---------------- */
+.art{background:radial-gradient(circle at 50% 118%,color-mix(in srgb,var(--tc,#0f4c39) 38%,transparent),transparent 70%),linear-gradient(180deg,#0e100f,#0a0b0b)}
+/* slot cabinet keeps its lights, but as a soft warm trim instead of a fairground */
+.cab .bulbs .off{stroke:#2a2216;stroke-width:6}
+.cab .bulbs .on{stroke:#f6e6bd;stroke-width:6;filter:drop-shadow(0 0 3px #d4b26a);animation-duration:2.4s}
+.sldisp{background:#08090a;box-shadow:inset 0 0 0 1px rgba(212,178,106,.45);color:var(--goldhi);text-shadow:none;font-weight:700}
+.sldisp.win{color:var(--win);text-shadow:0 0 12px rgba(124,220,166,.5)}
+/* keno: lacquer number pad, gold picks, emerald hits */
+.kc{background:linear-gradient(180deg,#202327,#15171a);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 3px 0 #070809;color:var(--ink)}
+.kc.pk{background:var(--gg);color:#1c1508;box-shadow:0 3px 0 #6b5128,0 0 14px rgba(212,178,106,.35)}
+.kc.drawn{background:linear-gradient(180deg,#30343a,#22252a);color:var(--muted)}
+.kc.hit{background:linear-gradient(180deg,#2fae78,#1b7a52);color:#f2fff8;box-shadow:0 3px 0 #0e4d33,0 0 18px rgba(124,220,166,.45)}
+.kb{background:radial-gradient(circle at 35% 30%,#fff,#e9e1cc 60%,#a99a76)}
+.kb.h{background:radial-gradient(circle at 35% 30%,#fff,#7cdca6 60%,#1b7a52);box-shadow:0 0 14px rgba(124,220,166,.5)}
+@media(max-width:640px){
+  :root{--rail:0 0 0 1px rgba(255,236,190,.1),0 0 0 2px #8f6f33,0 0 0 7px #17110c,0 0 0 8px rgba(212,178,106,.38),0 24px 50px -20px rgba(0,0,0,.85)}
+  .felt{border-radius:22px;padding:18px 12px}
+  .felt.navy,.felt.dark,#g-tower .felt,#g-scratch .felt{box-shadow:0 0 0 1px rgba(255,255,255,.06),0 0 0 2px #2a2b2e,0 0 0 6px #0d0e10,0 0 0 7px rgba(212,178,106,.45)}
+  .marquee{padding:52px 18px 44px}
+  .marquee .kick{letter-spacing:.28em;font-size:10px}
+}
