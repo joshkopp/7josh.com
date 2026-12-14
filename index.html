@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>7josh | Josh Koppanalil</title>
-<meta name="description" content="Hey, I'm Josh. Instagram, Snapchat, WhatsApp, LinkedIn, email and my portfolio, all in one place.">
+<meta name="description" content="Hey, I'm Josh. Instagram, Snapchat, WhatsApp, LinkedIn, GitHub, email and my portfolio, all in one place.">
 <link rel="canonical" href="https://7josh.com/">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -18,14 +18,14 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="/fonts/anybody.woff2" as="font" type="font/woff2" crossorigin>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Josh Koppanalil","alternateName":["Joshua Koppanalil","7josh"],"url":"https://7josh.com/","sameAs":["https://joshkoppanalil.com/","https://www.instagram.com/7joshdot/","https://www.snapchat.com/add/seven.josh","https://www.linkedin.com/in/joshkoppanalil"]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Josh Koppanalil","alternateName":["Joshua Koppanalil","7josh"],"url":"https://7josh.com/","sameAs":["https://joshkoppanalil.com/","https://github.com/joshkopp","https://www.instagram.com/7joshdot/","https://www.snapchat.com/add/seven.josh","https://www.linkedin.com/in/joshkoppanalil"]}</script>
 <script>
-(function(){var d=document.documentElement;d.className+=" js";try{if(!matchMedia("(prefers-reduced-motion: reduce)").matches&&!sessionStorage.getItem("7j")&&!location.hash){d.className+=" intro";setTimeout(function(){if(!window.__7j)d.classList.remove("intro")},4000)}}catch(e){}})();
+(function(){var d=document.documentElement;d.className+=" js";try{if(matchMedia("(prefers-reduced-motion: reduce)").matches){d.className+=" rm"}else if(!sessionStorage.getItem("7j")&&!location.hash){d.className+=" intro";setTimeout(function(){if(!window.__7j)d.classList.remove("intro")},4000)}}catch(e){}})();
 </script>
 <style>
 @font-face{font-family:"Anybody";src:url("/fonts/anybody.woff2") format("woff2");font-weight:100 900;font-stretch:50% 150%;font-display:swap}
 @font-face{font-family:"Schibsted Grotesk";src:url("/fonts/schibsted-grotesk.woff2") format("woff2");font-weight:400 900;font-display:swap}
-:root{--ink:#000;--paper:#fff;--red:#ff3b30;--mute:#5e5e5e;--g:clamp(20px,3.6vw,56px);--disp:"Anybody","Arial Black",sans-serif;--slot:clamp(44px,3.6vw,58px);--sx:calc(var(--slot) / 2);--dot:clamp(13px,1.1vw,17px)}
+:root{--ink:#000;--paper:#fff;--red:#ff3b30;--mute:#5e5e5e;--g:clamp(20px,3.6vw,56px);--disp:"Anybody","Arial Black",sans-serif;--pad:clamp(14px,1.3vw,20px)}
 *,*::before,*::after{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 html.intro,html.intro body{overflow:hidden}
@@ -38,7 +38,7 @@ a{color:inherit}
 .hero{position:relative;overflow:hidden;-webkit-user-select:none;user-select:none}
 .dark{position:absolute;inset:0;z-index:1;background:#000;display:none}
 .intro .dark{display:block}
-.light{position:relative;z-index:2;min-height:100vh;min-height:100svh;background:var(--paper);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:center;column-gap:clamp(48px,7vw,140px);padding:clamp(92px,13vh,150px) var(--g) clamp(84px,11vh,130px)}
+.light{position:relative;z-index:2;min-height:100vh;min-height:100svh;background:var(--paper);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);align-items:center;column-gap:clamp(44px,6vw,120px);padding:clamp(92px,12vh,140px) var(--g) clamp(84px,11vh,124px)}
 .intro .light{clip-path:circle(0 at 50% 50%)}
 .field{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:0}
 .me,.links,.bar,.foot{position:relative;z-index:1}
@@ -61,33 +61,69 @@ a{color:inherit}
 
 .hey{margin:clamp(18px,3vh,34px) 0 0;--fs:100px;--st:125%;font-family:var(--disp);font-weight:900;font-size:var(--fs);font-stretch:var(--st);line-height:.9;letter-spacing:-.012em}
 .hey .line{display:block;white-space:nowrap}
-.hey .i{display:inline-block}
-.me p{margin:clamp(14px,2vh,22px) 0 0;max-width:30ch;font-size:clamp(17px,1.35vw,21px);line-height:1.4;color:var(--mute);text-wrap:pretty}
+.hey .i{display:inline-block;transform-origin:18% 82%}
+.hey.wave .line:first-child .i{animation:wave .95s cubic-bezier(.3,.6,.4,1)}
+@keyframes wave{0%,100%{transform:none}18%{transform:rotate(-10deg)}38%{transform:rotate(8deg)}58%{transform:rotate(-6deg)}78%{transform:rotate(3deg)}}
+.me p{margin:clamp(14px,2vh,22px) 0 0;max-width:30ch;font-size:clamp(17px,1.35vw,21px);line-height:1.4;color:var(--ink);text-wrap:pretty}
 
-.links{list-style:none;margin:0;padding:0;border-top:2px solid var(--ink)}
-.links li{border-bottom:2px solid var(--ink)}
-.lk{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;column-gap:16px;min-height:56px;padding:clamp(14px,2.3vh,26px) clamp(14px,1.4vw,22px) clamp(14px,2.3vh,26px) var(--slot);text-decoration:none}
-.lk .slot{position:absolute;left:var(--sx);top:50%;width:var(--dot);height:var(--dot);margin:calc(var(--dot) / -2) 0 0 calc(var(--dot) / -2);border-radius:50%}
-html:not(.js) .lk .slot{background:var(--red);transform:scale(0)}
-.lk .lb{font-family:var(--disp);font-weight:800;font-stretch:118%;font-size:clamp(24px,3vw,50px);line-height:1.05;letter-spacing:-.015em}
-.lk .hd{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:clamp(14px,1.15vw,18px);color:var(--mute)}
-.lk:hover,.lk:focus-visible,.lk:active,.lk.sel{background:var(--ink);color:var(--paper);outline:none}
-.lk:hover .hd,.lk:focus-visible .hd,.lk:active .hd,.lk.sel .hd{color:#c4c4c4}
-html:not(.js) .lk:hover .slot,html:not(.js) .lk:focus-visible .slot{transform:scale(1)}
+.tiles{list-style:none;margin:0;padding:0 8px 8px 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:clamp(112px,15vh,148px);gap:clamp(12px,1.1vw,18px)}
+.tiles li{min-width:0}
+.tiles .big{grid-column:span 2;grid-row:span 2}
+.tiles .wide{grid-column:span 3}
+.tile{--rot:0deg;position:relative;display:flex;flex-direction:column;justify-content:flex-end;height:100%;padding:var(--pad);border:2.5px solid var(--ink);border-radius:18px;background-color:var(--paper);color:var(--ink);text-decoration:none;box-shadow:5px 5px 0 var(--ink);transition:transform .16s cubic-bezier(.3,1.6,.5,1),box-shadow .16s ease,background-color .12s,color .12s}
+.tile.dk{background-color:var(--ink);color:var(--paper);box-shadow:3px 3px 0 var(--paper),6px 6px 0 var(--ink)}
+.big .tile{background-image:radial-gradient(circle,#333 1.3px,transparent 1.7px);background-size:18px 18px}
+.ic{position:absolute;top:var(--pad);left:var(--pad);width:clamp(36px,3.1vw,48px);height:auto;aspect-ratio:1;overflow:visible;fill:none;stroke:currentColor;stroke-width:2;transform-origin:50% 60%}
+.ic .fl{fill:currentColor;stroke:none}
+.ic .sk{stroke-width:1.5;transition:opacity .15s}
+.got .ic .sk{opacity:0}
+.got .ic{animation:wig .55s cubic-bezier(.3,1.4,.5,1)}
+@keyframes wig{0%,100%{transform:none}30%{transform:rotate(-12deg) scale(1.1)}62%{transform:rotate(7deg)}}
+.tx{display:flex;flex-direction:column;min-width:0}
+.lb{font-family:var(--disp);font-weight:800;font-stretch:115%;font-size:clamp(20px,1.75vw,28px);line-height:1;letter-spacing:-.01em}
+.hd{margin-top:6px;font-size:clamp(13px,.98vw,15px);opacity:.72;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.big .ic{width:clamp(56px,5.4vw,84px)}
+.big .lb{font-size:clamp(32px,3.2vw,54px)}
+.big .hd{font-size:clamp(15px,1.2vw,19px)}
+.wide .tile{flex-direction:row;align-items:center;justify-content:flex-start;gap:calc(var(--pad) * 1.2)}
+.wide .ic{position:static;flex:none}
+.wide .tx{flex:1;flex-direction:row;align-items:baseline;justify-content:space-between;gap:16px}
+.wide .lb{font-size:clamp(26px,2.4vw,40px)}
+.wide .hd{margin-top:0;font-size:clamp(14px,1.1vw,17px)}
+.tile:focus-visible,.tile.sel,.tile.dk:focus-visible,.tile.dk.sel{transform:translate(-3px,-3px) rotate(var(--rot));box-shadow:8px 8px 0 var(--red);background-color:var(--ink);color:var(--paper);outline:none}
+.tile.dk:focus-visible,.tile.dk.sel{background-color:var(--paper);color:var(--ink)}
+.big .tile.sel,.big .tile:focus-visible{background-image:radial-gradient(circle,#d4d4d4 1.3px,transparent 1.7px)}
+@media (hover:hover){
+  .tile:hover,.tile.dk:hover{transform:translate(-3px,-3px) rotate(var(--rot));box-shadow:8px 8px 0 var(--red);background-color:var(--ink);color:var(--paper)}
+  .tile.dk:hover{background-color:var(--paper);color:var(--ink)}
+  .big .tile:hover{background-image:radial-gradient(circle,#d4d4d4 1.3px,transparent 1.7px)}
+}
+.tile:active,.tile.dk:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--ink);transition-duration:.06s}
+.rm .tile:hover .sk,.rm .tile:focus-visible .sk,html:not(.js) .tile:hover .sk,html:not(.js) .tile:focus-visible .sk{fill:var(--red);stroke:none}
+.t1{--rot:-.6deg}.t2{--rot:1.4deg}.t3{--rot:-1.4deg}.t4{--rot:1.2deg}.t5{--rot:-1.2deg}.t6{--rot:1.4deg}.t7{--rot:-.5deg}
 
 .bar{position:absolute;top:0;left:0;right:0;padding:calc(14px + env(safe-area-inset-top)) var(--g) 0}
 .wordmark{display:inline-block;padding:8px 0;font:800 22px/1 var(--disp);font-stretch:125%;letter-spacing:-.02em;text-decoration:none}
 .foot{position:absolute;left:var(--g);bottom:calc(18px + env(safe-area-inset-bottom));margin:0;font-size:14px;color:var(--mute)}
-.intro .fade,.intro .hey .i,.intro .lk{opacity:0}
+.intro .fade,.intro .hey .i,.intro .tiles li{opacity:0}
 
 @media (max-width:899px){
-  :root{--sx:calc(var(--g) + 14px)}
-  .light{display:block;padding:calc(70px + env(safe-area-inset-top)) var(--g) calc(26px + env(safe-area-inset-bottom))}
-  .me .mark{--mw:clamp(140px,40vw,210px)}
-  .hey{margin-top:clamp(12px,2.4vh,24px)}
-  .links{margin:clamp(26px,4vh,40px) calc(var(--g) * -1) 0}
-  .lk{padding-left:calc(var(--g) + 34px);padding-right:var(--g);min-height:54px}
-  .foot{position:static;margin-top:22px}
+  .light{display:block;padding:calc(66px + env(safe-area-inset-top)) var(--g) calc(26px + env(safe-area-inset-bottom))}
+  .me .mark{--mw:clamp(120px,34vw,190px)}
+  .hey{margin-top:clamp(10px,2vh,22px)}
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:clamp(114px,30vw,138px);margin-top:clamp(24px,3.6vh,36px);gap:12px}
+  .tiles .big{grid-row:span 1}
+  .tiles .wide{grid-column:span 1}
+  .wide .tile{flex-direction:column;align-items:stretch;justify-content:flex-end}
+  .wide .ic{position:absolute}
+  .big .tile{flex-direction:row;align-items:center;justify-content:flex-start;gap:16px}
+  .ic{width:30px}
+  .big .ic{position:static;flex:none;width:52px}
+  .big .lb{font-size:clamp(28px,8vw,36px)}
+  .wide .tx{flex:none;flex-direction:column;align-items:flex-start;gap:0}
+  .wide .lb{font-size:clamp(20px,1.75vw,28px)}
+  .wide .hd{margin-top:6px}
+  .foot{position:static;margin-top:26px}
 }
 </style>
 </head>
@@ -104,14 +140,36 @@ html:not(.js) .lk:hover .slot,html:not(.js) .lk:focus-visible .slot{transform:sc
       <h1 class="hey"><span class="line"><span class="i">hey</span></span> <span class="line"><span class="i">i'm josh</span></span></h1>
       <p class="fade">i build games, ML stuff and robot code.</p>
     </section>
-    <nav aria-label="Links">
-      <ul class="links">
-        <li><a class="lk" href="https://www.instagram.com/7joshdot/"><span class="slot" aria-hidden="true"></span><span class="lb">Instagram</span><span class="hd">@7joshdot</span></a></li>
-        <li><a class="lk" href="https://wa.me/" data-n="92880247371"><span class="slot" aria-hidden="true"></span><span class="lb">WhatsApp</span><span class="hd">message me</span></a></li>
-        <li><a class="lk" href="https://www.snapchat.com/add/seven.josh"><span class="slot" aria-hidden="true"></span><span class="lb">Snapchat</span><span class="hd">seven.josh</span></a></li>
-        <li><a class="lk" href="https://www.linkedin.com/in/joshkoppanalil"><span class="slot" aria-hidden="true"></span><span class="lb">LinkedIn</span><span class="hd">Josh Koppanalil</span></a></li>
-        <li><a class="lk" href="mailto:josh@7josh.com"><span class="slot" aria-hidden="true"></span><span class="lb">Email</span><span class="hd">josh@7josh.com</span></a></li>
-        <li><a class="lk" href="https://joshkoppanalil.com/"><span class="slot" aria-hidden="true"></span><span class="lb">Portfolio</span><span class="hd">joshkoppanalil.com</span></a></li>
+    <nav class="links" aria-label="Links">
+      <ul class="tiles">
+        <li class="big"><a class="tile dk t1" href="https://www.instagram.com/7joshdot/">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8H8L9.5 5H14.5L16 8H21V19H3Z"/><circle cx="12" cy="13.5" r="3.7"/><circle class="sk" cx="12" cy="13.5" r="1.9"/></svg>
+          <span class="tx"><span class="lb">Instagram</span><span class="hd">@7joshdot</span></span>
+        </a></li>
+        <li><a class="tile t2" href="https://wa.me/" data-n="92880247371">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4H21V17H10.5L5.5 21V17H3Z"/><circle class="fl" cx="8" cy="10.5" r="1.4"/><circle class="fl" cx="12" cy="10.5" r="1.4"/><circle class="sk" cx="16" cy="10.5" r="1.75"/></svg>
+          <span class="tx"><span class="lb">WhatsApp</span><span class="hd">message me</span></span>
+        </a></li>
+        <li><a class="tile dk t3" href="https://www.snapchat.com/add/seven.josh">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2.5L5 13.5H11.5L10 21.5L18.5 9.5H12.5Z"/><circle class="sk" cx="19.6" cy="4.4" r="2.1"/></svg>
+          <span class="tx"><span class="lb">Snapchat</span><span class="hd">seven.josh</span></span>
+        </a></li>
+        <li><a class="tile dk t4" href="https://www.linkedin.com/in/joshkoppanalil">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5H21V19.5H3Z"/><path d="M8.5 7.5V4.5H15.5V7.5"/><path d="M3 12.5H10M14 12.5H21"/><circle class="sk" cx="12" cy="12.5" r="1.95"/></svg>
+          <span class="tx"><span class="lb">LinkedIn</span><span class="hd">joshkoppanalil</span></span>
+        </a></li>
+        <li><a class="tile t5" href="https://github.com/joshkopp">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6.5" cy="5" r="2.2"/><circle cx="6.5" cy="19" r="2.2"/><path d="M6.5 7.2V16.8"/><path d="M17.5 9.3C17.5 14 6.5 12.6 6.5 16.6"/><circle class="sk" cx="17.5" cy="7" r="2.2"/></svg>
+          <span class="tx"><span class="lb">GitHub</span><span class="hd">joshkopp</span></span>
+        </a></li>
+        <li><a class="tile t6" href="mailto:josh@7josh.com">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 6H3V19H21V9.5"/><path d="M3 6.6L12 13L18 8.7"/><circle class="sk" cx="20.5" cy="5.5" r="2.4"/></svg>
+          <span class="tx"><span class="lb">Email</span><span class="hd">josh@7josh.com</span></span>
+        </a></li>
+        <li class="wide"><a class="tile dk t7" href="https://joshkoppanalil.com/">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4H21V20H3Z"/><path d="M3 9H21"/><path d="M7 13.5H17M7 16.5H13"/><circle class="sk" cx="6.3" cy="6.5" r="1.6"/></svg>
+          <span class="tx"><span class="lb">Portfolio</span><span class="hd">joshkoppanalil.com</span></span>
+        </a></li>
       </ul>
     </nav>
     <p class="foot fade">© 2026 Josh Koppanalil</p>
@@ -139,7 +197,8 @@ html:not(.js) .lk:hover .slot,html:not(.js) .lk:focus-visible .slot{transform:sc
   const hey = light.querySelector('.hey');
   const heyLines = [...hey.querySelectorAll('.i')];
   const fades = [...light.querySelectorAll('.fade')];
-  const rows = [...light.querySelectorAll('.lk')];
+  const tiles = [...light.querySelectorAll('.tile')];
+  const cells = [...light.querySelectorAll('.tiles li')];
   const cv = light.querySelector('.field');
   const ctx = cv.getContext('2d');
   const themeMeta = d.querySelector('meta[name=theme-color]');
@@ -171,7 +230,7 @@ html:not(.js) .lk:hover .slot,html:not(.js) .lk:focus-visible .slot{transform:sc
   const rPx = () => DOT_R * B.s;
   const homePx = () => { const [x, y] = px(HOME.x, HOME.y); return { x, y }; };
   function slotOf(a) {
-    const hr = hero.getBoundingClientRect(), r = a.querySelector('.slot').getBoundingClientRect();
+    const hr = hero.getBoundingClientRect(), r = a.querySelector('.sk').getBoundingClientRect();
     return { x: r.left - hr.left + r.width / 2, y: r.top - hr.top + r.height / 2, sz: (r.width / 2) / (DOT_R * B.s), row: a };
   }
 
@@ -181,7 +240,7 @@ html:not(.js) .lk:hover .slot,html:not(.js) .lk:focus-visible .slot{transform:sc
     hit.setAttribute('cy', uy.toFixed(2));
   }
 
-  /* ---------- type fitting ---------- */
+  /* ---------- type ---------- */
   const wide = () => innerWidth >= 900;
   const stretchFinal = () => wide() ? 125 : 106;
   function fitHey() {
@@ -195,9 +254,15 @@ html:not(.js) .lk:hover .slot,html:not(.js) .lk:focus-visible .slot{transform:sc
       w = Math.max(w, el.getBoundingClientRect().width);
       el.style.fontStretch = keep;
     });
-    const cap = wide() ? Math.min(136, innerHeight * .15) : 68;
+    const cap = wide() ? Math.min(136, innerHeight * .15) : 66;
     hey.style.setProperty('--fs', Math.max(30, Math.min(cap, Math.floor(hey.clientWidth / w * 99))) + 'px');
   }
+  function waveHey() {
+    if (RM.matches) return;
+    hey.classList.remove('wave'); void hey.offsetWidth; hey.classList.add('wave');
+  }
+  hey.addEventListener('animationend', () => hey.classList.remove('wave'));
+  hey.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse' && !introOn) waveHey(); });
 
   /* ---------- dot field ---------- */
   let FW = 0, FH = 0, pts = new Float32Array(0), baseR = 1.2;
@@ -221,7 +286,7 @@ html:not(.js) .lk:hover .slot,html:not(.js) .lk:focus-visible .slot{transform:sc
     if (ripples.length > 8) ripples.shift();
     wake();
   }
-  const SHADES = ['#d6d6d6', '#acacac', '#707070', '#2b2b2b'];
+  const SHADES = ['#d3d3d3', '#a9a9a9', '#6e6e6e', '#2b2b2b'];
   function drawField(now) {
     ctx.clearRect(0, 0, FW, FH);
     for (let i = ripples.length - 1; i >= 0; i--) if (now - ripples[i].t > 2200) ripples.splice(i, 1);
@@ -249,7 +314,7 @@ html:not(.js) .lk:hover .slot,html:not(.js) .lk:focus-visible .slot{transform:sc
 
   /* ---------- the dot ---------- */
   let st = 'home', hop = null, waitUntil = 0, restT = 0, hist = [], dragged = false, justDragged = false, grab = [0, 0];
-  let target = null, sz = 1, szT = 1;
+  let target = null, sz = 1, szT = 1, holdUntil = 0;
   const P = { x: 0, y: 0 }, V = { x: 0, y: 0 }, G = 2600;
   let q = 0, qv = 0, qa = 0;
   const extras = [];
@@ -258,6 +323,7 @@ html:not(.js) .lk:hover .slot,html:not(.js) .lk:focus-visible .slot{transform:sc
     ripple(x, y, speed / 1700);
     q = -clamp(speed / 2400, .1, .42); qv = 0; qa = ang;
   }
+  function pick(row) { tiles.forEach(t => { t.classList.toggle('sel', t === row); if (t !== row) t.classList.remove('got'); }); }
   function hopTo(tx, ty, toHome, opts) {
     const r = rPx(), o = opts || {};
     tx = clamp(tx, r, B.w - r); ty = clamp(ty, r, B.h - r);
@@ -267,7 +333,6 @@ html:not(.js) .lk:hover .slot,html:not(.js) .lk:focus-visible .slot{transform:sc
     target = null; szT = 1; pick(null);
     st = 'hop'; wake();
   }
-  function pick(row) { rows.forEach(r => r.classList.toggle('sel', r === row)); }
   function seek(t) { target = t; szT = t.sz; st = 'seek'; pick(t.row || null); wake(); }
   function seekHome() { const h = homePx(); seek({ x: h.x, y: h.y, sz: 1, home: true }); }
   function spring(dt) {
@@ -302,16 +367,17 @@ html:not(.js) .lk:hover .slot,html:not(.js) .lk:focus-visible .slot{transform:sc
       busy = true;
       if (now >= waitUntil) { const h = homePx(); hopTo(h.x, h.y, true); }
     } else if (st === 'seek' || st === 'perch') {
+      if (target.row) { const s = slotOf(target.row); target.x = s.x; target.y = s.y; szT = s.sz; }
       const k = target.fast ? 620 : 320, c = 2 * Math.sqrt(k) * .74;
       V.x += (k * (target.x - P.x) - c * V.x) * dt;
       V.y += (k * (target.y - P.y) - c * V.y) * dt;
       P.x += V.x * dt; P.y += V.y * dt;
       const dist = Math.hypot(target.x - P.x, target.y - P.y), sp = Math.hypot(V.x, V.y);
       busy = true;
-      if (st === 'seek' && dist < 2 && sp < 60) {
+      if (st === 'seek' && dist < 2 && sp < 70) {
         if (target.home) { st = 'home'; V.x = V.y = 0; target = null; }
-        else { st = 'perch'; ripple(P.x, P.y, .3); }
-      } else if (st === 'perch' && dist < .4 && sp < 4) {
+        else { st = 'perch'; target.row.classList.add('got'); holdUntil = now + 700; ripple(P.x, P.y, .3); }
+      } else if (st === 'perch' && now > holdUntil && dist < .4 && sp < 4) {
         P.x = target.x; P.y = target.y; V.x = V.y = 0; busy = false;
       }
     }
@@ -365,7 +431,7 @@ html:not(.js) .lk:hover .slot,html:not(.js) .lk:focus-visible .slot{transform:sc
   function startIntro() {
     root.classList.add('intro');
     themeMeta.content = '#000000';
-    introOn = true; st = 'intro'; impacted = false; q = qv = 0; target = null; sz = szT = 1;
+    introOn = true; st = 'intro'; impacted = false; q = qv = 0; target = null; sz = szT = 1; pick(null);
     extras.splice(0).forEach(o => o.el.remove());
     scrollTo(0, 0);
     fitHey(); measure(); buildField();
@@ -376,7 +442,7 @@ html:not(.js) .lk:hover .slot,html:not(.js) .lk:focus-visible .slot{transform:sc
     ring.style.opacity = 0;
     heyLines.forEach(el => { el.style.fontStretch = '50%'; el.style.opacity = 0; });
     fades.forEach(el => { el.style.opacity = 0; });
-    rows.forEach(el => { el.style.opacity = 0; });
+    cells.forEach(el => { el.style.opacity = 0; });
     const end = darkSeven.getPointAtLength(L7), pre = darkSeven.getPointAtLength(L7 - .8);
     let tx = end.x - pre.x, ty = end.y - pre.y; const tl = Math.hypot(tx, ty) || 1; tx /= tl; ty /= tl;
     const Tf = (T.fly1 - T.run1) / 1000, ya = -26, h1 = end.y - ya, h2 = HOME.y - ya;
@@ -440,14 +506,14 @@ html:not(.js) .lk:hover .slot,html:not(.js) .lk:focus-visible .slot{transform:sc
       el.style.fontStretch = lerp(50, launch.s0, e).toFixed(1) + '%';
       el.style.opacity = clamp(u * 4, 0, 1).toFixed(3);
     });
-    rows.forEach((el, i) => {
-      const u = clamp((ti - 380 - i * 70) / 420, 0, 1);
-      el.style.opacity = u.toFixed(3);
-      el.style.transform = 'translateY(' + ((1 - outCubic(u)) * 14).toFixed(1) + 'px)';
+    cells.forEach((el, i) => {
+      const u = clamp((ti - 360 - i * 65) / 420, 0, 1), e = outBack(u);
+      el.style.opacity = clamp(u * 2.5, 0, 1).toFixed(3);
+      el.style.transform = 'translateY(' + ((1 - e) * 22).toFixed(1) + 'px) scale(' + (.9 + .1 * e).toFixed(3) + ')';
     });
     const fo = clamp((ti - 560) / 420, 0, 1);
     fades.forEach(el => { el.style.opacity = fo.toFixed(3); });
-    if (ti > 1260) endIntro();
+    if (ti > 1300) endIntro();
   }
   function endIntro() {
     clearTimeout(failsafe);
@@ -459,13 +525,14 @@ html:not(.js) .lk:hover .slot,html:not(.js) .lk:focus-visible .slot{transform:sc
     ring.style.opacity = 0;
     heyLines.forEach(el => { el.style.fontStretch = ''; el.style.opacity = ''; });
     fades.forEach(el => { el.style.opacity = ''; });
-    rows.forEach(el => { el.style.opacity = ''; el.style.transform = ''; });
+    cells.forEach(el => { el.style.opacity = ''; el.style.transform = ''; });
     d.removeEventListener('touchmove', block);
     d.removeEventListener('wheel', block);
     try { sessionStorage.setItem('7j', '1'); } catch (_) {}
     fitHey(); measure(); buildField();
     const h = homePx(); P.x = h.x; P.y = h.y;
     drawDot(HOME.x, HOME.y);
+    setTimeout(waveHey, 120);
     wake();
   }
 
@@ -526,14 +593,16 @@ html:not(.js) .lk:hover .slot,html:not(.js) .lk:focus-visible .slot{transform:sc
   hero.addEventListener('click', e => {
     if (introOn || RM.matches || justDragged || st === 'drag') return;
     if (e.target.closest('a,button,.hit')) return;
+    if (e.target.closest('.hey')) waveHey();
     const [x, y] = local(e);
     hopTo(x, y, false);
   });
 
-  /* links: the dot is the cursor */
+  /* links: the dot completes the icon you pick */
   const free = () => !introOn && !RM.matches && st !== 'drag' && st !== 'fly' && st !== 'hop' && st !== 'wait';
+  const hovered = () => tiles.some(t => t.matches(':hover'));
   let leaveT = 0, navT = 0;
-  rows.forEach(a => {
+  tiles.forEach(a => {
     a.addEventListener('pointerenter', e => {
       if (e.pointerType !== 'mouse' || !free()) return;
       clearTimeout(leaveT); seek(slotOf(a));
@@ -541,12 +610,12 @@ html:not(.js) .lk:hover .slot,html:not(.js) .lk:focus-visible .slot{transform:sc
     a.addEventListener('pointerleave', e => {
       if (e.pointerType !== 'mouse') return;
       clearTimeout(leaveT);
-      leaveT = setTimeout(() => { if (target && target.row && !rows.some(r => r.matches(':hover'))) seekHome(); }, 200);
+      leaveT = setTimeout(() => { if (target && target.row && !hovered()) seekHome(); }, 200);
     });
     a.addEventListener('focus', () => { if (!free()) return; clearTimeout(leaveT); seek(slotOf(a)); });
     a.addEventListener('blur', () => {
       clearTimeout(leaveT);
-      leaveT = setTimeout(() => { if (target && target.row && !rows.includes(d.activeElement) && !rows.some(r => r.matches(':hover'))) seekHome(); }, 120);
+      leaveT = setTimeout(() => { if (target && target.row && !tiles.includes(d.activeElement) && !hovered()) seekHome(); }, 120);
     });
     a.addEventListener('click', e => {
       if (RM.matches || introOn || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -557,10 +626,10 @@ html:not(.js) .lk:hover .slot,html:not(.js) .lk:focus-visible .slot{transform:sc
       navT = setTimeout(() => {
         location.href = href;
         setTimeout(() => { if (target && target.row) seekHome(); }, 1500);
-      }, 320);
+      }, 360);
     });
   });
-  addEventListener('pageshow', e => { if (e.persisted) { clearTimeout(navT); measure(); seekHome(); } });
+  addEventListener('pageshow', e => { if (e.persisted) { clearTimeout(navT); measure(); pick(null); seekHome(); } });
 
   addEventListener('keydown', e => {
     if (e.key !== '7' || e.metaKey || e.ctrlKey || e.altKey || introOn || RM.matches) return;
@@ -573,13 +642,12 @@ html:not(.js) .lk:hover .slot,html:not(.js) .lk:focus-visible .slot{transform:sc
     if (!introOn) startIntro();
   });
 
-  const list = d.querySelector('.links');
-  list.addEventListener('keydown', e => {
-    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
-    const i = rows.indexOf(d.activeElement);
-    if (i < 0) return;
+  d.querySelector('.tiles').addEventListener('keydown', e => {
+    const dir = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+    const i = tiles.indexOf(d.activeElement);
+    if (!dir || i < 0) return;
     e.preventDefault();
-    rows[(i + (e.key === 'ArrowDown' ? 1 : -1) + rows.length) % rows.length].focus();
+    tiles[(i + dir + tiles.length) % tiles.length].focus();
   });
   d.addEventListener('touchstart', () => {}, { passive: true });
 
@@ -589,14 +657,13 @@ html:not(.js) .lk:hover .slot,html:not(.js) .lk:focus-visible .slot{transform:sc
     if (!introOn) fitHey();
     measure(); buildField();
     if (st === 'home') { const h = homePx(); P.x = h.x; P.y = h.y; }
-    if ((st === 'seek' || st === 'perch') && target && target.row) seek(slotOf(target.row));
     wake();
   }
   addEventListener('resize', () => {
     clearTimeout(rz);
     rz = setTimeout(() => { if (innerWidth !== lastW || !('ontouchstart' in window)) { lastW = innerWidth; onResize(); } else { measure(); buildField(); wake(); } }, 120);
   });
-  if (d.fonts && d.fonts.ready) d.fonts.ready.then(() => { if (!introOn) fitHey(); measure(); buildField(); wake(); });
+  if (d.fonts && d.fonts.ready) d.fonts.ready.then(() => { fitHey(); measure(); buildField(); wake(); });
 
   fitHey(); measure(); buildField();
   const h0 = homePx(); P.x = h0.x; P.y = h0.y;
