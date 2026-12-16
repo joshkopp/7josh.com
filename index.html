@@ -81,27 +81,6 @@ a{color:inherit}
 @media (prefers-reduced-motion:reduce){.now i{animation:none}}
 .reach b{font-family:var(--disp);font-weight:900;font-stretch:112%;font-size:1.8em;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 
-.acc{position:absolute;right:var(--g);bottom:calc(12px + env(safe-area-inset-bottom));z-index:1;display:flex;align-items:center;width:182px;height:46px;padding:0 16px;border:2.5px solid var(--ink);border-radius:999px;background:var(--paper);box-shadow:4px 4px 0 var(--ink);cursor:text;overflow:hidden;transition:width .45s cubic-bezier(.3,1.3,.5,1),box-shadow .15s,background-color .2s}
-.acc:focus-within{width:240px;box-shadow:4px 4px 0 var(--red)}
-.acc input{position:absolute;inset:0;width:100%;height:100%;padding:0 16px;border:0;background:transparent;color:transparent;caret-color:transparent;font-size:16px;outline:none}
-.acc .ph{font-size:15px;color:var(--mute);white-space:nowrap;transition:opacity .2s,transform .3s}
-.acc.has .ph{opacity:0;transform:translateY(-10px);position:absolute}
-.acc .kb{display:flex;gap:4px;pointer-events:none;font:800 14px/1 var(--disp);font-stretch:110%}
-.acc .kb i{font-style:normal;display:grid;place-items:center;width:1.6em;height:1.75em;border-radius:.35em;background:var(--ink);color:var(--paper);box-shadow:0 .18em 0 #6a6a6a;animation:kpop .34s cubic-bezier(.3,1.7,.5,1) backwards}
-.acc .kb i.old{animation:none}
-.acc .kb i.cur{background:transparent;box-shadow:inset 0 0 0 1.5px #9a9a9a;animation:kblink 1s steps(2) infinite}
-.acc:not(:focus-within) .kb i.cur{display:none}
-.acc .ksk{position:absolute;right:17px;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;pointer-events:none}
-.acc .msg{position:absolute;left:18px;right:40px;color:var(--paper);font:800 15px/1 var(--disp);font-stretch:112%;white-space:nowrap;opacity:0;transition:opacity .3s .55s;pointer-events:none}
-.acc.bad{animation:shake .4s;border-color:var(--red)}
-.acc.bad .kb i{background:var(--red);box-shadow:0 .18em 0 #9e1c22}
-.acc.ok{background:var(--ink);box-shadow:4px 4px 0 var(--red)}
-.acc.ok .kb i,.acc.ok .kb i.old{background:var(--paper);color:var(--ink);box-shadow:none;animation:kdrop .5s calc(var(--k) * 55ms + .1s) cubic-bezier(.5,-.4,.8,.6) forwards}
-.acc.ok .msg{opacity:1}
-@keyframes kpop{from{transform:translateY(.6em) scale(.4);opacity:0}}
-@keyframes kblink{50%{opacity:0}}
-@keyframes kdrop{to{transform:translateY(2.6em) rotate(18deg);opacity:0}}
-@keyframes shake{25%{transform:translateX(-6px)}50%{transform:translateX(6px)}75%{transform:translateX(-3px)}}
 
 .tiles{list-style:none;margin:0;padding:0 8px 8px 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:clamp(138px,17vh,166px);gap:clamp(12px,1.1vw,18px)}
 .tiles li{min-width:0}
@@ -165,7 +144,6 @@ a{color:inherit}
   .wide .tx{flex:none;flex-direction:column;align-items:flex-start;gap:0}
   .wide .lb{font-size:clamp(20px,1.75vw,28px)}
   .wide .hd{margin-top:6px}
-  .acc{position:relative;right:auto;bottom:auto;margin-top:30px}
   .foot{position:static;margin-top:22px}
 }
 </style>
@@ -217,7 +195,6 @@ a{color:inherit}
         </a></li>
       </ul>
     </nav>
-    <label class="acc fade" id="acc"><span class="ph" id="accPh">access code</span><span class="kb" id="accKeys" aria-hidden="true"></span><span class="msg" id="accMsg" aria-live="polite"></span><span class="ksk" aria-hidden="true"></span><input id="accIn" maxlength="10" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="Access code"></label>
     <p class="foot fade">© 2026 Josh Koppanalil</p>
   </div>
   <svg class="top" viewBox="0 0 100 100" aria-hidden="true">
@@ -276,7 +253,7 @@ a{color:inherit}
   const rPx = () => DOT_R * B.s;
   const homePx = () => { const [x, y] = px(HOME.x, HOME.y); return { x, y }; };
   function slotOf(a) {
-    const hr = hero.getBoundingClientRect(), r = a.querySelector('.sk, .ksk').getBoundingClientRect();
+    const hr = hero.getBoundingClientRect(), r = a.querySelector('.sk').getBoundingClientRect();
     return { x: r.left - hr.left + r.width / 2, y: r.top - hr.top + r.height / 2, sz: (r.width / 2) / (DOT_R * B.s), row: a };
   }
 
@@ -638,7 +615,7 @@ a{color:inherit}
 
   hero.addEventListener('click', e => {
     if (introOn || RM.matches || justDragged || st === 'drag') return;
-    if (e.target.closest('a,button,.hit,.acc')) return;
+    if (e.target.closest('a,button,.hit')) return;
     if (e.target.closest('.hey')) waveHey();
     const [x, y] = local(e);
     hopTo(x, y, false);
@@ -726,48 +703,6 @@ a{color:inherit}
       go();
     });
   })();
-
-  /* ---------- access code ---------- */
-  const acc = d.getElementById('acc'), accIn = d.getElementById('accIn'), accKeys = d.getElementById('accKeys'), accPh = d.getElementById('accPh'), accMsg = d.getElementById('accMsg');
-  const FNV = v => [...v].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
-  const CODE = 1261860442;
-  let accBusy = false, shown = '';
-  function drawKeys() {
-    const v = accIn.value.replace(/[^a-z0-9]/gi, '').slice(0, 10);
-    if (v !== accIn.value) accIn.value = v;
-    acc.classList.toggle('has', !!v);
-    accKeys.innerHTML = [...v].map((c, i) => '<i' + (i < shown.length && shown[i] === c ? ' class="old"' : '') + ' style="--k:' + i + '">' + c.toUpperCase() + '</i>').join('') + (v.length < 10 ? '<i class="cur"></i>' : '');
-    shown = v;
-  }
-  function resetAcc() {
-    accBusy = false; acc.classList.remove('ok', 'got'); accMsg.textContent = '';
-    accIn.value = ''; shown = ''; drawKeys();
-    if (target && target.row === acc) seekHome();
-  }
-  function unlock(v) {
-    accBusy = true;
-    try { localStorage.setItem('7j-lab', '1'); } catch (e) {}
-    acc.classList.add('ok');
-    const cur = accKeys.querySelector('.cur'); if (cur) cur.remove();
-    accMsg.textContent = "you're in";
-    accIn.blur();
-    if (!RM.matches && !introOn) { const s = slotOf(acc); s.fast = true; seek(s); }
-    setTimeout(() => { location.href = '/' + v + '/'; }, RM.matches ? 300 : 1350); // each code opens the folder with its own name
-  }
-  function tryCode(enter) {
-    const v = accIn.value.trim().toLowerCase();
-    if (!v || accBusy) return;
-    if (FNV(v) === CODE) { unlock(v); return; }
-    if (!enter) return;
-    acc.classList.remove('bad'); void acc.offsetWidth; acc.classList.add('bad');
-    accPh.textContent = 'wrong code';
-    setTimeout(() => { accIn.value = ''; shown = ''; drawKeys(); acc.classList.remove('bad'); }, 650);
-    setTimeout(() => { accPh.textContent = 'access code'; }, 1800);
-  }
-  accIn.addEventListener('input', () => { if (!accBusy) { drawKeys(); tryCode(false); } });
-  accIn.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); tryCode(true); } });
-  addEventListener('pageshow', e => { if (e.persisted) resetAcc(); });
-  drawKeys();
 
   /* ---------- boot ---------- */
   let rz = 0, lastW = innerWidth;
