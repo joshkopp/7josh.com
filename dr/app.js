@@ -65,8 +65,8 @@ const scene = new T.Scene();
 scene.background = new T.Color(0x0a090e);
 scene.fog = new T.Fog(0x0a090e, 15, 32);
 
-scene.add(new T.HemisphereLight(0xfff2e4, 0x141119, 0.75));
-const key = new T.SpotLight(0xfff0de, 520, 0, 0.62, 0.8, 2);
+scene.add(new T.HemisphereLight(0xedf3f7, 0x0d1420, 0.75));
+const key = new T.SpotLight(0xeaf1f6, 520, 0, 0.62, 0.8, 2);
 key.position.set(-3.4, 6.4, 7.6);
 key.target.position.set(0.2, 2.0, 0);
 key.castShadow = true;
@@ -82,7 +82,7 @@ const rim = new T.DirectionalLight(0xc9d4ff, 0.55);
 rim.position.set(6, 3.5, 4);
 scene.add(rim);
 // a warm practical behind the camera rig so it doesn't vanish into the dark
-const rigLight = new T.PointLight(0xffe2c4, 7, 7, 1.6);
+const rigLight = new T.PointLight(0xd6e4ee, 7, 7, 1.6);
 rigLight.position.set(1.4, 2.7, 8.6);
 scene.add(rigLight);
 
@@ -112,31 +112,31 @@ function drawWall() {
   lines(0.25, 2, 'rgba(48,40,36,0.11)');
   lines(1, 4, 'rgba(48,40,36,0.26)');
   // registration crosses + coordinates at each metre
-  g.strokeStyle = 'rgba(28,24,22,0.7)'; g.lineWidth = 4.5;
-  g.fillStyle = 'rgba(28,24,22,0.55)'; g.font = '600 27px "Schibsted Grotesk", sans-serif';
+  g.strokeStyle = 'rgba(14,22,34,0.7)'; g.lineWidth = 4.5;
+  g.fillStyle = 'rgba(14,22,34,0.55)'; g.font = '600 27px "Familjen Grotesk", sans-serif';
   for (let x = -3; x <= 3; x++) for (let y = 1; y <= 4; y++) {
     g.beginPath(); g.moveTo(X(x) - 18, Y(y)); g.lineTo(X(x) + 18, Y(y)); g.moveTo(X(x), Y(y) - 18); g.lineTo(X(x), Y(y) + 18); g.stroke();
     g.fillText(`${x > 0 ? '+' : ''}${x}  ${y}`, X(x) + 12, Y(y) - 12);
   }
   // rulers along the bottom and left edge, 10 cm ticks
-  g.strokeStyle = 'rgba(28,24,22,0.45)'; g.lineWidth = 2;
+  g.strokeStyle = 'rgba(14,22,34,0.45)'; g.lineWidth = 2;
   g.beginPath();
   for (let i = 0; i <= 80; i++) { const x = -4 + i * 0.1, l = i % 10 === 0 ? 30 : i % 5 === 0 ? 20 : 11; g.moveTo(X(x), c.height); g.lineTo(X(x), c.height - l); }
   for (let i = 0; i <= 45; i++) { const y = i * 0.1, l = i % 10 === 0 ? 30 : i % 5 === 0 ? 20 : 11; g.moveTo(0, Y(y)); g.lineTo(l, Y(y)); }
   g.stroke();
   // corner brackets
-  g.strokeStyle = 'rgba(28,24,22,0.7)'; g.lineWidth = 6;
+  g.strokeStyle = 'rgba(14,22,34,0.7)'; g.lineWidth = 6;
   const cb = (x, y, sx, sy) => { g.beginPath(); g.moveTo(x + sx * 70, y); g.lineTo(x, y); g.lineTo(x, y + sy * 70); g.stroke(); };
   cb(46, 46, 1, 1); cb(c.width - 46, 46, -1, 1); cb(46, c.height - 46, 1, -1); cb(c.width - 46, c.height - 46, -1, -1);
   // name plate
-  g.fillStyle = 'rgba(28,24,22,0.16)';
-  g.font = '800 84px Anybody, "Arial Black", sans-serif';
+  g.fillStyle = 'rgba(14,22,34,0.16)';
+  g.font = '800 84px "Martian Mono", ui-monospace, monospace';
   g.fillText('DOT RUNNER', X(-3.85), Y(0.32));
-  g.fillStyle = 'rgba(28,24,22,0.32)';
-  g.font = '700 22px "Schibsted Grotesk", sans-serif';
+  g.fillStyle = 'rgba(14,22,34,0.32)';
+  g.font = '700 22px "Familjen Grotesk", sans-serif';
   g.fillText('STAGE 7  ·  8.0 × 4.5 M  ·  GRID 25 CM', X(-3.83), Y(0.12));
   // the 7josh mark, top right, with its dot missing (it's out running)
-  g.lineWidth = 12; g.strokeStyle = 'rgba(28,24,22,0.5)'; g.lineCap = 'butt';
+  g.lineWidth = 12; g.strokeStyle = 'rgba(14,22,34,0.5)'; g.lineCap = 'butt';
   sevenPath(g, X(3.35), Y(4.33), 120); g.stroke();
   g.lineWidth = 3; g.setLineDash([6, 6]); g.strokeStyle = 'rgba(255,68,51,0.7)';
   g.beginPath(); g.arc(X(3.35) + 26, Y(4.33) + 26, 10, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
@@ -148,7 +148,7 @@ wallTex.colorSpace = T.SRGBColorSpace;
 wallTex.anisotropy = aniso;
 // redraw the wall labels once the site fonts are in
 if (document.fonts && document.fonts.load) {
-  Promise.all([document.fonts.load('800 60px Anybody'), document.fonts.load('600 20px "Schibsted Grotesk"')])
+  Promise.all([document.fonts.load('800 60px "Martian Mono"'), document.fonts.load('600 20px "Familjen Grotesk"')])
     .then(() => { drawWall(); wallTex.needsUpdate = true; }).catch(() => {});
 }
 const wall = new T.Mesh(new T.PlaneGeometry(E.WALL.w, E.WALL.h), new T.MeshStandardMaterial({ map: wallTex, roughness: 0.93 }));
@@ -173,7 +173,7 @@ function drawFloor() {
   const c = document.createElement('canvas'); c.width = c.height = 1024;
   const g = c.getContext('2d');
   g.fillStyle = '#17141d'; g.fillRect(0, 0, 1024, 1024);
-  g.strokeStyle = 'rgba(239,232,220,0.05)'; g.lineWidth = 2;
+  g.strokeStyle = 'rgba(230,233,233,0.05)'; g.lineWidth = 2;
   g.beginPath();
   for (let i = 0; i <= 1024; i += 128) { g.moveTo(i, 0); g.lineTo(i, 1024); g.moveTo(0, i); g.lineTo(1024, i); }
   g.stroke();
@@ -226,7 +226,7 @@ const wallClip = [
   new T.Plane(new T.Vector3(1, 0, 0), E.WALL.w / 2), new T.Plane(new T.Vector3(-1, 0, 0), E.WALL.w / 2),
   new T.Plane(new T.Vector3(0, 1, 0), 0), new T.Plane(new T.Vector3(0, -1, 0), E.WALL.h),
 ];
-const mInk = new T.MeshBasicMaterial({ color: 0x0e0c13, transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false, clippingPlanes: wallClip });
+const mInk = new T.MeshBasicMaterial({ color: 0x0a0f19, transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false, clippingPlanes: wallClip });
 const zone = new T.Mesh(new T.RingGeometry(E.CENTER_M - 0.012, E.CENTER_M, 72), mInk);
 const pip = new T.Mesh(new T.CircleGeometry(0.016, 24), mInk);
 // the camera's frame on the wall: four corner brackets + a faint tint
@@ -237,11 +237,11 @@ brGeo.setAttribute('position', new T.BufferAttribute(new Float32Array(8 * 4 * 3)
   for (let q = 0; q < 8; q++) { const o = q * 4; idx.push(o, o + 1, o + 2, o, o + 2, o + 3); }
   brGeo.setIndex(idx);
 }
-const frameBr = new T.Mesh(brGeo, new T.MeshBasicMaterial({ color: 0x0e0c13, transparent: true, opacity: 0.8, depthWrite: false, side: T.DoubleSide, toneMapped: false, clippingPlanes: wallClip }));
+const frameBr = new T.Mesh(brGeo, new T.MeshBasicMaterial({ color: 0x0a0f19, transparent: true, opacity: 0.8, depthWrite: false, side: T.DoubleSide, toneMapped: false, clippingPlanes: wallClip }));
 const fillGeo = new T.BufferGeometry();
 fillGeo.setAttribute('position', new T.BufferAttribute(new Float32Array(12), 3));
 fillGeo.setIndex([0, 1, 2, 0, 2, 3]);
-const frameFill = new T.Mesh(fillGeo, new T.MeshBasicMaterial({ color: 0x0e0c13, transparent: true, opacity: 0.07, depthWrite: false, side: T.DoubleSide, toneMapped: false, clippingPlanes: wallClip }));
+const frameFill = new T.Mesh(fillGeo, new T.MeshBasicMaterial({ color: 0x0a0f19, transparent: true, opacity: 0.07, depthWrite: false, side: T.DoubleSide, toneMapped: false, clippingPlanes: wallClip }));
 const errGeo = new T.BufferGeometry();
 errGeo.setAttribute('position', new T.BufferAttribute(new Float32Array(6), 3));
 const errLine = new T.Line(errGeo, new T.LineBasicMaterial({ color: 0xff4433, transparent: true, opacity: 0.95, toneMapped: false }));
@@ -302,7 +302,7 @@ class Trail {
   }
 }
 const dotTrail = new Trail(80, 0xff4433, 0.85);
-const aimTrail = new Trail(80, 0x0e0c13, 0.5);
+const aimTrail = new Trail(80, 0x0a0f19, 0.5);
 
 // ---- the pan-tilt camera rig ----
 const C = E.CAM;
@@ -359,7 +359,7 @@ tiltG.add(tally);
   const sc = document.createElement('canvas'); sc.width = 160; sc.height = 100;
   const g = sc.getContext('2d');
   g.fillStyle = '#0d0c12'; g.fillRect(0, 0, 160, 100);
-  g.strokeStyle = 'rgba(239,232,220,.35)'; g.lineWidth = 2;
+  g.strokeStyle = 'rgba(230,233,233,.35)'; g.lineWidth = 2;
   g.strokeRect(10, 10, 140, 80);
   g.beginPath(); g.arc(80, 50, 14, 0, Math.PI * 2); g.stroke();
   g.fillStyle = '#ff4433'; g.beginPath(); g.arc(80, 50, 6, 0, Math.PI * 2); g.fill();
@@ -478,7 +478,7 @@ function render(now) {
   renderer.setScissorTest(true);
   renderer.setViewport(0, 0, L.W, L.H);
   renderer.setScissor(0, 0, L.W, L.H);
-  renderer.setClearColor(0x060508, 1);
+  renderer.setClearColor(0x05080f, 1);
   renderer.clear();
   renderer.shadowMap.needsUpdate = true;
   if (S.view === 'studio') {
@@ -517,7 +517,7 @@ if (!CanvasRenderingContext2D.prototype.roundRect) {
     this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath();
   };
 }
-const LIGHT = 'rgba(239,232,220,.95)', DARK = 'rgba(10,9,14,.55)';
+const LIGHT = 'rgba(230,233,233,.95)', DARK = 'rgba(10,9,14,.55)';
 function dual(path, w, light = LIGHT, dash) {
   hx.lineCap = 'round'; hx.lineJoin = 'round';
   if (dash) hx.setLineDash(dash);
@@ -526,7 +526,7 @@ function dual(path, w, light = LIGHT, dash) {
   hx.setLineDash([]);
 }
 function pill(text, x, y, alignRight, fs, color = LIGHT, dot) {
-  hx.font = `700 ${Math.round(fs)}px "Schibsted Grotesk", system-ui, sans-serif`;
+  hx.font = `700 ${Math.round(fs)}px "Familjen Grotesk", system-ui, sans-serif`;
   const padX = fs * 0.62, h = fs * 1.75, dotW = dot ? fs * 0.95 : 0;
   const w = hx.measureText(text).width + padX * 2 + dotW;
   const x0 = alignRight ? x - w : x;
@@ -555,7 +555,7 @@ function drawHUD(now) {
     dual(() => {
       hx.beginPath();
       for (const f of [1 / 3, 2 / 3]) { hx.moveTo(r.x + r.w * f, r.y); hx.lineTo(r.x + r.w * f, r.y + r.h); hx.moveTo(r.x, r.y + r.h * f); hx.lineTo(r.x + r.w, r.y + r.h * f); }
-    }, 0.8, 'rgba(239,232,220,.35)');
+    }, 0.8, 'rgba(230,233,233,.35)');
   }
   // the centered zone: 8 cm on the wall
   const rz = Math.max(4, (E.CENTER_M / D) * ppt);
@@ -612,7 +612,7 @@ function drawHUD(now) {
   }
   hx.restore();
   if (big) {
-    hx.strokeStyle = 'rgba(239,232,220,.22)'; hx.lineWidth = 1;
+    hx.strokeStyle = 'rgba(230,233,233,.22)'; hx.lineWidth = 1;
     hx.strokeRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1);
   }
 }
@@ -640,14 +640,14 @@ function drawChart() {
   const l = 10, rr = w - 10, top = 10, bot = h - 12;
   const maxM = 0.3;
   const Y = (m) => bot - Math.sqrt(Math.min(m, maxM) / maxM) * (bot - top);
-  cx.font = '600 10.5px "Schibsted Grotesk", system-ui, sans-serif';
+  cx.font = '600 10.5px "Familjen Grotesk", system-ui, sans-serif';
   cx.textBaseline = 'middle'; cx.textAlign = 'right';
-  cx.strokeStyle = 'rgba(239,232,220,.08)'; cx.lineWidth = 1;
+  cx.strokeStyle = 'rgba(230,233,233,.08)'; cx.lineWidth = 1;
   cx.beginPath(); cx.moveTo(l, Y(0.02)); cx.lineTo(rr, Y(0.02)); cx.moveTo(l, Y(0.2)); cx.lineTo(rr, Y(0.2)); cx.stroke();
   cx.strokeStyle = 'rgba(255,68,51,.7)'; cx.setLineDash([3, 4]);
   cx.beginPath(); cx.moveTo(l, Y(E.CENTER_M)); cx.lineTo(rr, Y(E.CENTER_M)); cx.stroke(); cx.setLineDash([]);
   cx.fillStyle = 'rgba(255,106,92,.9)'; cx.fillText('8 cm', rr - 2, Y(E.CENTER_M) - 7);
-  cx.fillStyle = 'rgba(239,232,220,.35)'; cx.fillText('20 cm', rr - 2, Y(0.2) - 7);
+  cx.fillStyle = 'rgba(230,233,233,.35)'; cx.fillText('20 cm', rr - 2, Y(0.2) - 7);
 
   const series = (err, flag, n, total, color, dashed, fill) => {
     if (n < 2) return;
@@ -660,7 +660,7 @@ function drawChart() {
     for (let i = 0; i < n; i++) { const x = X(i), y = Y(err[i]); if (i) cx.lineTo(x, y); else cx.moveTo(x, y); }
     if (fill) {
       cx.save(); cx.lineTo(X(n - 1), bot); cx.lineTo(X(0), bot); cx.closePath();
-      const g = cx.createLinearGradient(0, top, 0, bot); g.addColorStop(0, 'rgba(239,232,220,.22)'); g.addColorStop(1, 'rgba(239,232,220,0)');
+      const g = cx.createLinearGradient(0, top, 0, bot); g.addColorStop(0, 'rgba(230,233,233,.22)'); g.addColorStop(1, 'rgba(230,233,233,0)');
       cx.fillStyle = g; cx.fill(); cx.restore();
       cx.beginPath();
       for (let i = 0; i < n; i++) { const x = X(i), y = Y(err[i]); if (i) cx.lineTo(x, y); else cx.moveTo(x, y); }
@@ -670,9 +670,9 @@ function drawChart() {
     cx.stroke(); cx.setLineDash([]);
   };
   if (S.phase === 'take' || S.phase === 'result' || S.phase === 'countdown') {
-    if (ghost && ghost.seed === S.seed && ghost.diff === S.diff && ghost.err) series(ghost.err, null, ghost.err.length, 600, 'rgba(239,232,220,.32)', true, false);
-    series(take.err, take.flag, take.n, 600, 'rgba(239,232,220,.95)', false, true);
-    cx.textAlign = 'left'; cx.fillStyle = 'rgba(239,232,220,.4)';
+    if (ghost && ghost.seed === S.seed && ghost.diff === S.diff && ghost.err) series(ghost.err, null, ghost.err.length, 600, 'rgba(230,233,233,.32)', true, false);
+    series(take.err, take.flag, take.n, 600, 'rgba(230,233,233,.95)', false, true);
+    cx.textAlign = 'left'; cx.fillStyle = 'rgba(230,233,233,.4)';
     cx.fillText('0s', l, h - 6); cx.textAlign = 'right'; cx.fillText('60s', rr, h - 6);
   } else {
     const n = sim.history(histBuf);
@@ -683,11 +683,11 @@ function drawChart() {
     if (n > 1) {
       const path = () => { cx.beginPath(); for (let i = 0; i < n; i++) { const x = Xs(i), y = Y(histBuf.err[i]); if (i) cx.lineTo(x, y); else cx.moveTo(x, y); } };
       path(); cx.lineTo(Xs(n - 1), bot); cx.lineTo(Xs(0), bot); cx.closePath();
-      const g = cx.createLinearGradient(0, top, 0, bot); g.addColorStop(0, 'rgba(239,232,220,.22)'); g.addColorStop(1, 'rgba(239,232,220,0)');
+      const g = cx.createLinearGradient(0, top, 0, bot); g.addColorStop(0, 'rgba(230,233,233,.22)'); g.addColorStop(1, 'rgba(230,233,233,0)');
       cx.fillStyle = g; cx.fill();
-      path(); cx.strokeStyle = 'rgba(239,232,220,.95)'; cx.lineWidth = 1.6; cx.lineJoin = 'round'; cx.stroke();
+      path(); cx.strokeStyle = 'rgba(230,233,233,.95)'; cx.lineWidth = 1.6; cx.lineJoin = 'round'; cx.stroke();
     }
-    cx.textAlign = 'left'; cx.fillStyle = 'rgba(239,232,220,.4)';
+    cx.textAlign = 'left'; cx.fillStyle = 'rgba(230,233,233,.4)';
     cx.fillText('last 12s', l, h - 6);
   }
 }

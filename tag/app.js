@@ -6,7 +6,7 @@ const { clamp, R, ROOM, DEG } = E;
 const $ = (s) => document.querySelector(s);
 const newSeed = () => 1000 + Math.floor(Math.random() * 899000);
 const n2 = (v) => (v < -0.004 ? '−' : '') + Math.abs(v).toFixed(2);
-const NAME = ['A', 'B'], COL = ['#6b97ff', '#3ecfa3'], BONE = '239,232,220';
+const NAME = ['A', 'B'], COL = ['#6b97ff', '#3ecfa3'], BONE = '230,233,233';
 
 // ---------------- state ----------------
 const DEF = { reds: 12, dodge: false, wild: 1, speed: 2.6, arena: 'blocks', algo: 'imm', share: true, cam: 'normal', tscale: 1, math: true, mind: true, hide: false };
@@ -28,15 +28,15 @@ try { renderer = new T.WebGLRenderer({ canvas: $('#gl'), antialias: true, powerP
   const m = document.createElement('div'); m.className = 'msg'; m.textContent = 'Tag needs WebGL. Try another browser, or turn on hardware acceleration.'; stage.appendChild(m);
 }
 const scene = new T.Scene(), cam = new T.PerspectiveCamera(34, 1, 0.03, 120); cam.up.set(0, 0, 1);
-const obsG = new T.Group(), ballsG = new T.Group(), BG = 0x0b0910, RAYS = 48;
+const obsG = new T.Group(), ballsG = new T.Group(), BG = 0x080d16, RAYS = 48;
 let mats, sphere, meshes = [], cone;
 if (renderer) {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.outputColorSpace = T.SRGBColorSpace; renderer.autoClear = false;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
   scene.background = new T.Color(BG); scene.fog = new T.Fog(BG, 100, 200);
-  const hemi = new T.HemisphereLight(0xf6f1e8, 0x4a4358, 1.7); hemi.position.set(0, 0, 1); scene.add(hemi);
-  const sun = new T.DirectionalLight(0xfff4e2, 2.1); sun.position.set(6.8, 3.2, 16); sun.target.position.set(6, 4, 0); sun.castShadow = true;
+  const hemi = new T.HemisphereLight(0xeef2f4, 0x3e4d60, 1.7); hemi.position.set(0, 0, 1); scene.add(hemi);
+  const sun = new T.DirectionalLight(0xeef4f8, 2.1); sun.position.set(6.8, 3.2, 16); sun.target.position.set(6, 4, 0); sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -7.5, right: 7.5, top: 7.5, bottom: -7.5, near: 2, far: 20 }); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.bias = -0.001; scene.add(sun, sun.target);
   // the room: every face points inward, so from outside you look through the near ones
   const face = (w, h, col, line, pos, rx, ry) => {
@@ -47,12 +47,12 @@ if (renderer) {
     const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({ map: t, roughness: 0.95 })); m.position.set(...pos); m.rotation.set(rx, ry, 0); m.receiveShadow = true; scene.add(m);
   };
   const [X, Y, Z] = ROOM, H = Math.PI / 2, ln = `rgba(${BONE},.13)`;
-  face(X, Y, '#463e56', ln, [X / 2, Y / 2, 0], 0, 0); face(X, Y, '#2b2636', ln, [X / 2, Y / 2, Z], Math.PI, 0);
-  face(Z, Y, '#332d40', ln, [0, Y / 2, Z / 2], 0, H); face(Z, Y, '#332d40', ln, [X, Y / 2, Z / 2], 0, -H);
-  face(X, Z, '#393248', ln, [X / 2, 0, Z / 2], -H, 0); face(X, Z, '#393248', ln, [X / 2, Y, Z / 2], H, 0);
+  face(X, Y, '#3a4a5e', ln, [X / 2, Y / 2, 0], 0, 0); face(X, Y, '#223041', ln, [X / 2, Y / 2, Z], Math.PI, 0);
+  face(Z, Y, '#2a394c', ln, [0, Y / 2, Z / 2], 0, H); face(Z, Y, '#2a394c', ln, [X, Y / 2, Z / 2], 0, -H);
+  face(X, Z, '#2e3d50', ln, [X / 2, 0, Z / 2], -H, 0); face(X, Z, '#2e3d50', ln, [X / 2, Y, Z / 2], H, 0);
   const std = (color, glow, o) => new T.MeshStandardMaterial(Object.assign({ color, roughness: 0.4, emissive: color, emissiveIntensity: glow }, o));
-  mats = { red: std(0xff4433, 0.25), t0: std(0x4f82ff, 0.25), t1: std(0x25b98c, 0.25), out: std(0xffffff, 0.5), eye: std(0xffffff, 0.3), lens: std(0x0e0c13, 0),
-    solid: new T.MeshStandardMaterial({ color: 0x6d6483, roughness: 0.8 }), glass: new T.MeshStandardMaterial({ color: 0x8379a0, roughness: 0.8, transparent: true, opacity: 0.42, depthWrite: false }) };
+  mats = { red: std(0xff4433, 0.25), t0: std(0x4f82ff, 0.25), t1: std(0x25b98c, 0.25), out: std(0xffffff, 0.5), eye: std(0xffffff, 0.3), lens: std(0x0a0f19, 0),
+    solid: new T.MeshStandardMaterial({ color: 0x5f7488, roughness: 0.8 }), glass: new T.MeshStandardMaterial({ color: 0x7a8fa3, roughness: 0.8, transparent: true, opacity: 0.42, depthWrite: false }) };
   sphere = new T.SphereGeometry(R, 32, 20);
   // the slice of the room the selected tagger's camera covers, cut off by walls and obstacles
   cone = new T.Mesh(new T.BufferGeometry(), new T.MeshBasicMaterial({ color: 0x6b97ff, transparent: true, opacity: 0.07, depthWrite: false, side: T.DoubleSide, fog: false }));
@@ -160,7 +160,7 @@ const P = (p) => { v3.set(p[0], p[1], p[2]).project(cam); return v3.z > 1 || v3.
 const px = (p, m) => { v3.set(p[0], p[1], p[2]); return (m * rc.h) / 2 / Math.tan((cam.fov * DEG) / 2) / Math.max(0.05, v3.distanceTo(cam.position)); };
 function line(pts) { let on = false; g.beginPath(); for (const p of pts) { if (!p) { on = false; continue; } if (on) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); on = true; } g.stroke(); }
 function circle(p, r) { g.beginPath(); g.arc(p[0], p[1], r, 0, 7); }
-function txt(s, x, y, col, size = 12.5) { g.font = `700 ${size}px "Schibsted Grotesk",system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = 'rgba(14,12,19,.85)'; g.strokeText(s, x, y); g.fillStyle = col; g.fillText(s, x, y); }
+function txt(s, x, y, col, size = 12.5) { g.font = `700 ${size}px "Familjen Grotesk",system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = 'rgba(10,15,25,.85)'; g.strokeText(s, x, y); g.fillStyle = col; g.fillText(s, x, y); }
 function gem(p, k) { g.beginPath(); g.moveTo(p[0], p[1] - k); g.lineTo(p[0] + k, p[1]); g.lineTo(p[0], p[1] + k); g.lineTo(p[0] - k, p[1]); g.fill(); }
 const secondHand = (tr, id) => tr.mate - tr.own > 0.15; // the teammate has the fresher look
 function drawArena(r) {
@@ -218,12 +218,12 @@ function drawPlot(br) {
   const w = plot.clientWidth, h = plot.clientHeight, d = V.dpr; if (!w || !br.need) return;
   if (plot.width !== Math.round(w * d)) { plot.width = Math.round(w * d); plot.height = Math.round(h * d); }
   const c = pg, L = 4, B = 20, TT = 8, M = 3, x = (t) => L + (t / M) * (w - L - 6), y = (v) => h - B - (Math.min(v, M * 1.1) / M) * (h - B - TT), me = COL[S.me];
-  c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, w, h); c.font = '12.5px "Schibsted Grotesk",system-ui,sans-serif'; c.fillStyle = '#a49d93'; c.strokeStyle = `rgba(${BONE},.1)`; c.lineWidth = 1; c.beginPath();
+  c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, w, h); c.font = '12.5px "Familjen Grotesk",system-ui,sans-serif'; c.fillStyle = '#9aa6ae'; c.strokeStyle = `rgba(${BONE},.1)`; c.lineWidth = 1; c.beginPath();
   for (let t = 0; t <= M; t++) { c.moveTo(x(t), TT); c.lineTo(x(t), h - B); c.textAlign = t === 0 ? 'left' : t === M ? 'right' : 'center'; c.fillText(t + ' s', x(t), h - 4); } c.stroke();
-  c.lineWidth = 2; c.strokeStyle = '#a49d93'; c.beginPath(); c.moveTo(x(0), y(0)); c.lineTo(x(M), y(M)); c.stroke();
+  c.lineWidth = 2; c.strokeStyle = '#9aa6ae'; c.beginPath(); c.moveTo(x(0), y(0)); c.lineTo(x(M), y(M)); c.stroke();
   c.save(); c.beginPath(); c.rect(0, 0, w, h - B); c.clip(); c.strokeStyle = me; c.lineWidth = 2.6; c.lineJoin = 'round'; c.beginPath(); br.need.forEach((v, k) => c[k ? 'lineTo' : 'moveTo'](x(k * E.ROLL_DT), y(v))); c.stroke(); c.restore();
   if (!br.hit.late) { const a = x(br.hit.tau), b = y(br.hit.tau); c.strokeStyle = 'rgba(255,255,255,.45)'; c.lineWidth = 1; c.setLineDash([3, 3]); c.beginPath(); c.moveTo(a, b); c.lineTo(a, h - B); c.stroke(); c.setLineDash([]); c.fillStyle = '#fff'; c.beginPath(); c.arc(a, b, 5, 0, 7); c.fill(); }
-  const e = y(br.need[br.need.length - 1]); c.textAlign = 'right'; c.fillStyle = me; { const ly = e + 26 < h - B ? e + 24 : e - 14; c.lineWidth = 5; c.strokeStyle = '#0e0c13'; c.strokeText('fly time', x(M) - 4, ly); c.fillText('fly time', x(M) - 4, ly); } c.fillStyle = '#a49d93'; c.fillText('t', x(2.6) - 4, y(2.6) - 4);
+  const e = y(br.need[br.need.length - 1]); c.textAlign = 'right'; c.fillStyle = me; { const ly = e + 26 < h - B ? e + 24 : e - 14; c.lineWidth = 5; c.strokeStyle = '#0a0f19'; c.strokeText('fly time', x(M) - 4, ly); c.fillText('fly time', x(M) - 4, ly); } c.fillStyle = '#9aa6ae'; c.fillText('t', x(2.6) - 4, y(2.6) - 4);
 }
 const median = (a) => [...a].sort((p, q) => p - q)[a.length >> 1];
 const ago = (now, t) => (now - t > 8 ? '–' : now - t < 0.95 ? Math.round((now - t) * 1000) + ' ms ago' : (now - t).toFixed(1) + ' s ago');
