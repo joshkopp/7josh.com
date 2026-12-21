@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Tag | 7josh</title>
-<meta name="description" content="Blue dots play tag with red ones using only what their cameras see. Watch them track, predict and intercept, with the math live on screen.">
+<meta name="description" content="Two flying robots hunt red dots through a 3D room using only their own cameras and a radio. See through their eyes, with the math live on screen.">
 <link rel="canonical" href="https://7josh.com/tag/">
 <meta name="theme-color" content="#0e0c13">
 <meta name="color-scheme" content="dark">
@@ -14,7 +14,7 @@
 <meta property="og:url" content="https://7josh.com/tag/">
 <meta property="og:title" content="Tag">
 <meta property="og:site_name" content="7josh">
-<meta property="og:description" content="Robots playing tag, with the math they're doing live on screen.">
+<meta property="og:description" content="Two robots, two cameras, one radio. See what they see.">
 <meta property="og:image" content="https://7josh.com/tag/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -23,14 +23,18 @@
 <link rel="preload" href="/fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="modulepreload" href="../dr/three.min.js">
 <link rel="modulepreload" href="./engine.js">
+<link rel="modulepreload" href="./brain.js">
+<link rel="modulepreload" href="./geom.js">
 <script>window.goatcounter={path:function(p){return location.host+p}}</script>
 <script data-goatcounter="https://joshkopp.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 <style>
 @font-face{font-family:"Anybody";src:url("/fonts/anybody.woff2") format("woff2");font-weight:100 900;font-stretch:50% 150%;font-display:swap}
 @font-face{font-family:"Schibsted Grotesk";src:url("/fonts/schibsted-grotesk.woff2") format("woff2");font-weight:400 900;font-display:swap}
-:root{--ink:#0e0c13;--ink2:#17141f;--ink3:#221e2c;--ink4:#332e40;--bone:#efe8dc;--bone2:#a49d93;--line:rgba(239,232,220,.09);--sig:#ff4433;--blu:#6b97ff;
+:root{--ink:#0e0c13;--ink2:#17141f;--ink3:#221e2c;--ink4:#332e40;--bone:#efe8dc;--bone2:#a49d93;--line:rgba(239,232,220,.09);--sig:#ff4433;--a:#6b97ff;--b:#3ecfa3;
   --disp:"Anybody","Arial Black",sans-serif;--ease:cubic-bezier(.22,.8,.18,1)}
 *,*::before,*::after{box-sizing:border-box}
+.app{--me:var(--a);--mate:var(--b)}
+.app[data-me="1"]{--me:var(--b);--mate:var(--a)}
 html{-webkit-text-size-adjust:100%;background:var(--ink)}
 body{margin:0;background:var(--ink);color:var(--bone);font:400 15px/1.45 "Schibsted Grotesk",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -46,6 +50,13 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
 .stage:active{cursor:grabbing}
 #gl,#hud{position:absolute;inset:0;width:100%;height:100%;display:block}
 #hud{pointer-events:none}
+.view{position:absolute;z-index:2;display:block;box-shadow:inset 0 0 0 1.5px rgba(239,232,220,.28);transition:box-shadow .2s;text-align:left}
+.view:hover{box-shadow:inset 0 0 0 1.5px rgba(239,232,220,.7)}
+.view b{position:absolute;left:0;top:0;padding:4px 9px 5px;background:rgba(14,12,19,.86);font-size:13px;line-height:1.2;font-weight:700}
+.view[data-v="1"] b{color:var(--a)}.view[data-v="2"] b{color:var(--b)}
+.view.main{pointer-events:none;box-shadow:none}
+.view.main b{display:none}
+.cap{position:absolute;z-index:3;left:12px;right:12px;text-align:center;font-size:13.5px;line-height:1.3;color:var(--bone2);pointer-events:none}
 .bar{position:absolute;left:14px;right:14px;top:14px;z-index:3;display:flex;align-items:center;gap:8px;pointer-events:none}
 .bar>*{pointer-events:auto}
 .logo{flex:none;display:block;width:40px;height:40px;border-radius:12px;background:var(--bone);padding:5px}
@@ -70,18 +81,20 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
 /* live math */
 .math{overflow-y:auto;overscroll-behavior:contain;background:var(--ink);border-left:1px solid var(--line);padding:18px 20px 32px;scrollbar-width:thin;scrollbar-color:var(--ink4) transparent}
 .who{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:34px}
-.who h1{margin:0;font:800 20px/1.15 var(--disp);font-stretch:110%;letter-spacing:-.01em;white-space:nowrap}
-.who h1 i{font-style:normal;color:var(--blu)}
-.who button{flex:none;height:34px;padding:0 12px;border-radius:10px;background:var(--ink3);font-size:13px;font-weight:600}
-.who button:hover{background:var(--ink4)}
+.who h1{margin:0;font:800 19px/1.15 var(--disp);font-stretch:110%;letter-spacing:-.01em;white-space:nowrap}
+.who h1 i{font-style:normal;color:var(--me)}
+.ab{flex:none;display:flex;gap:3px;padding:3px;border-radius:12px;background:var(--ink2)}
+.ab button{width:40px;height:34px;border-radius:9px;font:800 16px/1 var(--disp);color:var(--bone2)}
+.ab button[aria-pressed="true"]{background:var(--me);color:var(--ink)}
+.fromme{color:var(--me)}.frommate{color:var(--mate)}
 .st{padding:16px 0;border-bottom:1px solid var(--line);transition:opacity .3s}
 .st:last-child{border:0}
-.idle .st{opacity:.32}
+.idle .st:not(.keep){opacity:.32}
 .st h2{margin:0 0 9px;font-size:15px;line-height:1.2;font-weight:700}
 .eq{display:block;margin:0 0 7px;font-size:14px;color:var(--bone2)}
 .eq var,.eq em{font-style:italic;font-family:Georgia,"Times New Roman",serif;font-size:1.06em}
 .nums{display:grid;gap:3px;font-size:14.5px;line-height:1.5;white-space:nowrap}
-.nums b,.big{font-weight:700;color:var(--blu)}
+.nums b,.big{font-weight:700;color:var(--me)}
 .nums i{font-style:normal;color:var(--sig)}
 .nums span{color:var(--bone2)}
 .mu{display:grid;gap:7px;margin-bottom:9px}
@@ -90,16 +103,16 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
 .mu s::after{content:"";display:block;height:100%;border-radius:8px;background:var(--bone2);transform-origin:left;transform:scaleX(var(--w,0));transition:transform .12s linear}
 .mu b{text-align:right;font-weight:600}
 .mu .on{color:var(--bone)}
-.mu .on s::after{background:var(--blu)}
+.mu .on s::after{background:var(--me)}
 table{width:100%;border-collapse:collapse;font-size:14px;line-height:1.3}
 th{font-weight:400;font-size:13px;color:var(--bone2);text-align:right;padding:3px 0 5px}
 td{text-align:right;padding:4px 0}
 th:first-child,td:first-child{text-align:left}
-.pick td{color:var(--blu);font-weight:700}
+.pick td{color:var(--me);font-weight:700}
 .team td{padding:3px 0;color:var(--bone2)}
 .team td:first-child{color:var(--bone)}
-.team td.on{color:var(--blu);font-weight:700}
-.team tr.me td:first-child{font-weight:700;color:var(--blu)}
+.team td.on{color:var(--me);font-weight:700}
+.team tr.me td:first-child{font-weight:700;color:var(--me)}
 .note{margin:9px 0 0;font-size:13px;line-height:1.45;color:var(--bone2)}
 #plot{display:block;width:100%;height:132px;margin:2px 0 8px}
 
@@ -128,7 +141,7 @@ input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:4px;ba
 input[type=range]::-moz-range-track{height:4px;border-radius:4px;background:linear-gradient(to right,var(--bone) var(--p,50%),var(--ink4) var(--p,50%))}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-8px;border-radius:50%;background:var(--bone)}
 input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radius:50%;background:var(--bone)}
-.tg{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:26px;font-size:14px;color:var(--bone2);cursor:pointer}
+.tg{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:26px;font-size:14px;line-height:1.35;color:var(--bone2);cursor:pointer}
 .tg input{position:absolute;opacity:0;pointer-events:none}
 .tg i{position:relative;flex:none;width:42px;height:24px;border-radius:99px;background:var(--ink4);transition:background .2s}
 .tg i::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:var(--bone);transition:transform .2s var(--ease)}
@@ -139,7 +152,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radiu
 
 @media (max-width:860px){
   .app,.app.nomath{display:flex;flex-direction:column}
-  .stage{flex:0 0 56%}
+  .stage{flex:0 0 61%}
   .nomath .stage{flex:1}
   .math{flex:1;min-height:0;border-left:0;border-top:1px solid var(--line);padding:12px 16px calc(24px + env(safe-area-inset-bottom))}
   .bar{left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));gap:6px}
@@ -162,6 +175,10 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radiu
       <button class="ib" id="fresh" aria-label="New round"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 8A5.5 5.5 0 1 1 11.6 3.8M13.5 1.8v3.4h-3.4"/></svg></button>
       <button class="ib set" id="open"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M1.5 5h7M12.5 5h2M1.5 11h2M7.5 11h7"/><circle cx="10.5" cy="5" r="2"/><circle cx="5.5" cy="11" r="2"/></svg>Settings</button>
     </header>
+    <button class="view" data-v="0"><b>Arena</b></button>
+    <button class="view" data-v="1"><b>A sees</b></button>
+    <button class="view" data-v="2"><b>B sees</b></button>
+    <div class="cap" id="cap" hidden></div>
     <div class="done" id="done" role="status" hidden>
       <b id="dT"></b><p id="dS"></p>
       <div><button class="btn pri" id="dN">New round</button><button class="btn" id="dR">Replay</button></div>
@@ -169,11 +186,16 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radiu
   </section>
 
   <aside class="math idle" id="math" aria-label="Live math">
-    <div class="who"><h1 id="who">Searching</h1><button id="next">Next chaser</button></div>
+    <div class="who"><h1 id="who">Searching</h1><div class="ab" role="group" aria-label="Whose math"><button data-i="0" aria-pressed="true" aria-label="Tagger A">A</button><button data-i="1" aria-pressed="false" aria-label="Tagger B">B</button></div></div>
+
+    <section class="st keep"><h2>What do we know?</h2>
+      <table id="know"><thead><tr><th>dot</th><th class="fromme">I saw it</th><th class="frommate" id="hm">B saw it</th><th>sure to</th></tr></thead><tbody></tbody></table>
+      <p class="note" id="radio">&nbsp;</p>
+    </section>
 
     <section class="st"><h2>Where is it?</h2>
       <span class="eq"><var>estimate</var> = <var>guess</var> + <var>K</var> · (<var>seen</var> − <var>guess</var>)</span>
-      <div class="nums"><div id="kx">&nbsp;</div><div id="ky">&nbsp;</div></div>
+      <div class="nums"><div id="k0">&nbsp;</div><div id="k1">&nbsp;</div><div id="k2">&nbsp;</div></div>
       <p class="note" id="kn">&nbsp;</p>
     </section>
 
@@ -184,17 +206,17 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radiu
     </section>
 
     <section class="st" id="sPred"><h2>Where will it be?</h2>
-      <table><thead><tr><th>in</th><th>x</th><th>y</th><th>give or take</th></tr></thead><tbody id="fut"></tbody></table>
+      <table><thead><tr><th>in</th><th>x</th><th>y</th><th>height</th><th>give or take</th></tr></thead><tbody id="fut"></tbody></table>
       <p class="note" id="fn">&nbsp;</p>
     </section>
 
     <section class="st" id="sHit"><h2>Where do we meet?</h2>
-      <span class="eq">first <var>t</var> where <var>drive time</var> ≤ <var>t</var></span>
-      <canvas id="plot" role="img" aria-label="Drive time against how far ahead it looks. The crossing is the meeting time."></canvas>
+      <span class="eq">first <var>t</var> where <var>fly time</var> ≤ <var>t</var></span>
+      <canvas id="plot" role="img" aria-label="Fly time against how far ahead it looks. The crossing is the meeting time."></canvas>
       <div class="nums" id="hit">&nbsp;</div>
     </section>
 
-    <section class="st"><h2>Which one do I chase?</h2>
+    <section class="st"><h2>Who takes which?</h2>
       <span class="eq"><var>cost</var> = <var>t</var> + 0.25 · <var>age</var> + 0.6 · <var>doubt</var> − <var>stick</var></span>
       <div class="nums" id="cost">&nbsp;</div>
       <table class="team" id="team" style="margin-top:9px"></table>
@@ -207,26 +229,24 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radiu
   <div class="sh"><h2 id="setT">Settings</h2><button id="close">Done</button></div>
   <section class="grp"><h3>Game</h3>
     <div class="s" data-k="reds" data-min="1" data-max="24" data-step="1">Red dots</div>
-    <div class="s" data-k="chasers" data-min="1" data-max="5" data-step="1">Chasers</div>
-    <label class="tg">Tagged dots join the chase<input type="checkbox" data-k="join"><i></i></label>
     <label class="tg">Red dots dodge<input type="checkbox" data-k="dodge"><i></i></label>
     <div class="s" data-k="wild" data-min="0.3" data-max="1.6" data-step="0.1" data-u="×">How random the red dots are</div>
-    <div class="s" data-k="speed" data-min="1.5" data-max="5" data-step="0.1" data-u=" m/s">Chaser top speed</div>
-    <div class="f"><span>Arena</span><div class="seg" data-k="arena"><button data-v="pillars">Pillars</button><button data-v="open">Open</button></div></div>
+    <div class="s" data-k="speed" data-min="1.5" data-max="5" data-step="0.1" data-u=" m/s">Tagger top speed</div>
+    <div class="f"><span>Arena</span><div class="seg" data-k="arena"><button data-v="blocks">Obstacles</button><button data-v="open">Open</button></div></div>
   </section>
-  <section class="grp"><h3>Chaser brain</h3>
+  <section class="grp"><h3>Tagger brain</h3>
+    <label class="tg">Share what they see by radio<input type="checkbox" data-k="share"><i></i></label>
     <div class="f"><span>Prediction</span><div class="seg" data-k="algo"><button data-v="imm">3 models</button><button data-v="kalman">1 Kalman</button><button data-v="off">None</button></div></div>
-    <label class="tg">Chasers split the dots up by radio<input type="checkbox" data-k="radio"><i></i></label>
   </section>
-  <section class="grp"><h3>Chaser camera</h3>
+  <section class="grp"><h3>Tagger cameras</h3>
     <div class="f"><div class="seg" data-k="cam"><button data-v="good">Good</button><button data-v="normal">Normal</button><button data-v="cheap">Cheap</button></div></div>
     <div class="s" data-c="latency" data-min="0" data-max="400" data-step="10" data-u=" ms">Delay</div>
-    <div class="s" data-c="fov" data-min="40" data-max="160" data-step="5" data-u="°">View width</div>
+    <div class="s" data-c="fov" data-min="40" data-max="120" data-step="5" data-u="°">View width</div>
     <div class="s" data-c="noise" data-min="0" data-max="5" data-step="0.5" data-u="×">Noise</div>
   </section>
   <section class="grp"><h3>View</h3>
     <div class="f"><span>Speed</span><div class="seg" data-k="tscale"><button data-v="0.25">¼×</button><button data-v="0.5">½×</button><button data-v="1">1×</button><button data-v="2">2×</button></div></div>
-    <div class="f"><span>Camera</span><div class="seg" data-k="view"><button data-v="arena">Arena</button><button data-v="follow">Follow chaser</button></div></div>
+    <label class="tg">Hide the real dots, show only what they know<input type="checkbox" data-k="hide"><i></i></label>
     <label class="tg">Live math<input type="checkbox" data-k="math"><i></i></label>
     <label class="tg">Predictions in the arena<input type="checkbox" data-k="mind"><i></i></label>
   </section>

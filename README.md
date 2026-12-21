@@ -16,8 +16,10 @@ Plain HTML, CSS and JavaScript with no build step, hosted on GitHub Pages. Fonts
 
 ## Tag
 
-[7josh.com/tag](https://7josh.com/tag/) is a 3D game of tag. Red dots wander on random paths with speeds that keep changing along curves. Blue chasers hunt them using only their own camera feed, which is late, noisy and blocked by pillars. The math of the selected chaser runs live beside the arena.
+[7josh.com/tag](https://7josh.com/tag/) is tag in a 3D room. Red dots fly random paths, up and down too, with speeds that keep changing along curves. Two flying taggers hunt them using only their own cameras and a radio. The arena and both camera views are on screen together (tap one to make it big), with the selected tagger's math running live.
 
-- `tag/engine.js` is the whole game with no DOM. Each chaser runs three Kalman filters per dot (steady, changing speed, turning) and blends them by how well each fits, rolls the motion forward off walls and pillars, finds the first point it can reach in time, and drives there with A*. Chasers share what they see and split the dots with the Hungarian algorithm.
-- `tag/app.js` is the three.js scene, the live math and the settings. It shares `dr/three.min.js`.
+- `tag/brain.js` is a whole tagger. It is handed only its own position, the room map, its camera's late and noisy sightings, radio messages and a bump when it touches a dot, never the real dots. Three Kalman filters per dot (steady, changing speed, turning) are blended by how well each fits, rolled forward off walls and obstacles, and searched for the first point it can reach in time. It flies there with 3D A*.
+- The taggers radio each other every sighting. Late ones are slotted into the right moment by rewinding and replaying. They split the dots with the Hungarian algorithm and search different places.
+- `tag/engine.js` is the world: real dots, physics, cameras and radio delay. `tag/geom.js` is the shared geometry. `tag/app.js` draws it all and shares `dr/three.min.js`.
+- `node tag/cheat-test.mjs` checks for cheating by moving dots no camera could have reached and confirming the taggers don't react.
 - Add `?seed=123` to the URL to replay a round.
