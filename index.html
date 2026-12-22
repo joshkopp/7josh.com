@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>7josh</title>
-<meta name="description" content="Hey, I'm Josh (Joshua Koppanalil). Instagram, Snapchat, WhatsApp, LinkedIn, GitHub, email and what I'm building right now, all in one place.">
+<meta name="description" content="Hey, I'm Josh (Joshua Koppanalil). WhatsApp, LinkedIn, GitHub, email and what I'm building right now, all in one place.">
 <link rel="canonical" href="https://7josh.com/">
 <meta name="theme-color" content="#0a0f19">
 <meta name="color-scheme" content="dark">
@@ -22,7 +22,7 @@
 <link rel="preload" href="/fonts/gloock.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/martian-mono.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/familjen-grotesk.woff2" as="font" type="font/woff2" crossorigin>
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://7josh.com/#site","name":"7josh","url":"https://7josh.com/","about":{"@id":"https://7josh.com/#josh"}},{"@type":"ProfilePage","url":"https://7josh.com/","name":"7josh","isPartOf":{"@id":"https://7josh.com/#site"},"mainEntity":{"@id":"https://7josh.com/#josh"}},{"@type":"Person","@id":"https://7josh.com/#josh","name":"Joshua Koppanalil","alternateName":["Josh Koppanalil","7josh"],"url":"https://7josh.com/","sameAs":["https://joshkoppanalil.com/","https://github.com/joshkopp","https://www.instagram.com/7joshdot/","https://www.snapchat.com/add/seven.josh","https://www.linkedin.com/in/joshkoppanalil"]}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://7josh.com/#site","name":"7josh","url":"https://7josh.com/","about":{"@id":"https://7josh.com/#josh"}},{"@type":"ProfilePage","url":"https://7josh.com/","name":"7josh","isPartOf":{"@id":"https://7josh.com/#site"},"mainEntity":{"@id":"https://7josh.com/#josh"}},{"@type":"Person","@id":"https://7josh.com/#josh","name":"Joshua Koppanalil","alternateName":["Josh Koppanalil","7josh"],"url":"https://7josh.com/","sameAs":["https://joshkoppanalil.com/","https://github.com/joshkopp","https://www.linkedin.com/in/joshkoppanalil"]}]}</script>
 <script>window.goatcounter={path:function(p){return location.host+p}}</script>
 <script data-goatcounter="https://joshkopp.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 <script>
@@ -50,16 +50,16 @@ a{color:inherit;text-decoration:none}
 .glow i{position:absolute;width:80vmax;height:80vmax;left:var(--x);top:var(--y);border-radius:50%;background:radial-gradient(circle,var(--c),transparent 60%);animation:drift var(--t) ease-in-out infinite alternate}
 @keyframes drift{to{transform:translate3d(var(--dx),var(--dy),0)}}
 
-.wrap{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:clamp(36px,6vw,110px);align-items:center;max-width:1240px;min-height:100vh;min-height:100dvh;margin:0 auto;padding:calc(48px + env(safe-area-inset-top)) var(--g) calc(48px + env(safe-area-inset-bottom))}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,460px);gap:clamp(40px,8vw,140px);align-items:center;max-width:1180px;min-height:100vh;min-height:100dvh;margin:0 auto;padding:calc(40px + env(safe-area-inset-top)) var(--g) calc(40px + env(safe-area-inset-bottom))}
 
 /* left: who */
-.mark{display:block;width:clamp(88px,10vw,138px);height:auto;overflow:visible;margin:0 0 clamp(20px,3vh,32px) -6px}
+.mark{display:block;width:clamp(76px,8vw,116px);height:auto;overflow:visible;margin:0 0 clamp(16px,3vh,30px) -10px}
 .mark .seven{fill:none;stroke:var(--foam);stroke-width:10}
 .mark .dot{fill:var(--ice)}
 .mark .ring{fill:none;stroke:var(--ice);stroke-width:1.6;transform-box:fill-box;transform-origin:center;opacity:0;animation:ring 4.8s cubic-bezier(.2,.6,.3,1) infinite}
 .mark .ring+.ring{animation-delay:1.6s}
 @keyframes ring{0%{transform:scale(1);opacity:.75}100%{transform:scale(3.6);opacity:0}}
-h1{margin:0;font:400 clamp(60px,7.6vw,120px)/.9 var(--serif);letter-spacing:-.025em;white-space:nowrap}
+h1{margin:0;font:400 clamp(64px,8vw,122px)/.9 var(--serif);letter-spacing:-.025em;white-space:nowrap}
 h1 .ln{display:block;overflow:hidden;padding:.06em .04em .26em 0;margin:-.06em 0 -.18em}
 h1 .ln>span{display:block}
 h1 em{font-style:normal;color:var(--ice)}
@@ -69,44 +69,36 @@ h1 em{font-style:normal;color:var(--ice)}
 .used sup{color:var(--ice);font:700 .7em/1 var(--mono);margin-left:2px}
 .used::after{content:"";position:absolute;left:-2px;right:-2px;bottom:-.18em;height:2px;border-radius:2px;background:var(--ice);transform-origin:left;transform:scaleX(0);transition:transform 1.2s var(--ease) 1.5s}
 .js.on .used::after,html:not(.js) .used::after{transform:none}
-.facts{margin-top:clamp(24px,3.6vh,38px);padding:18px 8px 8px;border-radius:22px;background:var(--ink2);box-shadow:inset 0 0 0 1px var(--line);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
-.facts h2{display:flex;align-items:center;gap:8px;margin:0 0 8px 12px;font:500 11px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mist2)}
-.facts h2::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ice);box-shadow:0 0 0 0 rgba(169,198,216,.6);animation:live 2.4s ease-out infinite}
-@keyframes live{70%,100%{box-shadow:0 0 0 8px rgba(169,198,216,0)}}
-.now{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:16px;padding:10px 14px 10px 12px;border-radius:16px;transition:background .4s var(--ease)}
-.now:hover{background:rgba(169,198,216,.09)}
-.now .q,.now .hunt{width:61px;height:61px;border-radius:12px;background:var(--foam)}
+/* right: plain rows on hairlines. hover frames a row with the banner's detection brackets */
+.side h2{display:flex;align-items:center;gap:9px;margin:0 0 10px;font:500 11px/1 var(--mono);letter-spacing:.04em;color:var(--mist2)}
+.side h2::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ice);animation:live 2.4s ease-out infinite}
+@keyframes live{0%{box-shadow:0 0 0 0 rgba(169,198,216,.55)}70%,100%{box-shadow:0 0 0 8px rgba(169,198,216,0)}}
+.links{margin:0;padding:0;list-style:none}
+.links li{border-top:1px solid var(--line)}
+.links li:last-child{border-bottom:1px solid var(--line)}
+.links+.links{margin-top:clamp(26px,4.4vh,40px)}
+.row{position:relative;display:flex;align-items:center;gap:16px;min-height:58px;padding:9px 2px;-webkit-tap-highlight-color:transparent;transition:padding .45s var(--ease)}
+.row b{color:var(--foam);font:400 24px/1.1 var(--serif);letter-spacing:-.005em;transition:color .3s}
+.row span{font-size:14.5px;line-height:1.35;color:var(--mist2)}
+.row .h{margin-left:auto;transition:color .3s}
+.row .t{display:grid;gap:4px;flex:1;min-width:0}
+.row svg{width:15px;height:15px;flex:none;color:var(--mist2);transition:transform .45s var(--ease),color .3s}
+.now{min-height:84px}
+.now .q,.now .hunt{flex:none;width:56px;height:56px;border-radius:12px;background:var(--foam)}
 .now .hunt{display:block}
-.now .q{display:grid;grid-template-columns:repeat(5,7px);gap:2px;padding:9px}
+.now .q{display:grid;grid-template-columns:repeat(5,7px);gap:2px;align-content:center;justify-content:center}
 .now .q i{width:7px;height:7px;border-radius:1.5px;background:var(--ink);transition:opacity .25s}
 .now .q i.off{opacity:.08}
-.now .t b{display:block;font:400 clamp(24px,2vw,29px)/1.05 var(--serif);letter-spacing:-.01em}
-.now .t span{display:block;margin-top:5px;font-size:14px;line-height:1.35;color:var(--mist)}
-.now .ar{width:18px;height:18px;color:var(--mist2);transition:transform .4s var(--ease),color .3s}
-.now:hover .ar{transform:translate(3px,-3px);color:var(--ice)}
-
-/* right: links. hover draws the corner brackets from the banner */
-.links{margin:0;padding:0;list-style:none;display:grid;gap:10px}
-.lk{--mx:50%;--my:50%;position:relative;display:flex;align-items:center;gap:16px;padding:14px 18px 14px 14px;border-radius:18px;background:var(--ink2);box-shadow:inset 0 0 0 1px var(--line);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);isolation:isolate;transition:transform .5s var(--ease),background .4s}
-.lk::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:radial-gradient(240px circle at var(--mx) var(--my),rgba(169,198,216,.14),transparent 70%);opacity:0;transition:opacity .4s}
-.lk::after{content:"";position:absolute;inset:-6px;pointer-events:none;opacity:0;transform:scale(1.03);transition:opacity .35s,transform .5s var(--ease);
-  --c:var(--ice);background:
-  linear-gradient(var(--c),var(--c)) 0 0/16px 2px,linear-gradient(var(--c),var(--c)) 0 0/2px 16px,
-  linear-gradient(var(--c),var(--c)) 100% 0/16px 2px,linear-gradient(var(--c),var(--c)) 100% 0/2px 16px,
-  linear-gradient(var(--c),var(--c)) 0 100%/16px 2px,linear-gradient(var(--c),var(--c)) 0 100%/2px 16px,
-  linear-gradient(var(--c),var(--c)) 100% 100%/16px 2px,linear-gradient(var(--c),var(--c)) 100% 100%/2px 16px;background-repeat:no-repeat}
-.lk:hover{transform:translateX(6px);background:rgba(23,34,48,.74)}
-.lk:hover::before,.lk:hover::after{opacity:1}
-.lk:hover::after{transform:none}
-.lk .ic{display:grid;place-items:center;width:46px;height:46px;flex:none;border-radius:13px;background:var(--ink3);color:var(--mist);transition:background .4s var(--ease),color .4s}
-.lk .ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.lk:hover .ic{background:var(--ice);color:var(--ink)}
-.lk .t{display:grid;flex:1;min-width:0;gap:3px}
-.lk .t b{font:600 15.5px/1.2 var(--mono);font-stretch:94%;letter-spacing:-.02em}
-.lk .t span{font-size:14px;color:var(--mist2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.lk .go{width:16px;height:16px;flex:none;color:var(--mist2);transition:transform .45s var(--ease),color .3s}
-.lk:hover .go{transform:translateX(4px);color:var(--ice)}
-.foot{margin:18px 4px 0;font:400 11px/1 var(--mono);letter-spacing:.04em;color:var(--mist2)}
+.row:active b{color:var(--ice)}
+@media (hover:hover){
+  .row::after{content:"";position:absolute;inset:5px -14px;pointer-events:none;opacity:0;transform:scale(1.03);transition:opacity .3s,transform .45s var(--ease);
+    --c:linear-gradient(var(--ice),var(--ice));background:var(--c) 0 0/14px 2px,var(--c) 0 0/2px 14px,var(--c) 100% 0/14px 2px,var(--c) 100% 0/2px 14px,var(--c) 0 100%/14px 2px,var(--c) 0 100%/2px 14px,var(--c) 100% 100%/14px 2px,var(--c) 100% 100%/2px 14px;background-repeat:no-repeat}
+  .row:hover::after{opacity:1;transform:none}
+  .row:hover b{color:var(--ice)}
+  .row:hover .h,.row:hover svg{color:var(--foam)}
+  .row:hover svg{transform:translate(2px,-2px)}
+}
+.foot{margin:18px 0 0;font:400 11px/1 var(--mono);letter-spacing:.02em;color:var(--mist2)}
 
 /* entrance: one calm sweep after the loader hands off */
 .js .in{opacity:0;transform:translateY(18px)}
@@ -129,11 +121,13 @@ h1 em{font-style:normal;color:var(--ice)}
 @keyframes splash{0%{transform:scale(1);opacity:.9}100%{transform:scale(6);opacity:0}}
 
 @media (max-width:860px){
-  .wrap{grid-template-columns:minmax(0,1fr);align-items:start;gap:34px;padding-top:calc(44px + env(safe-area-inset-top))}
-  .lk:hover{transform:none}
-}
-@media (max-width:420px){
-  h1{font-size:58px}
+  .wrap{grid-template-columns:minmax(0,1fr);align-content:center;gap:clamp(30px,5vh,44px);max-width:560px;padding:calc(34px + env(safe-area-inset-top)) 24px calc(30px + env(safe-area-inset-bottom))}
+  .mark{width:68px;margin:0 0 14px -8px}
+  h1{font-size:clamp(56px,18vw,84px)}
+  .lede{margin-top:14px;font-size:17px;line-height:1.6}
+  .links+.links{margin-top:22px}
+  .row{min-height:55px}
+  .now{min-height:78px}
 }
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
@@ -158,33 +152,23 @@ h1 em{font-style:normal;color:var(--ice)}
     <svg class="mark" id="mark" viewBox="0 0 100 100" role="img" aria-label="7josh logo"><circle class="ring" cx="22" cy="22" r="7"/><circle class="ring" cx="22" cy="22" r="7"/><path class="seven" d="M36 22H80L56.5 63C50.5 73.4 40 89 23 80"/><circle class="dot" cx="22" cy="22" r="7"/></svg>
     <h1><span class="ln"><span style="--d:0">hey,</span></span><span class="ln"><span style="--d:110">i'm josh<em>.</em></span></span></h1>
     <p class="lede in" style="--d:280">I build ML stuff, web tools and robot code.<br>Used by <span class="used"><b id="reach" data-n="1592">1,592</b><sup>+</sup></span> people.</p>
-    <div class="facts in" style="--d:480">
-      <h2>currently working on</h2>
-      <a class="now" href="/tag/">
-        <canvas class="hunt" id="hunt" width="122" height="122" aria-hidden="true"></canvas>
-        <span class="t"><b>Autonomous Tag</b><span>advanced simulation: two robots hunt in 3D</span></span>
-        <svg class="ar" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12L12 4M5.5 4H12v6.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
-      </a>
-      <a class="now" href="https://joshkoppanalil.com/beam/">
-        <span class="q" id="q" aria-hidden="true"></span>
-        <span class="t"><b>Beam</b><span>send files from a screen with light</span></span>
-        <svg class="ar" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12L12 4M5.5 4H12v6.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
-      </a>
-    </div>
   </section>
 
-  <nav aria-label="Links">
+  <div class="side">
+    <h2 class="in" style="--d:340">currently working on</h2>
     <ul class="links">
-      <li class="in" style="--d:300"><a class="lk" href="https://www.instagram.com/7joshdot/"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17" cy="7" r=".6" fill="currentColor"/></svg></span><span class="t"><b>Instagram</b><span>@7joshdot</span></span><svg class="go" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></a></li>
-      <li class="in" style="--d:360"><a class="lk" href="https://www.snapchat.com/add/seven.josh"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/></svg></span><span class="t"><b>Snapchat</b><span>seven.josh</span></span><svg class="go" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></a></li>
-      <li class="in" style="--d:420"><a class="lk" href="https://wa.me/" data-n="92880247371"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a8 8 0 01-11.8 7L4 20l1.5-4.1A8 8 0 1120 11.5z"/><path d="M9 9.5c.3 2 2.5 4.2 4.5 4.5"/></svg></span><span class="t"><b>WhatsApp</b><span>message me</span></span><svg class="go" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></a></li>
-      <li class="in" style="--d:480"><a class="lk" href="https://www.linkedin.com/in/joshkoppanalil"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="7" width="17" height="12.5" rx="2"/><path d="M9 7V5.5A1.5 1.5 0 0110.5 4h3A1.5 1.5 0 0115 5.5V7M3.5 12.5h17"/></svg></span><span class="t"><b>LinkedIn</b><span>joshkoppanalil</span></span><svg class="go" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></a></li>
-      <li class="in" style="--d:540"><a class="lk" href="https://github.com/joshkopp"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="5.5" r="2"/><circle cx="7" cy="18.5" r="2"/><circle cx="17" cy="8" r="2"/><path d="M7 7.5v9M17 10c0 4-10 2.5-10 6.5"/></svg></span><span class="t"><b>GitHub</b><span>joshkopp</span></span><svg class="go" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></a></li>
-      <li class="in" style="--d:600"><a class="lk" href="mailto:josh@7josh.com"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M4 7l8 6 8-6"/></svg></span><span class="t"><b>Email</b><span>josh@7josh.com</span></span><svg class="go" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></a></li>
-      <li class="in" style="--d:660"><a class="lk" href="https://joshkoppanalil.com/"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 8.5h17M6.5 6.5h.01M9 6.5h.01"/></svg></span><span class="t"><b>Portfolio</b><span>joshkoppanalil.com</span></span><svg class="go" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></a></li>
+      <li class="in" style="--d:400"><a class="row now" href="/tag/"><canvas class="hunt" id="hunt" width="122" height="122" aria-hidden="true"></canvas><span class="t"><b>Autonomous Tag</b><span>two robots hunt in 3D</span></span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12L12 4M5.5 4H12v6.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a></li>
+      <li class="in" style="--d:460"><a class="row now" href="https://joshkoppanalil.com/beam/"><span class="q" id="q" aria-hidden="true"></span><span class="t"><b>Beam</b><span>send files with light</span></span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12L12 4M5.5 4H12v6.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a></li>
     </ul>
-    <p class="foot in" style="--d:740">© 2026 Josh Koppanalil</p>
-  </nav>
+    <ul class="links" aria-label="Links">
+      <li class="in" style="--d:560"><a class="row" href="https://www.linkedin.com/in/joshkoppanalil"><b>LinkedIn</b><span class="h">joshkoppanalil</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12L12 4M5.5 4H12v6.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a></li>
+      <li class="in" style="--d:620"><a class="row" href="https://github.com/joshkopp"><b>GitHub</b><span class="h">joshkopp</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12L12 4M5.5 4H12v6.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a></li>
+      <li class="in" style="--d:680"><a class="row" href="https://wa.me/" data-n="92880247371"><b>WhatsApp</b><span class="h">message me</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12L12 4M5.5 4H12v6.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a></li>
+      <li class="in" style="--d:740"><a class="row" href="mailto:josh@7josh.com"><b>Email</b><span class="h">josh@7josh.com</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12L12 4M5.5 4H12v6.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a></li>
+      <li class="in" style="--d:800"><a class="row" href="https://joshkoppanalil.com/"><b>Portfolio</b><span class="h">joshkoppanalil.com</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12L12 4M5.5 4H12v6.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a></li>
+    </ul>
+    <p class="foot in" style="--d:880">© 2026 Josh Koppanalil</p>
+  </div>
 </main>
 
 <script>
@@ -194,11 +178,6 @@ h1 em{font-style:normal;color:var(--ice)}
 
   /* WhatsApp number is stored reversed so bots skip it */
   d.querySelectorAll('a[data-n]').forEach(a => { a.href = 'https://wa.me/' + [...a.dataset.n].reverse().join(''); });
-
-  /* links: a soft light follows the pointer */
-  d.querySelectorAll('.lk').forEach(a => a.addEventListener('pointermove', e => {
-    const r = a.getBoundingClientRect(); a.style.setProperty('--mx', e.clientX - r.left + 'px'); a.style.setProperty('--my', e.clientY - r.top + 'px');
-  }));
 
   /* Beam's little code keeps changing, like the real thing */
   const q = $('q'); q.innerHTML = '<i></i>'.repeat(25);
@@ -252,12 +231,12 @@ h1 em{font-style:normal;color:var(--ice)}
   const size = () => { DPR = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; cx.setTransform(DPR, 0, 0, DPR, 0, 0); };
   const drawSea = t => {
     cx.clearRect(0, 0, W, H);
-    const gap = W < 700 ? 30 : 36, n = Math.ceil(H / gap) + 2, s = t / 1000;
+    const gap = W < 700 ? 38 : 44, n = Math.ceil(H / gap) + 2, s = t / 1000;
     for (let r = rips.length - 1; r >= 0; r--) if (s - rips[r].t > 5) rips.splice(r, 1);
     cx.lineWidth = 1.4;
     for (let i = 0; i < n; i++) {
       const y0 = (i - .5) * gap, amp = 3 + (i % 4) * 1.4, k = .009 + (i % 3) * .0025, ph = i * 1.7, sp = .25 + (i % 5) * .06;
-      cx.strokeStyle = `rgba(125,147,166,${(.07 + .04 * (i % 3) + .05 * Math.min(1, y0 / H)).toFixed(3)})`;
+      cx.strokeStyle = `rgba(125,147,166,${(.025 + .02 * (i % 3) + (W < 861 ? .035 : .13) * Math.pow(Math.max(0, Math.min(1, y0 / H)), 2.2)).toFixed(3)})`;
       cx.beginPath();
       for (let x = -10; x <= W + 10; x += 12) {
         let y = y0 + amp * Math.sin(k * x + ph + s * sp) + 1.6 * Math.sin(.027 * x + ph * 2 - s * sp * 1.3);
