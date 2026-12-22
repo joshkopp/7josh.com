@@ -28,3 +28,17 @@ export class Stalker extends Walker {
   /* 0..1, for the dread meter */
   threat(P) { const d = Math.hypot(P.x - this.x, P.z - this.z) + Math.abs((P.y || 0) - this.y) * 2; return clamp((this.st === 'chase' ? .55 : this.st === 'patrol' ? 0 : .15) + clamp(1 - d / (this.st === 'chase' ? 16 : 9)) * .75); }
 }
+/* something that only moves when nobody is looking at it. shut doors stop it dead */
+export class Statue extends Walker {
+  constructor(game, nav, pup, o = {}) { super(game.L, nav, { max: 2.3, acc: 30, turn: 14, r: .26 }); this.game = game; this.pup = pup; this.shut = d => !d.to; this.reachD = .9; this.range = 26; this.wake = 0; this.rest = 0; this.scrape = 'creak'; this.poses = ['stiff']; Object.assign(this, o); this.max *= game.pace || 1; (game.statues ||= []).push(this); this.sync(); }
+  sync() { const p = this.pup; if (!p) return; p.g.position.set(this.x, this.y, this.z); p.g.rotation.y = this.yaw; p.sp = 0; }
+  seen() { const g = this.game, P = g.P; if (g.blind?.(this)) return false; const d = Math.hypot(this.x - P.x, this.z - P.z); return d < this.range && Math.abs(this.y - P.y) < 3 && (P.sees(this.x, this.y + 1.3, this.z, 1.06) || P.sees(this.x, this.y + .5, this.z, 1.06)); }
+  tick(dt) {
+    if (this.off) { this.sync(); return; } const P = this.game.P, d = Math.hypot(this.x - P.x, this.z - P.z), s = this.watched = this.seen(); this.rest = Math.max(0, this.rest - dt);
+    if (s) { this.sp = 0; this.eyed = true; if (this.wake > 0) this.wake -= dt; } else if (this.wake <= 0 && this.rest <= 0) {
+      if (this.eyed) { this.eyed = false; this.pup && (this.pup.anim = this.poses[Math.floor(Math.random() * this.poses.length)]); } this.re2 = (this.re2 || 0) - dt; if (this.re2 <= 0) { this.re2 = .35; const h = this.hunt ? this.hunt(d) : true; if (h) this.go(P.x, P.z, P.y, { re: 0 }); else if (this.done) { const q = this.nav.random(); if (q) this.go(q[0], q[1], q[2] || 0); } } const mv = this.move; super.tick(dt); if (this.done && this.goal) this.yaw += clamp(angDiff(this.yaw, Math.atan2(P.x - this.x, P.z - this.z)), -9 * dt, 9 * dt); this.sd = (this.sd || 0) + this.move - mv; if (this.sd > .8) { this.sd = 0; if (this.scrape && d < 16) sfx(this.scrape, { x: this.x, y: this.y, z: this.z, v: this.scrapeV ?? .3, rate: this.scrapeR ?? 1.7, ref: 1.8, hrtf: true }); }
+      if (d < this.reachD && Math.abs(P.y - this.y) < 1.2 && !P.hidden && this.L.clear(this.x, this.y + 1, this.z, P.x, P.y + 1, P.z)) this.onTouch?.(this);
+    } this.sync();
+  }
+  banish(P) { let b = null, bd = -1; for (let i = 0; i < 14; i++) { const q = this.nav.random(); if (!q) break; const d = Math.hypot(q[0] - P.x, q[1] - P.z) + Math.abs((q[2] || 0) - (P.y || 0)) * 3; if (d > bd) { bd = d; b = q; } } if (b) { this.x = b[0]; this.z = b[1]; this.y = b[2] || 0; } this.stop(); this.rest = 4; this.sync(); }
+}
