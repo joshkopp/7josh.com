@@ -30,7 +30,7 @@ async function build(meta, opt = {}) {
   setLook(g.look || {}); const p = (v) => new Promise(r => { sh.progress(v); TEST ? r() : requestAnimationFrame(() => setTimeout(r)); }); g.load = p; await p(.06); await g.build(p); if (sh.building !== g) { g.dispose(); return null; } setLook(g.look || {}); await p(.88);
   G.game = null; sh.game = g; if (A.ctx) await A.warm(['step_wood', 'sting', 'shriek', 'heart', ...(g.warm || [])]);
   /* compile everything now so nothing stutters later */
-  g.prime?.(); G.cam.updateMatrixWorld(); G.r.compile(G.scene, G.cam); if (!TEST) render(); await p(1); g.ready?.(); return g;
+  g.prime?.(); G.cam.updateMatrixWorld(); if (TEST) G.r.compile(G.scene, G.cam); else await Promise.race([G.r.compileAsync(G.scene, G.cam), new Promise(r => setTimeout(r, 25000))]).catch(() => { }); if (!TEST) render(); await p(1); g.ready?.(); return g;
 }
 /* a room: everyone builds the same thing from the same seed, then starts on the same beat */
 export async function playNet(meta, net, onWait) {

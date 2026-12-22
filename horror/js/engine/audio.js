@@ -106,13 +106,14 @@ export async function warm(names) { if (!A.ctx) return; for (const n of names) {
 /* ---------- graph ---------- */
 export function unlock() {
   if (!A.ctx) {
-    const C = window.AudioContext || window.webkitAudioContext; if (!C) return; A.ctx = new C({ latencyHint: 'interactive' }); const c = A.ctx;
+    const C = window.AudioContext || window.webkitAudioContext; if (!C) return; try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { } A.ctx = new C({ latencyHint: 'interactive' }); const c = A.ctx;
     master = c.createGain(); master.gain.value = A.on ? A.vol : 0; comp = c.createDynamicsCompressor(); comp.threshold.value = -15; comp.ratio.value = 5; comp.attack.value = .004; comp.release.value = .2; master.connect(comp); comp.connect(c.destination);
     dry = c.createGain(); dry.connect(master); wet = c.createGain(); wet.gain.value = .35; conv = c.createConvolver(); wet.connect(conv); conv.connect(master); uiBus = c.createGain(); uiBus.connect(master); space('room');
     /* tension: a low drone that is always there and a sour chord that comes in with it */
     tens = { lo: c.createGain(), hi: c.createGain(), f: c.createBiquadFilter() }; tens.lo.gain.value = 0; tens.hi.gain.value = 0; tens.f.type = 'lowpass'; tens.f.frequency.value = 700; tens.lo.connect(master); tens.hi.connect(tens.f); tens.f.connect(master);
     const l1 = c.createBiquadFilter(); l1.type = 'lowpass'; l1.frequency.value = 130; l1.connect(tens.lo); for (const [f, ty, g] of [[41.2, 'sawtooth', .5], [41.65, 'sawtooth', .5], [61.9, 'triangle', .35], [20.6, 'sine', .5]]) { const o = c.createOscillator(), k = c.createGain(); o.type = ty; o.frequency.value = f; k.gain.value = g; o.connect(k); k.connect(l1); o.start(); }
     for (const f of [220, 233.1, 246.9, 311.1, 329.6]) { const o = c.createOscillator(), k = c.createGain(), w = c.createOscillator(), wg = c.createGain(); o.type = 'sawtooth'; o.frequency.value = f; k.gain.value = .05; w.frequency.value = 4.5 + R() * 3; wg.gain.value = f * .009; w.connect(wg); wg.connect(o.frequency); o.connect(k); k.connect(tens.hi); o.start(); w.start(); }
+    if (A.last) ambience(A.last);
   }
   if (A.ctx.state !== 'running') A.ctx.resume?.();
 }
@@ -133,10 +134,10 @@ const setP = (p, x, y, z) => { if (p.positionX) { p.positionX.value = x; p.posit
 export const ui = (n, v = .5, rate = 1) => sfx(n, { v, ui: true, wet: 0, rate });
 
 /* background: loops that run, and things that happen now and then somewhere around you */
-export function ambience(o = {}) { amb.forEach(h => h.stop(1)); amb = (o.loops || []).map(([n, v, r]) => sfx(n, { loop: true, v, fade: 1.5, rate: r || 1, wet: .3 })); evs = (o.events || []).map(([n, a, b, v, r]) => ({ n, a, b, v, r, t: a + R() * (b - a) })); if (o.space) space(o.space); A.base = o.drone ?? .12; tension(0); return amb; }
+export function ambience(o = {}) { A.last = o; amb.forEach(h => h.stop(1)); amb = (o.loops || []).map(([n, v, r]) => sfx(n, { loop: true, v, fade: 1.5, rate: r || 1, wet: .3 })); evs = (o.events || []).map(([n, a, b, v, r]) => ({ n, a, b, v, r, t: a + R() * (b - a) })); if (o.space) space(o.space); A.base = o.drone ?? .12; tension(0); return amb; }
 export function ambVol(i, v) { amb[i]?.set(v, .4); }
 export function tension(x) { A.tense = clamp(x); if (!tens) return; const t = A.ctx.currentTime, k = G.silent ? 0 : 1; tens.lo.gain.setTargetAtTime((A.base * .5 + x * .16) * k, t, .4); tens.hi.gain.setTargetAtTime(x * x * .2 * k, t, .25); tens.f.frequency.setTargetAtTime(420 + x * 2100, t, .3); }
-export function quiet() { amb.forEach(h => h.stop(.4)); amb = []; evs = []; [...A.loops].forEach(h => h.stop(.25)); A.base = 0; A.heartRate = 0; tension(0); }
+export function quiet() { A.last = null; amb.forEach(h => h.stop(.4)); amb = []; evs = []; [...A.loops].forEach(h => h.stop(.25)); A.base = 0; A.heartRate = 0; tension(0); }
 export function tickAudio(dt) {
   if (!A.ctx) return; const L = A.ctx.listener, c = G.cam, e = c.matrixWorld.elements; if (L.positionX) { L.positionX.value = e[12]; L.positionY.value = e[13]; L.positionZ.value = e[14]; L.forwardX.value = -e[8]; L.forwardY.value = -e[9]; L.forwardZ.value = -e[10]; L.upX.value = e[4]; L.upY.value = e[5]; L.upZ.value = e[6]; } else { L.setPosition(e[12], e[13], e[14]); L.setOrientation(-e[8], -e[9], -e[10], e[4], e[5], e[6]); }
   if (G.paused) return; for (const v of evs) if ((v.t -= dt) < 0) { v.t = v.a + R() * (v.b - v.a); const a = R() * PI2, d = 5 + R() * 9; sfx(v.n, { v: v.v, x: e[12] + Math.cos(a) * d, y: e[13] + R() * 2 - .5, z: e[14] + Math.sin(a) * d, rate: v.r || 1 }); }
