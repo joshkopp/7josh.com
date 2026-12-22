@@ -1,7 +1,17 @@
 // Shared 3D geometry: the room, the obstacles and basic math. z is up, metres.
 export const ROOM = [12, 8, 6];
 export const R = 0.22; // every drone, out to its prop guards
-export const BRAKE = 3.2; // m/s^2 a drone can count on for stopping, once it has tilted back
+// The arena in use. `len` and `spd` say how much bigger and faster it is than the small room, so every
+// distance and speed a brain reasons with can scale along. ROOM is changed in place by setArena().
+export const ENV = { size: 'room', len: 1, spd: 1, near: 1, acc: 1, tag: 2 * R + 0.01, brake: 3.2 };
+export const SIZES = {
+  room: { dims: [12, 8, 6], len: 1, spd: 1, near: 1, gs: 0.5, tag: 2 * R + 0.01, blue: 3.2, red: 2.7, see: 1, drone: { lag: 0.04, power: 2.6, tilt: 38, quad: 0.02 } },
+  // open sky: racing drones with nine times their weight in thrust and a slimmer body. Nothing solid but the ground.
+  // `see` is a long lens. At these speeds passing within 3 m counts as a tag.
+  sky: { dims: [400, 260, 120], len: 33, spd: 14, near: 7, gs: 10, tag: 3, blue: 45, red: 30, see: 30, drone: { lag: 0.03, power: 9, tilt: 82, quad: 0.008 } },
+};
+// m/s^2 a drone can count on for stopping, once it has tilted back
+export function setBrake({ tilt, power }) { ENV.brake = Math.min(20, 0.418 * 9.81 * Math.min(Math.tan((tilt * Math.PI) / 180), Math.sqrt((0.92 * power) ** 2 - 1))); ENV.acc = ENV.brake / 3.2; }
 export const TAU = Math.PI * 2, DEG = Math.PI / 180;
 export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -26,15 +36,18 @@ export function rotate(v, w) {
 // obstacles: balls { c, r } and boxes { lo, hi }
 const box = (x, y, z, w, d, h) => ({ lo: [x - w / 2, y - d / 2, z - h / 2], hi: [x + w / 2, y + d / 2, z + h / 2] });
 export const ARENAS = {
-  blocks: [
+  room: [
     { c: [6, 4, 3], r: 1.0 },
     box(3.2, 2.1, 3, 0.7, 0.7, 6), // columns, floor to ceiling
     box(8.8, 5.9, 3, 0.7, 0.7, 6),
     box(3.4, 6.0, 1.9, 2.0, 1.6, 0.35), // floating slabs
     box(8.7, 2.0, 4.1, 2.0, 1.6, 0.35),
   ],
-  open: [],
+  sky: [],
 };
+// clouds: puffs you can fly through but not see through
+const cloud = (x, y, z, k) => [[0, 0, 0, 1], [0.95, 0.15, -0.12, 0.74], [-0.95, -0.1, -0.14, 0.7], [0.25, 0.7, -0.16, 0.66], [-0.2, -0.65, -0.18, 0.62], [1.6, 0.05, -0.28, 0.44], [-1.55, 0.1, -0.28, 0.42]].map(([a, b, c, r]) => ({ c: [x + a * k, y + b * k, z + c * k], r: r * k }));
+export const CLOUDS = { room: [], sky: [cloud(105, 70, 66, 17), cloud(210, 190, 78, 21), cloud(305, 80, 58, 19), cloud(195, 60, 92, 13), cloud(330, 205, 88, 15), cloud(75, 195, 50, 16)].flat() };
 // distance along a ray to a wall-less obstacle set, up to max
 export function rayHit(obs, p, d, max) {
   let best = max;
@@ -107,10 +120,11 @@ export function surfaces(p, obs, reach, f) {
 // a predicted position out of the walls. Changes p and v, true if it had to step in.
 // `react` is how long it takes to lean the other way before any braking happens.
 export function brake(p, v, obs, spare = 0.1, react = 0.1) {
-  let hit = false; const lost = BRAKE * react;
-  surfaces(p, obs, 1.4 + 3 * react, (x, y, z, gap) => {
+  let hit = false; const sp2 = v[0] * v[0] + v[1] * v[1] + v[2] * v[2], a = ENV.brake, up = Math.min(a, 5.5);
+  surfaces(p, obs, 1.4 + sp2 / (2 * up) + Math.sqrt(sp2) * react, (x, y, z, gap) => {
     if (gap < 0) { p[0] -= x * gap; p[1] -= y * gap; p[2] -= z * gap; }
-    const vn = v[0] * x + v[1] * y + v[2] * z, most = Math.sqrt(lost * lost + 2 * BRAKE * Math.max(0, gap - spare)) - lost;
+    const b = z < -0.5 ? up : a, lost = b * react; // climbing, only gravity slows it down
+    const vn = v[0] * x + v[1] * y + v[2] * z, most = Math.sqrt(lost * lost + 2 * b * Math.max(0, gap - spare)) - lost;
     if (-vn > most) { const k = -vn - most; v[0] += x * k; v[1] += y * k; v[2] += z * k; hit = true; }
   });
   return hit;
@@ -129,10 +143,15 @@ export function toPicture(pos, dir, fov, q, ax = camAxes(dir)) {
   return { x: dot(e, ax.right) / z / t, y: (dot(e, ax.up) / z / t) * ASPECT, d: len(e) };
 }
 
-// ---------------- A* through the air on a 50 cm grid ----------------
-const GS = 0.5, N = ROOM.map((v) => Math.round(v / GS)), NT = N[0] * N[1] * N[2];
+// ---------------- A* through the air on a grid (50 cm cells in the room, 10 m in the sky) ----------------
+let GS = 0.5, N = [24, 16, 12], NT = 4608;
+export function setArena(size, drone) {
+  const a = SIZES[size]; a.dims.forEach((v, i) => { ROOM[i] = v; });
+  Object.assign(ENV, { size, len: a.len, spd: a.spd, near: a.near, tag: a.tag });
+  GS = a.gs; N = ROOM.map((v) => Math.round(v / GS)); NT = N[0] * N[1] * N[2]; setBrake(drone);
+}
 const at = (i, j, k) => (k * N[1] + j) * N[0] + i, ctr = (c) => [(c % N[0] + 0.5) * GS, (((c / N[0]) | 0) % N[1] + 0.5) * GS, (((c / (N[0] * N[1])) | 0) + 0.5) * GS];
-const STEPS = []; for (let k = -1; k < 2; k++) for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) if (i || j || k) STEPS.push([i, j, k, Math.hypot(i, j, k) * GS]);
+const STEPS = []; for (let k = -1; k < 2; k++) for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) if (i || j || k) STEPS.push([i, j, k, Math.hypot(i, j, k)]);
 export function makeGrid(obs) { const g = new Uint8Array(NT); for (let c = 0; c < NT; c++) g[c] = free(obs, ctr(c), R + 0.02) ? 0 : 1; return g; }
 export function astar(grid, obs, a, b) {
   const cell = (p) => {
@@ -160,8 +179,8 @@ export function astar(grid, obs, a, b) {
       const X = x + i, Y = y + j, Z = z + k;
       if (X < 0 || Y < 0 || Z < 0 || X >= N[0] || Y >= N[1] || Z >= N[2]) continue;
       const n = at(X, Y, Z);
-      if (grid[n] || done[n] || g[top] + w >= g[n]) continue;
-      g[n] = g[top] + w; from[n] = top;
+      if (grid[n] || done[n] || g[top] + w * GS >= g[n]) continue;
+      g[n] = g[top] + w * GS; from[n] = top;
       const e = [g[n] + dist(ctr(n), T), n]; let q = heap.length; heap.push(e);
       while (q) { const u = (q - 1) >> 1; if (heap[u][0] <= e[0]) break; heap[q] = heap[u]; q = u; } heap[q] = e;
     }

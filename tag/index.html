@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Autonomous Tag | 7josh</title>
-<meta name="description" content="An advanced tag simulation. Two drones hunt red ones through a 3D room with real quadcopter physics, using only their own cameras and a radio. See through their eyes, with the math live on screen.">
+<meta name="description" content="An advanced tag simulation. Two drones hunt red ones through a room or an open sky with real quadcopter physics, using only their own cameras and a radio. See through their eyes, with the math live on screen.">
 <link rel="canonical" href="https://7josh.com/tag/">
 <meta name="theme-color" content="#0a0f19">
 <meta name="color-scheme" content="dark">
@@ -57,6 +57,16 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
 .view[data-v="1"] b{color:var(--a)}.view[data-v="2"] b{color:var(--b)}
 .view.main{pointer-events:none;box-shadow:none}
 .view.main b{display:none}
+.modes{position:absolute;left:14px;right:14px;top:62px;z-index:3;display:flex;align-items:center;gap:18px;pointer-events:none}
+.modes>*{pointer-events:auto}
+.modes .seg{flex:none;background:rgba(17,26,39,.9)}
+.modes .seg button{height:34px;padding:0 14px}
+.modes .s{flex:0 1 210px;min-width:0;row-gap:0;padding:4px 10px 0;border-radius:12px;background:rgba(17,26,39,.9);font-size:13.5px;line-height:1.3}
+.modes .s label{font-weight:700;color:var(--a)}
+.modes .s+.s label{color:#ff6a5c}
+.modes .s input{height:22px}
+.sky .score{height:40px;padding:3px 11px 0;border-radius:12px;background:rgba(17,26,39,.9)}
+.sky .cap{color:var(--bone)}
 .cap{position:absolute;z-index:3;left:12px;right:12px;text-align:center;font-size:13.5px;line-height:1.3;color:var(--bone2);pointer-events:none}
 .bar{position:absolute;left:14px;right:14px;top:14px;z-index:3;display:flex;align-items:center;gap:8px;pointer-events:none}
 .bar>*{pointer-events:auto}
@@ -157,7 +167,10 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radiu
 
 @media (max-width:860px){
   .app,.app.nomath{display:flex;flex-direction:column}
-  .stage{flex:0 0 61%}
+  .stage{flex:0 0 64%}
+  .modes{left:12px;right:12px;top:calc(58px + env(safe-area-inset-top));gap:7px}
+  .modes .seg button{padding:0 11px}
+  .modes .s{flex:1 1 0;padding:4px 9px 0;font-size:13px}
   .nomath .stage{flex:1}
   .math{flex:1;min-height:0;border-left:0;border-top:1px solid var(--line);padding:12px 16px calc(24px + env(safe-area-inset-bottom))}
   .bar{left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));gap:6px}
@@ -180,6 +193,11 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radiu
       <button class="ib" id="fresh" aria-label="New round"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 8A5.5 5.5 0 1 1 11.6 3.8M13.5 1.8v3.4h-3.4"/></svg></button>
       <button class="ib set" id="open"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M1.5 5h7M12.5 5h2M1.5 11h2M7.5 11h7"/><circle cx="10.5" cy="5" r="2"/><circle cx="5.5" cy="11" r="2"/></svg>Settings</button>
     </header>
+    <div class="modes">
+      <div class="seg" data-k="size" role="group" aria-label="Place"><button data-v="room">Room</button><button data-v="sky">Sky</button></div>
+      <div class="s" data-k="speed" data-min="1" data-max="8" data-step="0.1" data-u=" m/s">Blue</div>
+      <div class="s" data-k="red" data-min="1" data-max="8" data-step="0.1" data-u=" m/s">Red</div>
+    </div>
     <button class="view" data-v="0"><b>Arena</b></button>
     <button class="view" data-v="1"><b>A sees</b></button>
     <button class="view" data-v="2"><b>B sees</b></button>
@@ -245,13 +263,12 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radiu
     <div class="s" data-k="reds" data-min="1" data-max="24" data-step="1">Red drones</div>
     <label class="tg">Red drones dodge<input type="checkbox" data-k="dodge"><i></i></label>
     <div class="s" data-k="wild" data-min="0.3" data-max="1.6" data-step="0.1" data-u="×">How random the red drones are</div>
-    <div class="s" data-k="speed" data-min="1.5" data-max="5" data-step="0.1" data-u=" m/s">Tagger top speed</div>
-    <div class="f"><span>Arena</span><div class="seg" data-k="arena"><button data-v="blocks">Obstacles</button><button data-v="open">Open</button></div></div>
+    <label class="tg">Obstacles and clouds<input type="checkbox" data-k="obstacles"><i></i></label>
   </section>
   <section class="grp"><h3>Drone physics</h3>
     <div class="s" data-d="lag" data-min="20" data-max="100" data-step="10" data-u=" ms">Motor lag</div>
-    <div class="s" data-d="power" data-min="1.6" data-max="4" data-step="0.1" data-u="× weight">Full thrust</div>
-    <div class="s" data-d="tilt" data-min="15" data-max="55" data-step="1" data-u="°">Steepest lean</div>
+    <div class="s" data-d="power" data-min="1.6" data-max="10" data-step="0.1" data-u="× weight">Full thrust</div>
+    <div class="s" data-d="tilt" data-min="15" data-max="84" data-step="1" data-u="°">Steepest lean</div>
   </section>
   <section class="grp"><h3>Tagger brain</h3>
     <label class="tg">Share what they see by radio<input type="checkbox" data-k="share"><i></i></label>

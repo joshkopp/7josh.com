@@ -15,7 +15,7 @@ check('motor covers 63% of a change in one lag', (d.motors[0] - HOVER) / (HOVER 
 d = fresh(); d.motors = [1.05, 0.95, 1.05, 0.95].map((k) => k * HOVER); d.f = d.motors.map((w) => BODY.kf * w * w); for (let i = 0; i < 48; i++) d.physics(dt);
 check('counter-clockwise pair faster: yaws clockwise, rad/s', d.w[2], (-BODY.km * 0.4 * HOVER ** 2 * 0.1) / BODY.I[2], 0.01);
 d = fresh(); fly(d, [2, 0, 0], 4);
-const D = BODY.lin + BODY.quad * 2;
+const D = BODY.lin + DRONE.quad * 2;
 check('steady 2 m/s: speed', d.v[0], 2, 0.02);
 check('steady 2 m/s: leans just enough to beat drag, deg', d.tilt * deg, Math.atan((D * 2) / (BODY.m * g)) * deg, 0.2);
 d = fresh(); let first = null, most = 0; fly(d, [3, 0, 0], 2, (t) => { if (first === null && d.v[0] > 0.1) first = t; most = Math.max(most, d.tilt * deg); });

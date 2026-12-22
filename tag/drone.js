@@ -13,10 +13,10 @@ export const BODY = {
   l: 0.078, // m, motor offset along x and along y (11 cm arms in an X)
   I: [0.0023, 0.0023, 0.004], // kg m^2
   kf: 6e-7, km: 8.4e-9, // N s^2, N m s^2
-  lin: 0.12, quad: 0.02, // drag: N per m/s, N per (m/s)^2
+  lin: 0.12, // drag: N per m/s
 };
-// what the settings can change: motor lag (s), full thrust over weight, steepest tilt (deg)
-export const DRONE = { lag: 0.04, power: 2.6, tilt: 38 };
+// motor lag (s), full thrust over weight, steepest tilt (deg), and drag from its shape, N per (m/s)^2
+export const DRONE = { lag: 0.04, power: 2.6, tilt: 38, quad: 0.02 };
 export const HOVER = Math.sqrt((BODY.m * g) / 4 / BODY.kf); // rad/s
 const X = [1, 1, -1, -1], Y = [-1, 1, 1, -1], SPIN = [1, -1, 1, -1]; // front right, front left, back left, back right
 const { m: M, l: L, I, kf, km } = BODY, C = km / kf;
@@ -36,14 +36,14 @@ export class Drone {
   }
   // how fast it can swing its tilt around: slower motors force a lazier flight controller
   get quick() { return Math.min(14, 1 / (2.2 * this.set.lag)); }
-  get react() { return 1.8 / this.quick + this.set.lag; }
+  get react() { return (1.8 / this.quick) * (1 + Math.max(0, this.set.tilt - 38) / 57.3) + this.set.lag; } // a steeper lean takes longer to undo
   get tilt() { return Math.acos(cl(this.R[8], -1, 1)); }
 
   // The flight controller, the same cascade real ones run: velocity error -> wanted force -> wanted
   // tilt -> wanted torque -> four motor speeds. It can only ask. The motors and physics() decide.
   control(want, yaw) {
     const { power, tilt } = this.set, v = this.v, R = this.R, w = this.w;
-    const wn = this.quick, kv = wn / 3.6, tan = Math.tan((tilt * Math.PI) / 180), sp = Math.hypot(...v), D = BODY.lin + BODY.quad * sp;
+    const wn = this.quick, kv = wn / 3.6, tan = Math.tan((tilt * Math.PI) / 180), sp = Math.hypot(...v), D = BODY.lin + this.set.quad * sp;
     const fz = M * cl(g + kv * (want[2] - v[2]), 0.45 * g, 0.9 * power * g) + D * v[2];
     let fx = M * kv * (want[0] - v[0]) + D * v[0], fy = M * kv * (want[1] - v[1]) + D * v[1];
     const lim = Math.min(fz * tan, Math.sqrt(Math.max(0, (0.92 * power * M * g) ** 2 - fz * fz))), h = Math.hypot(fx, fy); if (h > lim) { fx *= lim / h; fy *= lim / h; }
@@ -80,7 +80,7 @@ export class Drone {
       const f = kf * motors[i] * Math.abs(motors[i]); T += f; tx += Y[i] * L * f; ty -= X[i] * L * f; tz -= SPIN[i] * C * f;
     }
     this.thrust = T; this.hits = Math.max(0, this.hits - dt * 0.5);
-    const D = BODY.lin + BODY.quad * Math.hypot(v[0], v[1], v[2]);
+    const D = BODY.lin + this.set.quad * Math.hypot(v[0], v[1], v[2]);
     v[0] += ((R[2] * T - D * v[0]) / M) * dt; v[1] += ((R[5] * T - D * v[1]) / M) * dt; v[2] += ((R[8] * T - D * v[2]) / M - g) * dt;
     const a = w[0], b = w[1], c = w[2];
     w[0] += ((tx - b * c * (I[2] - I[1])) / I[0]) * dt; w[1] += ((ty - c * a * (I[0] - I[2])) / I[1]) * dt; w[2] += ((tz - a * b * (I[1] - I[0])) / I[2]) * dt;

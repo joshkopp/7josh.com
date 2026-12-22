@@ -9,14 +9,17 @@ const n2 = (v) => (v < -0.004 ? '−' : '') + Math.abs(v).toFixed(2);
 const NAME = ['A', 'B'], COL = ['#6b97ff', '#3ecfa3'], BONE = '230,233,233';
 
 // ---------------- state ----------------
-const DEF = { reds: 12, dodge: false, wild: 1, speed: 3.2, arena: 'blocks', algo: 'imm', share: true, cam: 'normal', tscale: 1, math: true, mind: true, hide: false };
-const S = Object.assign({}, DEF, { cs: Object.assign({}, E.CAMS.normal), ds: Object.assign({}, E.DRONE), paused: false, me: 0, main: 0 });
+const DEF = { reds: 12, dodge: false, wild: 1, obstacles: true, algo: 'imm', share: true, cam: 'normal', tscale: 1, math: true, mind: true, hide: false };
+const S = Object.assign({}, DEF, { size: 'room', cs: {}, ds: {}, paused: false, me: 0, main: 0 });
+// each place comes with its own speeds, drone build and camera range
+function kit() { const k = E.SIZES[S.size]; S.speed = k.blue; S.red = k.red; Object.assign(S.ds, k.drone); Object.assign(S.cs, E.camFor(S.cam || 'normal', S.size)); }
+kit();
 const seedIn = parseInt(new URLSearchParams(location.search).get('seed'), 10);
 let seed = seedIn > 0 ? seedIn : newSeed();
 const app = $('#app'), stage = $('#stage');
 let sim, acc = 0, shown = false, trails = [], spin = [];
 function start() {
-  sim = new E.Sim({ seed, reds: S.reds, dodge: S.dodge, wild: S.wild, speed: S.speed, arena: S.arena, algo: S.algo, share: S.share, cam: Object.assign({}, S.cs), drone: S.ds });
+  sim = new E.Sim({ seed, reds: S.reds, dodge: S.dodge, wild: S.wild, speed: S.speed, red: S.red, size: S.size, obstacles: S.obstacles, algo: S.algo, share: S.share, cam: Object.assign({}, S.cs), drone: S.ds });
   acc = 0; shown = false; trails = sim.balls.map(() => []); spin = sim.balls.map(() => [0, 1, 2, 3]);
   $('#done').hidden = true; build(); paintMath();
 }
@@ -27,38 +30,24 @@ let renderer = null;
 try { renderer = new T.WebGLRenderer({ canvas: $('#gl'), antialias: true, powerPreference: 'high-performance' }); } catch (e) {
   const m = document.createElement('div'); m.className = 'msg'; m.textContent = 'Tag needs WebGL. Try another browser, or turn on hardware acceleration.'; stage.appendChild(m);
 }
-const scene = new T.Scene(), cam = new T.PerspectiveCamera(34, 1, 0.03, 120); cam.up.set(0, 0, 1);
-const obsG = new T.Group(), ballsG = new T.Group(), BG = 0x080d16, RAYS = 48;
-let mats, geo, meshes = [], cone;
+const scene = new T.Scene(), cam = new T.PerspectiveCamera(34, 1, 0.05, 5000); cam.up.set(0, 0, 1);
+const roomG = new T.Group(), obsG = new T.Group(), ballsG = new T.Group(), BG = 0x080d16, RAYS = 48;
+let sun, dome = null, roomFor = '', mats, geo, meshes = [], cone;
 if (renderer) {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.outputColorSpace = T.SRGBColorSpace; renderer.autoClear = false;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
-  scene.background = new T.Color(BG); scene.fog = new T.Fog(BG, 100, 200);
+  scene.background = new T.Color(BG); scene.fog = new T.Fog(BG, 1000, 2000);
   const hemi = new T.HemisphereLight(0xeef2f4, 0x3e4d60, 1.7); hemi.position.set(0, 0, 1); scene.add(hemi);
-  const sun = new T.DirectionalLight(0xeef4f8, 2.1); sun.position.set(6.8, 3.2, 16); sun.target.position.set(6, 4, 0); sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -7.5, right: 7.5, top: 7.5, bottom: -7.5, near: 2, far: 20 }); sun.shadow.camera.updateProjectionMatrix(); sun.shadow.bias = -0.001; scene.add(sun, sun.target);
-  // the room: every face points inward, so from outside you look through the near ones
-  const face = (w, h, col, line, pos, rx, ry) => {
-    const c = document.createElement('canvas'), k = 96; c.width = w * k; c.height = h * k; const g = c.getContext('2d');
-    g.fillStyle = col; g.fillRect(0, 0, c.width, c.height); g.strokeStyle = line; g.lineWidth = 2.5; g.beginPath();
-    for (let i = 0; i <= w; i++) { g.moveTo(i * k, 0); g.lineTo(i * k, c.height); } for (let j = 0; j <= h; j++) { g.moveTo(0, j * k); g.lineTo(c.width, j * k); } g.stroke();
-    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
-    const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({ map: t, roughness: 0.95 })); m.position.set(...pos); m.rotation.set(rx, ry, 0); m.receiveShadow = true; scene.add(m);
-  };
-  const [X, Y, Z] = ROOM, H = Math.PI / 2, ln = `rgba(${BONE},.13)`;
-  face(X, Y, '#3a4a5e', ln, [X / 2, Y / 2, 0], 0, 0); face(X, Y, '#223041', ln, [X / 2, Y / 2, Z], Math.PI, 0);
-  face(Z, Y, '#2a394c', ln, [0, Y / 2, Z / 2], 0, H); face(Z, Y, '#2a394c', ln, [X, Y / 2, Z / 2], 0, -H);
-  face(X, Z, '#2e3d50', ln, [X / 2, 0, Z / 2], -H, 0); face(X, Z, '#2e3d50', ln, [X / 2, Y, Z / 2], H, 0);
+  sun = new T.DirectionalLight(0xeef4f8, 2.1); sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.001; scene.add(sun, sun.target);
   const std = (color, glow, o) => new T.MeshStandardMaterial(Object.assign({ color, roughness: 0.4, emissive: color, emissiveIntensity: glow }, o));
   mats = { red: std(0xff4433, 0.25), t0: std(0x4f82ff, 0.25), t1: std(0x25b98c, 0.25), out: std(0x6d7a88, 0.05), frame: new T.MeshStandardMaterial({ color: 0x27303c, roughness: 0.6 }), prop: new T.MeshBasicMaterial({ color: 0xdfe8ee, transparent: true, opacity: 0.16, depthWrite: false, side: T.DoubleSide }), eye: std(0xffffff, 0.3), lens: std(0x0a0f19, 0),
-    solid: new T.MeshStandardMaterial({ color: 0x5f7488, roughness: 0.8 }), glass: new T.MeshStandardMaterial({ color: 0x7a8fa3, roughness: 0.8, transparent: true, opacity: 0.42, depthWrite: false }) };
+    solid: new T.MeshStandardMaterial({ color: 0x5f7488, roughness: 0.8 }), glass: new T.MeshStandardMaterial({ color: 0x7a8fa3, roughness: 0.8, transparent: true, opacity: 0.42, depthWrite: false }),
+    cloud: new T.MeshStandardMaterial({ color: 0xffffff, roughness: 1, emissive: 0xbfd3e6, emissiveIntensity: 0.35 }), haze: new T.MeshStandardMaterial({ color: 0xffffff, roughness: 1, emissive: 0xbfd3e6, emissiveIntensity: 0.35, transparent: true, opacity: 0.62 }) };
   // a small quadcopter: shell and prop guards in its colour, dark arms and motors, blurred props
-  const A = E.BODY.l * 1.16, four = [[A, -A], [A, A], [-A, A], [-A, -A]], join = (list) => {
-    const pos = [], nor = [], idx = []; for (const q of list) { const n = pos.length / 3; pos.push(...q.attributes.position.array); nor.push(...q.attributes.normal.array); for (const i of q.index.array) idx.push(i + n); q.dispose(); }
-    const q = new T.BufferGeometry(); q.setAttribute('position', new T.BufferAttribute(new Float32Array(pos), 3)); q.setAttribute('normal', new T.BufferAttribute(new Float32Array(nor), 3)); q.setIndex(idx); return q;
-  };
-  const tube = (r1, r2, h, x, y, z, open) => new T.CylinderGeometry(r1, r2, h, open ? 28 : 12, 1, open).rotateX(H).translate(x, y, z);
+  const A = E.BODY.l * 1.16, four = [[A, -A], [A, A], [-A, A], [-A, -A]];
+  const tube = (r1, r2, h, x, y, z, open) => new T.CylinderGeometry(r1, r2, h, open ? 28 : 12, 1, open).rotateX(Math.PI / 2).translate(x, y, z);
   geo = {
     shell: join([new T.SphereGeometry(0.082, 24, 16).scale(1.1, 1, 0.62), new T.BoxGeometry(0.05, 0.03, 0.02).translate(0.09, 0, 0.012), ...four.flatMap(([x, y]) => [tube(0.089, 0.089, 0.034, x, y, 0.022, true), tube(0.094, 0.094, 0.034, x, y, 0.022, true)])]),
     frame: join([...four.map(([x, y]) => new T.BoxGeometry(A * 1.42, 0.022, 0.014).translate(A * 0.71, 0, 0).rotateZ(Math.atan2(y, x))), ...four.map(([x, y]) => tube(0.018, 0.02, 0.036, x, y, 0.012))]),
@@ -69,15 +58,50 @@ if (renderer) {
   cone = new T.Mesh(new T.BufferGeometry(), new T.MeshBasicMaterial({ color: 0x6b97ff, transparent: true, opacity: 0.07, depthWrite: false, side: T.DoubleSide, fog: false }));
   const idx = []; for (let i = 0; i < RAYS; i++) idx.push(0, i + 1, ((i + 1) % RAYS) + 1);
   cone.geometry.setAttribute('position', new T.BufferAttribute(new Float32Array((RAYS + 1) * 3), 3)); cone.geometry.setIndex(idx); cone.frustumCulled = false; scene.add(cone);
-  scene.add(obsG, ballsG);
+  scene.add(roomG, obsG, ballsG);
+}
+const canvasTex = (w, h, paint) => { const c = document.createElement('canvas'); c.width = Math.round(w); c.height = Math.round(h); paint(c.getContext('2d'), c.width, c.height); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t; };
+function buildRoom() {
+  if (roomFor === S.size) return; roomFor = S.size; dome = null;
+  for (const o of [...roomG.children]) { roomG.remove(o); o.geometry.dispose(); o.material.map.dispose(); o.material.dispose(); }
+  const [X, Y, Z] = ROOM, H = Math.PI / 2, sky = S.size === 'sky', b = X * 0.625, air = sky ? 0xa8c8df : BG;
+  scene.background.set(air); scene.fog.color.set(air);
+  sun.position.set(X * 0.567, Y * 0.4, Z * 2.67); sun.target.position.set(X / 2, Y / 2, 0); Object.assign(sun.shadow.camera, { left: -b, right: b, top: b, bottom: -b, near: Z * 0.4, far: Z * 3.4 }); sun.shadow.camera.updateProjectionMatrix();
+  if (sky) { // open air: farmland running to the horizon under a daytime sky
+    let q = 7; const r = () => (q = (q * 16807) % 2147483647) / 2147483647;
+    const land = canvasTex(1024, 1024, (g, w) => {
+      const cols = ['#5f7f4d', '#6d8b52', '#7c9559', '#8a9a5f', '#56764a', '#94995f', '#668650']; g.fillStyle = cols[0]; g.fillRect(0, 0, w, w);
+      const split = (x, y, a, c, d) => { if (d && (a > 150 || c > 150 || r() < 0.5)) { const k = 0.35 + r() * 0.3; if (a > c) { split(x, y, a * k, c, d - 1); split(x + a * k, y, a * (1 - k), c, d - 1); } else { split(x, y, a, c * k, d - 1); split(x, y + c * k, a, c * (1 - k), d - 1); } return; } g.fillStyle = cols[Math.floor(r() * cols.length)]; g.fillRect(x, y, a, c); g.strokeStyle = 'rgba(38,58,34,.55)'; g.lineWidth = 2; g.strokeRect(x, y, a, c); };
+      split(0, 0, w, w, 7); g.strokeStyle = '#a7a492'; g.lineWidth = 7; g.beginPath(); g.moveTo(0, w * 0.3); g.lineTo(w, w * 0.3); g.moveTo(w * 0.62, 0); g.lineTo(w * 0.62, w); g.stroke();
+    });
+    land.wrapS = land.wrapT = T.RepeatWrapping; land.repeat.set(16, 16);
+    const m = new T.Mesh(new T.PlaneGeometry(6400, 6400), new T.MeshStandardMaterial({ map: land, roughness: 1 })); m.position.set(X / 2, Y / 2, 0); m.receiveShadow = true;
+    const air2 = canvasTex(4, 512, (g, w, h) => { const k = g.createLinearGradient(0, 0, 0, h); k.addColorStop(0, '#1d5a9e'); k.addColorStop(0.3, '#3f82c2'); k.addColorStop(0.46, '#86b4d6'); k.addColorStop(0.5, '#a8c8df'); k.addColorStop(1, '#a8c8df'); g.fillStyle = k; g.fillRect(0, 0, w, h); });
+    dome = new T.Mesh(new T.SphereGeometry(4000, 32, 24).rotateX(H), new T.MeshBasicMaterial({ map: air2, side: 1, fog: false, depthWrite: false })); dome.frustumCulled = false; dome.renderOrder = -1; roomG.add(dome, m); return;
+  }
+  // the room: every face points inward, so from outside you look through the near ones
+  const k = 96, face = (w, h, col, pos, rx, ry) => {
+    const t = canvasTex(w * k, h * k, (g, a, c) => { g.fillStyle = col; g.fillRect(0, 0, a, c); g.strokeStyle = `rgba(${BONE},.13)`; g.lineWidth = 2.5; g.beginPath(); for (let i = 0; i <= w; i++) { g.moveTo(i * k, 0); g.lineTo(i * k, c); } for (let j = 0; j <= h; j++) { g.moveTo(0, j * k); g.lineTo(a, j * k); } g.stroke(); });
+    const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({ map: t, roughness: 0.95 })); m.position.set(...pos); m.rotation.set(rx, ry, 0); m.receiveShadow = true; roomG.add(m);
+  };
+  face(X, Y, '#3a4a5e', [X / 2, Y / 2, 0], 0, 0); face(X, Y, '#223041', [X / 2, Y / 2, Z], Math.PI, 0);
+  face(Z, Y, '#2a394c', [0, Y / 2, Z / 2], 0, H); face(Z, Y, '#2a394c', [X, Y / 2, Z / 2], 0, -H);
+  face(X, Z, '#2e3d50', [X / 2, 0, Z / 2], -H, 0); face(X, Z, '#2e3d50', [X / 2, Y, Z / 2], H, 0);
+}
+// glue shapes into one mesh
+function join(list) {
+  const pos = [], nor = [], idx = []; for (const q of list) { const n = pos.length / 3; for (const v of q.attributes.position.array) pos.push(v); for (const v of q.attributes.normal.array) nor.push(v); for (const i of q.index.array) idx.push(i + n); q.dispose(); }
+  const q = new T.BufferGeometry(); q.setAttribute('position', new T.BufferAttribute(new Float32Array(pos), 3)); q.setAttribute('normal', new T.BufferAttribute(new Float32Array(nor), 3)); q.setIndex(idx); return q;
 }
 function build() {
   if (!renderer) return;
+  buildRoom();
   for (const o of [...obsG.children]) { obsG.remove(o); o.geometry.dispose(); }
   for (const o of sim.obs) {
     const m = new T.Mesh(o.r ? new T.SphereGeometry(o.r, 48, 32) : new T.BoxGeometry(...o.hi.map((h, i) => h - o.lo[i])), mats.glass);
     m.position.set(...(o.r ? o.c : o.lo.map((l, i) => (l + o.hi[i]) / 2))); m.castShadow = true; obsG.add(m);
   }
+  const puffs = sim.sight.slice(sim.obs.length); if (puffs.length) { const m = new T.Mesh(join(puffs.map((o) => new T.SphereGeometry(o.r, 28, 18).translate(...o.c))), mats.haze); m.castShadow = true; m.userData.cloud = true; obsG.add(m); }
   for (const o of [...ballsG.children]) ballsG.remove(o);
   meshes = sim.balls.map((b) => {
     const g = new T.Group(), body = new T.Group(), m = new T.Mesh(geo.shell, b.kind === 'red' ? mats.red : mats['t' + b.id]), f = new T.Mesh(geo.frame, mats.frame), prop = new T.Mesh(geo.prop, mats.prop);
@@ -91,11 +115,11 @@ function build() {
 
 // ---------------- views: arena and the two taggers' cameras, any one of them big ----------------
 const V = { W: 1, H: 1, dpr: 1, rects: [], key: '', dist: 20, dy: 0 }, view = [...document.querySelectorAll('.view')], cap = $('#cap');
-const ORB = { az: -1.22, el: 0.36, zoom: 1 }, orb = Object.assign({}, ORB), v3 = new T.Vector3(), mid = ROOM.map((v) => v / 2);
+const ORB = { az: -1.22, el: 0.36, zoom: 1 }, orb = Object.assign({}, ORB), v3 = new T.Vector3(), mid = [6, 4, 3];
 function layout() {
   const W = (V.W = stage.clientWidth || 1), H = (V.H = stage.clientHeight || 1); V.dpr = Math.min(window.devicePixelRatio || 1, 2); V.key = '';
   hud.width = Math.round(W * V.dpr); hud.height = Math.round(H * V.dpr); if (renderer) renderer.setSize(W, H, false);
-  const pad = W < 700 ? 12 : 16, w = Math.round(Math.min((W - pad * 2 - 8) / 2, W < 700 ? 230 : clamp(W * 0.33, 200, 360), (H * 0.36 * 4) / 3)), h = Math.round((w * 3) / 4), top = 64;
+  const pad = W < 700 ? 12 : 16, w = Math.round(Math.min((W - pad * 2 - 8) / 2, W < 700 ? 230 : clamp(W * 0.33, 200, 360), (H * 0.36 * 4) / 3)), h = Math.round((w * 3) / 4), top = 116;
   const small = [0, 1, 2].filter((i) => i !== S.main), free = H - top - h - pad - 8;
   V.rects[small[0]] = { x: pad, y: H - h - pad, w, h }; V.rects[small[1]] = { x: W - pad - w, y: H - h - pad, w, h };
   if (S.main === 0) V.rects[0] = { x: 0, y: 0, w: W, h: H, top, bot: h + pad + 4 };
@@ -104,11 +128,12 @@ function layout() {
   view.forEach((b, i) => { const r = V.rects[i]; b.classList.toggle('main', i === S.main); b.tabIndex = i === S.main ? -1 : 0; Object.assign(b.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px' }); });
 }
 function orbit(r) {
-  const big = r.top !== undefined, top = big ? r.top : 6, bot = big ? r.bot : 6, az = orb.az, el = orb.el, key = [r.w, r.h, az, el, orb.zoom, big].join();
+  ROOM.forEach((v, i) => { mid[i] = v / 2; });
+  const big = r.top !== undefined, top = big ? r.top : 6, bot = big ? r.bot : 6, az = orb.az, el = orb.el, key = [r.w, r.h, az, el, orb.zoom, big, S.size].join();
   const put = (d) => { cam.position.set(mid[0] + d * Math.cos(el) * Math.cos(az), mid[1] + d * Math.cos(el) * Math.sin(az), mid[2] + d * Math.sin(el)); cam.lookAt(...mid); };
   cam.fov = 34; cam.aspect = r.w / r.h; cam.clearViewOffset(); cam.updateProjectionMatrix();
   if (key !== V.key) {
-    V.key = key; let lo = 6, hi = 90, a, b;
+    V.key = key; let lo = 6 * E.ENV.len, hi = 90 * E.ENV.len, a, b;
     const ok = (d) => {
       put(d); cam.updateMatrixWorld(); let x = 0; a = 1e9; b = -1e9;
       for (let i = 0; i < 8; i++) { v3.set(i & 1 ? ROOM[0] : 0, i & 2 ? ROOM[1] : 0, i & 4 ? ROOM[2] : 0).project(cam); if (v3.z > 1) return false; x = Math.max(x, (Math.abs(v3.x) * r.w) / 2); const y = ((1 - v3.y) * r.h) / 2; a = Math.min(a, y); b = Math.max(b, y); }
@@ -141,7 +166,7 @@ function frustum(b) {
     const u = ((i % side) / side) * 2 - 1, q = Math.floor(i / side), x = [u, 1, -u, -1][q], y = [1, -u, -1, u][q];
     const d = E.unit(b.dir.map((f, k) => f + ax.right[k] * x * t + (ax.up[k] * y * t) / E.ASPECT)); let L = c.range;
     for (let k = 0; k < 3; k++) if (d[k]) L = Math.min(L, ((d[k] > 0 ? ROOM[k] : 0) - b.p[k]) / d[k]);
-    L = E.rayHit(sim.obs, b.p, d, L); for (let k = 0; k < 3; k++) a[(i + 1) * 3 + k] = b.p[k] + d[k] * L;
+    L = E.rayHit(sim.sight, b.p, d, L); for (let k = 0; k < 3; k++) a[(i + 1) * 3 + k] = b.p[k] + d[k] * L;
   }
   cone.geometry.attributes.position.needsUpdate = true; cone.material.color.set(COL[b.id]);
 }
@@ -159,8 +184,9 @@ function render() {
     if (i && meshes[i - 1]) meshes[i - 1].visible = false;
     if (i === 0) { if (S.hide) sim.balls.forEach((b, k) => { if (b.kind !== 'tagger') meshes[k].visible = false; }); if (S.mind) frustum(sim.balls[S.me]); }
     if (i) sim.balls.forEach((b, k) => { if (k !== i - 1 && meshes[k].position.distanceTo(cam.position) > f.cam.range) meshes[k].visible = false; }); // too far for its camera to make out
-    cone.visible = i === 0 && S.mind; for (const o of obsG.children) o.material = i ? mats.solid : mats.glass;
-    scene.fog.near = i ? f.cam.range * 0.8 : 100; scene.fog.far = i ? f.cam.range * 3.6 : 200;
+    cone.visible = i === 0 && S.mind; for (const o of obsG.children) o.material = o.userData.cloud ? (i ? mats.cloud : mats.haze) : i ? mats.solid : mats.glass;
+    const sky = S.size === 'sky'; scene.fog.near = i ? f.cam.range * 0.8 : 1200; scene.fog.far = i ? f.cam.range * (sky ? 7 : 3.6) : 3200; cam.near = sky && !i ? 20 : 0.05;
+    if (dome) dome.position.copy(cam.position);
     renderer.shadowMap.needsUpdate = i === order[0]; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); renderer.clear(); renderer.render(scene, cam);
     for (const b of [0, 1]) meshes[b].visible = true;
     g.save(); g.beginPath(); g.rect(r.x, r.y, r.w, r.h); g.clip();
@@ -180,12 +206,13 @@ function txt(s, x, y, col, size = 12.5) { g.font = `700 ${size}px "Familjen Grot
 function gem(p, k) { g.beginPath(); g.moveTo(p[0], p[1] - k); g.lineTo(p[0] + k, p[1]); g.lineTo(p[0], p[1] + k); g.lineTo(p[0] - k, p[1]); g.fill(); }
 const secondHand = (tr, id) => tr.mate - tr.own > 0.15; // the teammate has the fresher look
 function drawArena(r) {
-  rc = r; const big = S.main === 0, now = sim.t, me = sim.balls[S.me], br = me.brain, C = (i) => [i & 1 ? ROOM[0] : 0, i & 2 ? ROOM[1] : 0, i & 4 ? ROOM[2] : 0];
+  rc = r; const big = S.main === 0, len = E.ENV.len, now = sim.t, me = sim.balls[S.me], br = me.brain, C = (i) => [i & 1 ? ROOM[0] : 0, i & 2 ? ROOM[1] : 0, i & 4 ? ROOM[2] : 0];
   g.strokeStyle = `rgba(${BONE},.3)`; g.lineWidth = 1; for (let i = 0; i < 8; i++) for (const b of [1, 2, 4]) if (!(i & b)) line([P(C(i)), P(C(i | b))]);
   // stems down to the floor show how high everything is flying
   sim.balls.forEach((b, i) => {
     if (b.kind === 'out' || (S.hide && b.kind === 'red')) return;
-    const f = P([b.p[0], b.p[1], 0]); g.strokeStyle = b.kind === 'red' ? 'rgba(255,68,51,.38)' : COL[b.id] + '88'; g.lineWidth = 1; line([P(b.p), f]); if (f) { g.fillStyle = g.strokeStyle; circle(f, 2); g.fill(); }
+    const f = P([b.p[0], b.p[1], 0]); g.strokeStyle = b.kind === 'red' ? len > 1 ? 'rgba(255,68,51,.8)' : 'rgba(255,68,51,.38)' : COL[b.id] + (len > 1 ? 'dd' : '88'); g.lineWidth = 1; line([P(b.p), f]); if (f) { g.fillStyle = g.strokeStyle; circle(f, 2); g.fill(); }
+    const at = P(b.p); if (at && len > 1) { g.fillStyle = b.kind === 'red' ? '#ff4433' : COL[b.id]; circle(at, big ? 3.6 : 2.6); g.fill(); } // too small to see from out here
     if (b.kind !== 'red' || !big) return;
     g.fillStyle = '#ff4433'; const tr = trails[i]; tr.forEach((q, k) => { const p = P(q); if (!p) return; g.globalAlpha = (0.55 * (k + 1)) / tr.length; circle(p, 1.7); g.fill(); }); g.globalAlpha = 1;
   });
@@ -200,11 +227,11 @@ function drawArena(r) {
     if (!tr.conf) continue;
     const q = br.peek(tr, now).p, p = P(q); if (!p) continue;
     const s = br.sigma(tr, now), tgt = tr.key === br.key, col = COL[secondHand(tr) ? 1 - S.me : S.me];
-    g.strokeStyle = tgt ? '#fff' : col; g.lineWidth = tgt ? 2 : 1.4; g.globalAlpha = tgt ? 1 : clamp(1 - s * 0.45, 0.3, 0.9); circle(p, px(q, clamp(2 * s, 0.32, 1.2)));
-    if (S.hide) { g.fillStyle = 'rgba(255,68,51,.3)'; g.fill(); } g.stroke(); txt(br.label(tr), p[0], p[1] - px(q, 0.32) - 8, tgt ? '#fff' : col); g.globalAlpha = 1;
+    g.strokeStyle = tgt ? '#fff' : col; g.lineWidth = tgt ? 2 : 1.4; g.globalAlpha = tgt ? 1 : clamp(1 - (s / len) * 0.45, 0.3, 0.9); circle(p, px(q, clamp(2 * s, 0.32 * len, 1.2 * len)));
+    if (S.hide) { g.fillStyle = 'rgba(255,68,51,.3)'; g.fill(); } g.stroke(); txt(br.label(tr), p[0], p[1] - px(q, 0.32 * len) - 8, tgt ? '#fff' : col); g.globalAlpha = 1;
   }
   { // its thrust, along its own up: the only push it has
-    const d = me.drone, k = (d.thrust / (E.BODY.m * E.g)) * 0.75, a = P(me.p), b = P([me.p[0] + d.R[2] * k, me.p[1] + d.R[5] * k, me.p[2] + d.R[8] * k]);
+    const d = me.drone, k = (d.thrust / (E.BODY.m * E.g * sim.set.power)) * 1.95 * Math.min(len, 25), a = P(me.p), b = P([me.p[0] + d.R[2] * k, me.p[1] + d.R[5] * k, me.p[2] + d.R[8] * k]);
     if (a && b) { g.strokeStyle = '#fff'; g.lineWidth = 2; line([a, b]); const h = Math.atan2(b[1] - a[1], b[0] - a[0]); line([[b[0] - 6 * Math.cos(h - 0.5), b[1] - 6 * Math.sin(h - 0.5)], b, [b[0] - 6 * Math.cos(h + 0.5), b[1] - 6 * Math.sin(h + 0.5)]]); }
   }
   if (br.mode === 'chase' && br.hit && br.aim) {
@@ -249,7 +276,7 @@ el.mot.innerHTML = ['Front left', 'Front right', 'Back left', 'Back right'].map(
 const motR = [...el.mot.children], ORDER = [1, 0, 2, 3];
 // the selected tagger's rigid body, straight from the physics
 function paintFlight() {
-  const b = sim.balls[S.me], d = b.drone, { m, kf, lin, quad } = E.BODY, top = (sim.set.power * m * E.g) / 4, D = lin + quad * E.len(d.v), up = [d.R[2], d.R[5], d.R[8]];
+  const b = sim.balls[S.me], d = b.drone, { m, kf, lin } = E.BODY, quad = sim.set.quad, top = (sim.set.power * m * E.g) / 4, D = lin + quad * E.len(d.v), up = [d.R[2], d.R[5], d.R[8]];
   ORDER.forEach((i, k) => { const w = d.motors[i], f = kf * w * Math.abs(w), c = motR[k].children; c[1].style.setProperty('--w', clamp(Math.abs(f) / top, 0, 1).toFixed(3)); c[2].textContent = `${Math.round((Math.abs(w) * 30) / Math.PI / 100) * 100} rpm`; });
   const w = d.motors[1]; el.lift.innerHTML = `<div>front left: 6×10⁻⁷ · ${Math.round(w)}² = <b>${(kf * w * w).toFixed(2)} N</b></div>`;
   ['ax', 'ay', 'az'].forEach((id, i) => { const T = up[i] * d.thrust, q = -D * d.v[i]; el[id].innerHTML = `${'xyz'[i]} &nbsp;<b>${n2((T + q) / m - (i === 2 ? E.g : 0))}</b> = (${n2(T)} ${q < 0 ? '−' : '+'} ${Math.abs(q).toFixed(2)}) / ${m}${i === 2 ? ` − ${E.g}` : ''}`; });
@@ -268,7 +295,7 @@ function paintMath() {
   knC.forEach((r, i) => { const q = known[i], c = r.cells; r.className = q && q.x === t ? 'pick' : ''; c[0].textContent = q ? q.l : '\u00a0'; c[1].textContent = q ? ago(now, q.x.own) : ''; c[2].textContent = q ? ago(now, q.x.mate) : ''; c[3].textContent = q ? '±' + q.s.toFixed(2) + ' m' : ''; });
   el.radio.textContent = !S.share ? 'Radio is off, so it only knows what it saw itself.' : `${known.length > KN ? `${known.length - KN} more. ` : ''}${br.got.dots} sightings received from ${mate}. ${only ? `${only} of these ${only > 1 ? 'are' : 'is'} known only from ${mate}.` : ''}`;
   const chase = br.mode === 'chase' && t && br.hit && br.why; el.math.classList.toggle('idle', !chase); if (!chase) return;
-  const f = t.fix, algo = sim.o.algo, m3 = (v) => v.toFixed(3);
+  const f = t.fix, algo = sim.o.algo, m3 = (v) => v.toFixed(S.size === 'sky' ? 2 : 3);
   if (f) {
     for (let i = 0; i < 3; i++) el['k' + i].innerHTML = `${'xyz'[i]} &nbsp;<b>${m3(f.est[i])}</b> = ${m3(f.guess[i])} + ${f.k[i].toFixed(2)} · (<i>${m3(f.z[i])}</i> − ${m3(f.guess[i])})`;
     el.kn.textContent = `Last seen by ${f.mine ? 'my' : mate + '’s'} camera, ${ago(now, f.t)}. Good to ±${(Math.min(...f.r) * 100).toFixed(1)} to ${(Math.max(...f.r) * 100).toFixed(1)} cm.`;
@@ -301,35 +328,41 @@ const dlg = $('#set');
 $('#open').addEventListener('click', () => dlg.showModal()); $('#close').addEventListener('click', () => dlg.close());
 dlg.addEventListener('click', (e) => { if (e.target !== dlg) return; const r = dlg.getBoundingClientRect(); if (e.clientX < r.left || e.clientY < r.top || e.clientX > r.right || e.clientY > r.bottom) dlg.close(); });
 addEventListener('keydown', (e) => { if (e.code === 'Space' && !dlg.open && e.target === document.body) { e.preventDefault(); setPaused(!S.paused); } });
-const RESTART = new Set(['reds', 'arena', 'algo', 'share']), sync = [];
-function apply(k) { if (RESTART.has(k)) start(); else if (k === 'math') { app.classList.toggle('nomath', !S.math); layout(); } else if (k === 'speed') sim.spec.speed = S.speed; else if (k === 'wild' || k === 'dodge') sim[k] = S[k]; }
-for (const s of dlg.querySelectorAll('.s')) {
-  const { k, c, d, min, max, step, u = '' } = s.dataset, by = d === 'lag' ? 1000 : 1, id = 'r-' + (k || c || d), dec = step.includes('.') ? 1 : 0;
+const RESTART = new Set(['reds', 'obstacles', 'algo', 'share']), sync = [];
+// slider ranges that suit the place
+const home = () => (S.size === 'sky' ? 0.17 : ORB.el); // low in the sky, so the horizon shows
+function limits() { const sky = S.size === 'sky'; for (const [id, a, b, st] of [['r-speed', sky ? 10 : 1, sky ? 60 : 8, sky ? 1 : 0.1], ['r-red', sky ? 5 : 1, sky ? 60 : 8, sky ? 1 : 0.1]]) { const i = $('#' + id); i.min = a; i.max = b; i.step = st; } sync.forEach((f) => f()); }
+function apply(k) {
+  if (k === 'size') { kit(); limits(); Object.assign(orb, ORB); orb.el = home(); app.classList.toggle('sky', S.size === 'sky'); start(); V.key = ''; return; }
+  if (RESTART.has(k)) start(); else if (k === 'math') { app.classList.toggle('nomath', !S.math); layout(); } else if (k === 'speed') sim.spec.speed = S.speed; else if (k === 'red') sim.o.red = S.red; else if (k === 'wild' || k === 'dodge') sim[k] = S[k];
+}
+for (const s of document.querySelectorAll('.s')) {
+  const { k, c, d, min, max, step, u = '' } = s.dataset, by = d === 'lag' ? 1000 : 1, id = 'r-' + (k || c || d), dec = () => (inp.step.includes('.') ? 1 : 0);
   s.innerHTML = `<label for="${id}">${s.textContent}</label><output for="${id}"></output><input type="range" id="${id}" min="${min}" max="${max}" step="${step}">`;
-  const inp = s.querySelector('input'), out = s.querySelector('output'), paint = () => { out.textContent = (+inp.value).toFixed(dec) + u; inp.style.setProperty('--p', ((inp.value - min) / (max - min)) * 100 + '%'); };
+  const inp = s.querySelector('input'), out = s.querySelector('output'), paint = () => { out.textContent = (+inp.value).toFixed(dec()) + u; inp.style.setProperty('--p', ((inp.value - inp.min) / (inp.max - inp.min)) * 100 + '%'); };
   inp.addEventListener('input', () => { if (d) S.ds[d] = sim.set[d] = +inp.value / by; else if (c) { S.cs[c] = sim.spec.cam[c] = +inp.value; S.cam = ''; sync.forEach((f) => f()); } else { S[k] = +inp.value; if (!RESTART.has(k)) apply(k); } paint(); });
   if (k && RESTART.has(k)) inp.addEventListener('change', () => apply(k));
   sync.push(() => { inp.value = d ? Math.round(S.ds[d] * by * 10) / 10 : c ? S.cs[c] : S[k]; paint(); });
 }
-for (const s of dlg.querySelectorAll('.seg')) {
+for (const s of document.querySelectorAll('.seg')) {
   const k = s.dataset.k;
-  s.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; S[k] = k === 'tscale' ? +b.dataset.v : b.dataset.v; if (k === 'cam') { Object.assign(S.cs, E.CAMS[S.cam]); Object.assign(sim.spec.cam, S.cs); } else apply(k); sync.forEach((f) => f()); });
+  s.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; S[k] = k === 'tscale' ? +b.dataset.v : b.dataset.v; if (k === 'cam') { Object.assign(S.cs, E.camFor(S.cam, S.size)); Object.assign(sim.spec.cam, S.cs); } else apply(k); sync.forEach((f) => f()); });
   sync.push(() => s.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === String(S[k])))));
 }
 for (const i of dlg.querySelectorAll('.tg input')) { i.addEventListener('change', () => { S[i.dataset.k] = i.checked; apply(i.dataset.k); }); sync.push(() => { i.checked = S[i.dataset.k]; }); }
-$('#reset').addEventListener('click', () => { Object.assign(S, DEF, { main: 0 }); Object.assign(S.cs, E.CAMS.normal); Object.assign(S.ds, E.DRONE); Object.assign(orb, ORB); apply('math'); sync.forEach((f) => f()); start(); });
+$('#reset').addEventListener('click', () => { Object.assign(S, DEF, { main: 0 }); kit(); limits(); Object.assign(orb, ORB, { el: home() }); apply('math'); sync.forEach((f) => f()); start(); });
 sync.forEach((f) => f());
 
 // drag to turn the arena, pinch or scroll to zoom
 const ptr = new Map(); let pinch = 0;
-stage.addEventListener('pointerdown', (e) => { if (S.main || e.target.closest('button,a,.done')) return; ptr.set(e.pointerId, [e.clientX, e.clientY]); stage.setPointerCapture(e.pointerId); pinch = 0; });
+stage.addEventListener('pointerdown', (e) => { if (S.main || e.target.closest('button,a,.done,.modes')) return; ptr.set(e.pointerId, [e.clientX, e.clientY]); stage.setPointerCapture(e.pointerId); pinch = 0; });
 stage.addEventListener('pointermove', (e) => {
   const p = ptr.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; p[0] = e.clientX; p[1] = e.clientY;
   if (ptr.size === 2) { const [a, b] = [...ptr.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) orb.zoom = clamp((orb.zoom * d) / pinch, 0.6, 3); pinch = d; } else { orb.az -= dx * 0.007; orb.el = clamp(orb.el + dy * 0.006, -0.2, 1.5); }
 });
 for (const t of ['pointerup', 'pointercancel']) stage.addEventListener(t, (e) => { ptr.delete(e.pointerId); pinch = 0; });
 stage.addEventListener('wheel', (e) => { e.preventDefault(); if (!S.main) orb.zoom = clamp(orb.zoom * Math.exp(-e.deltaY * 0.001), 0.6, 3); }, { passive: false });
-stage.addEventListener('dblclick', (e) => { if (!e.target.closest('button,a,.done')) Object.assign(orb, ORB); });
+stage.addEventListener('dblclick', (e) => { if (!e.target.closest('button,a,.done,.modes')) Object.assign(orb, ORB, { el: home() }); });
 
 // ---------------- loop ----------------
 new ResizeObserver(layout).observe(stage);
@@ -348,5 +381,5 @@ function loop(now) {
   if (renderer && !window.tagHold) render();
   if (now - ui > 110) { ui = now; el.left.textContent = `${sim.redsLeft} left`; el.time.textContent = sim.t.toFixed(1) + ' s'; if (S.math && !S.paused && !sim.done) paintMath(); }
 }
-start(); layout(); requestAnimationFrame(loop);
+limits(); start(); layout(); requestAnimationFrame(loop);
 window.tagGame = { get sim() { return sim; }, S, steps, render, paintMath, setPaused };
