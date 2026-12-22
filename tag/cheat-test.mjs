@@ -10,12 +10,12 @@ const cmds = (s) => JSON.stringify(s.balls.slice(0, 2).map((b) => b.cmd));
 // anywhere near the edge of a picture counts as in view, and so does being close enough to touch
 const inView = (s, p, room) => s.balls.slice(0, 2).some((t) => { const q = E.toPicture(t.p, t.dir, Math.min(150, t.fov + room), p); return E.dist(t.p, p) < 2 * E.ENV.tag || (Math.abs(q.x) < 1 && Math.abs(q.y) < 1); });
 let bad = 0;
-for (const size of ['room', 'sky']) {
+for (const [name, size, more] of [['room', 'room', {}], ['sky', 'sky', {}], ['sky, trapping fast ones together', 'sky', { red: 55, team: 'always' }]]) {
   let worlds = 0, same = 0, moved = 0, ticks = 0;
   for (let seed = 1; seed <= 60; seed++) {
-    const o = { seed, size, flock: false, strict: true, cam: Object.assign(E.camFor('normal', size), { ghosts: 0 }) }, a = new E.Sim(o), b = new E.Sim(o), r = E.mulberry32(seed * 91), wait = 60 + Math.floor(r() * 300);
+    const o = { seed, size, flock: false, strict: true, cam: Object.assign(E.camFor('normal', size), { ghosts: 0 }), ...more }, a = new E.Sim(o), b = new E.Sim(o), r = E.mulberry32(seed * 91), wait = 60 + Math.floor(r() * 300);
     for (let i = 0; i < wait; i++) { a.step(); b.step(); }
-    if (a.done || cmds(a) !== cmds(b)) { if (!a.done) { console.log('two identical worlds drifted apart', size, seed); bad++; } continue; }
+    if (a.done || cmds(a) !== cmds(b)) { if (!a.done) { console.log('two identical worlds drifted apart', name, seed); bad++; } continue; }
     const hidden = [];
     b.balls.forEach((d, i) => {
       if (d.kind !== 'red' || inView(b, d.p, 25)) return;
@@ -27,11 +27,11 @@ for (const size of ['room', 'sky']) {
       a.step(); b.step(); if (cmds(a) !== cmds(b)) { ok = false; break; }
       if (hidden.some((i) => (a.balls[i].kind === 'red' && inView(a, a.balls[i].p, 4)) || (b.balls[i].kind === 'red' && inView(b, b.balls[i].p, 4)))) break; // may be seen from here on, so it's allowed to matter
     }
-    worlds++; moved += hidden.length; ticks += n; if (ok) same++; else console.log('different', size, seed, 'after', n);
+    worlds++; moved += hidden.length; ticks += n; if (ok) same++; else console.log('different', name, seed, 'after', n);
   }
-  console.log(`${size}: moved ${moved} unseen reds in ${worlds} worlds, taggers acted identically in ${same} (${(ticks / 120).toFixed(0)} s compared, 120 times a second)`);
+  console.log(`${name}: moved ${moved} unseen reds in ${worlds} worlds, taggers acted identically in ${same} (${(ticks / 120).toFixed(0)} s compared, 120 times a second)`);
   if (!worlds || same !== worlds) bad++;
-  const blind = new E.Sim({ seed: 3, size, strict: true, cam: Object.assign(E.camFor('normal', size), { px: 1, zoom: 1, ghosts: 0 }) }); while (blind.t < 20 && !blind.done) blind.step();
-  const known = blind.balls[0].brain.tracks.length + blind.balls[1].brain.tracks.length; console.log(`${size}: taggers with useless cameras know ${known} drones`); if (known) bad++;
+  const blind = new E.Sim({ seed: 3, size, strict: true, cam: Object.assign(E.camFor('normal', size), { px: 1, zoom: 1, ghosts: 0 }), ...more }); while (blind.t < 20 && !blind.done) blind.step();
+  const known = blind.balls[0].brain.tracks.length + blind.balls[1].brain.tracks.length; console.log(`${name}: taggers with useless cameras know ${known} drones`); if (known) bad++;
 }
 if (bad) process.exit(1);

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Autonomous Tag | 7josh</title>
-<meta name="description" content="An advanced tag simulation. Two drones hunt red ones that dodge and hide, through a room or an open sky, with real quadcopter physics and only their own cameras, sensors and a radio. See through their eyes, with the math live on screen.">
+<meta name="description" content="An advanced tag simulation. Two drones hunt red ones that dodge and hide, through a room or an open sky, and team up on ones too fast to catch alone. Real quadcopter physics, only their own cameras, sensors and a radio, with the math live on screen.">
 <link rel="canonical" href="https://7josh.com/tag/">
 <meta name="theme-color" content="#0a0f19">
 <meta name="color-scheme" content="dark">
@@ -67,7 +67,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
 .modes .s input{height:22px}
 .score small b{margin-left:5px;font-weight:700}
 .sky .score{height:40px;padding:3px 11px 0;border-radius:12px;background:rgba(17,26,39,.9)}
-.sky .cap{color:var(--bone)}
+.sky .cap{color:#fff;font-weight:600;text-shadow:0 0 3px rgba(10,15,25,.9),0 1px 6px rgba(10,15,25,.8)}
 .cap{position:absolute;z-index:3;left:12px;right:12px;text-align:center;font-size:13.5px;line-height:1.3;color:var(--bone2);pointer-events:none}
 .bar{position:absolute;left:14px;right:14px;top:14px;z-index:3;display:flex;align-items:center;gap:8px;pointer-events:none}
 .bar>*{pointer-events:auto}
@@ -92,8 +92,12 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
 
 /* live math */
 .math{overflow-y:auto;overscroll-behavior:contain;background:var(--ink);border-left:1px solid var(--line);padding:18px 20px 32px;scrollbar-width:thin;scrollbar-color:var(--ink4) transparent}
+.pin:not(.nomath) .math{display:flex;flex-direction:column}
+.pin .math>*{flex:none}
+.pin .who,.pin #sDuel,.pin #sTrap{order:-1}
+.pin #know tbody tr:nth-child(n+2){display:none}
 .who{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:34px}
-.who h1{margin:0;font:800 19px/1.15 var(--disp);font-stretch:110%;letter-spacing:-.01em;white-space:nowrap}
+.who h1{margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;font:800 19px/1.15 var(--disp);font-stretch:110%;letter-spacing:-.01em;white-space:nowrap}
 .who h1 i{font-style:normal;color:var(--me)}
 .ab{flex:none;display:flex;gap:3px;padding:3px;border-radius:12px;background:var(--ink2)}
 .ab button{width:40px;height:34px;border-radius:9px;font:800 16px/1 var(--disp);color:var(--bone2)}
@@ -133,6 +137,11 @@ th:first-child,td:first-child{text-align:left}
 .team tr.me td:first-child{font-weight:700;color:var(--me)}
 .note{margin:9px 0 0;font-size:13px;line-height:1.45;color:var(--bone2)}
 #plot{display:block;width:100%;height:132px;margin:2px 0 8px}
+#exits{display:block;width:100%;height:118px;margin:2px 0 8px;border-radius:12px;background:var(--ink2)}
+.st .seg{background:var(--ink2)}
+.vs{margin-top:10px}
+.vs td{color:var(--bone2)}
+.vs .pick td{color:var(--bone)}
 
 /* settings */
 dialog{color:inherit;border:0;padding:0;background:var(--ink2)}
@@ -153,6 +162,7 @@ dialog::backdrop{background:rgba(6,5,8,.45)}
 .seg button[aria-pressed="true"]{background:var(--bone);color:var(--ink)}
 .s{display:grid;grid-template-columns:1fr auto;row-gap:5px;font-size:14px;color:var(--bone2)}
 .s output{color:var(--bone);font-variant-numeric:tabular-nums}
+.s output i{font-style:normal}
 .s input{grid-column:1/-1}
 input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:26px;background:transparent;margin:0;touch-action:pan-y}
 input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(to right,var(--bone) var(--p,50%),var(--ink4) var(--p,50%))}
@@ -166,6 +176,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radiu
 .tg input:checked+i{background:var(--sig)}
 .tg input:checked+i::after{transform:translateX(18px)}
 .tg input:focus-visible+i{outline:2px solid var(--bone);outline-offset:2px}
+#set.pin .solo{display:none}
 #reset{width:100%;margin-top:4px}
 
 @media (max-width:860px){
@@ -174,6 +185,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radiu
   .modes{left:12px;right:12px;top:calc(58px + env(safe-area-inset-top));gap:7px}
   .modes .seg button{padding:0 11px}
   .modes .s{flex:1 1 0;padding:4px 9px 0;font-size:13px}
+  .modes .s output i{display:none}
   .nomath .stage{flex:1}
   .sky .score{padding:4px 9px 0;font-size:17px}
   .ib.set{padding:0 12px 0 10px}
@@ -182,7 +194,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radiu
   #set{inset:auto 0 0 0;width:100%;height:auto;max-height:78dvh;border-radius:22px 22px 0 0;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
   @keyframes side{from{transform:translateY(60px);opacity:0}}
 }
-@media (max-width:374px){.ib.set{padding:0;font-size:0;gap:0}}
+@media (max-width:374px){.ib.set{padding:0;font-size:0;gap:0}.who h1{font-size:16px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 </head>
@@ -199,7 +211,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radiu
       <button class="ib set" id="open"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M1.5 5h7M12.5 5h2M1.5 11h2M7.5 11h7"/><circle cx="10.5" cy="5" r="2"/><circle cx="5.5" cy="11" r="2"/></svg>Settings</button>
     </header>
     <div class="modes">
-      <div class="seg" data-k="size" role="group" aria-label="Place"><button data-v="room">Room</button><button data-v="sky">Sky</button></div>
+      <div class="seg" data-k="mode" role="group" aria-label="Mode"><button data-v="room">Room</button><button data-v="sky">Sky</button><button data-v="pincer">Pincer</button></div>
       <div class="s" data-k="speed" data-min="1" data-max="8" data-step="0.1" data-u=" m/s">Blue</div>
       <div class="s" data-k="red" data-min="1" data-max="8" data-step="0.1" data-u=" m/s">Red</div>
     </div>
@@ -215,6 +227,12 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radiu
 
   <aside class="math idle" id="math" aria-label="Live math">
     <div class="who"><h1 id="who">Searching</h1><div class="ab" role="group" aria-label="Whose math"><button data-i="0" aria-pressed="true" aria-label="Tagger A">A</button><button data-i="1" aria-pressed="false" aria-label="Tagger B">B</button></div></div>
+
+    <section class="st keep" id="sDuel" hidden><h2>Do they need each other?</h2>
+      <div class="seg" data-k="team" role="group" aria-label="Teamwork"><button data-v="true">Together</button><button data-v="false">Each on its own</button></div>
+      <table id="vs" class="vs"></table>
+      <p class="note" id="vsN"></p>
+    </section>
 
     <section class="st keep"><h2>What do we know?</h2>
       <table id="know"><thead><tr><th>drone</th><th class="fromme">I saw it</th><th class="frommate" id="hm">B saw it</th><th>sure to</th></tr></thead><tbody></tbody></table>
@@ -253,6 +271,14 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radiu
       <p class="note" id="fn">&nbsp;</p>
     </section>
 
+    <section class="st" id="sTrap" hidden><h2>How do we trap it?</h2>
+      <span class="eq"><var>head start</var> = <var>our fly time</var> − <var>its fly time</var>, for 44 ways out</span>
+      <canvas id="exits" role="img" aria-label="Map of the ways out around the red drone, coloured by which tagger can cut each one off"></canvas>
+      <div class="nums" id="ex0">&nbsp;</div>
+      <div class="nums" id="ex1">&nbsp;</div>
+      <p class="note" id="exN">&nbsp;</p>
+    </section>
+
     <section class="st" id="sHit"><h2>Where do we meet?</h2>
       <span class="eq" id="hitE">first <var>t</var> where <var>fly time</var> ≤ <var>t</var></span>
       <canvas id="plot" role="img" aria-label="Fly time against how far ahead it looks. The crossing is the meeting time."></canvas>
@@ -271,10 +297,10 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radiu
 <dialog id="set" aria-labelledby="setT">
   <div class="sh"><h2 id="setT">Settings</h2><button id="close">Done</button></div>
   <section class="grp"><h3>Game</h3>
-    <div class="s" data-k="reds" data-min="1" data-max="24" data-step="1">Red drones</div>
-    <label class="tg">Red drones run, dodge and hide<input type="checkbox" data-k="react"><i></i></label>
+    <div class="s solo" data-k="reds" data-min="1" data-max="24" data-step="1">Red drones</div>
+    <label class="tg solo">Red drones run, dodge and hide<input type="checkbox" data-k="react"><i></i></label>
     <div class="s" data-k="wild" data-min="0.3" data-max="1.6" data-step="0.1" data-u="×">How random the red drones are</div>
-    <label class="tg">Obstacles and clouds<input type="checkbox" data-k="obstacles"><i></i></label>
+    <label class="tg solo">Obstacles and clouds<input type="checkbox" data-k="obstacles"><i></i></label>
   </section>
   <section class="grp"><h3>Drone physics</h3>
     <div class="s" data-d="lag" data-min="20" data-max="100" data-step="10" data-u=" ms">Motor lag</div>
@@ -284,6 +310,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radiu
   </section>
   <section class="grp"><h3>Tagger brain</h3>
     <label class="tg">Share what they see by radio<input type="checkbox" data-k="share"><i></i></label>
+    <label class="tg">Team up on reds too fast for one<input type="checkbox" data-k="team"><i></i></label>
     <div class="f"><span>Prediction</span><div class="seg" data-k="algo"><button data-v="lean">Path + lean</button><button data-v="path">Path only</button><button data-v="off">None</button></div></div>
     <div class="s" data-k="gps" data-min="0" data-max="3" data-step="0.5" data-u="×">Error in knowing its own position</div>
   </section>

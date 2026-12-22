@@ -5,7 +5,7 @@ import { Brain } from './brain.js';
 import { Drone, DRONE, SUB } from './drone.js';
 const { clamp, dot, len, sub, dist, unit, rotate, cross, gauss, mulberry32, R, SPAN, ROOM, TAU, DEG } = G;
 export * from './geom.js';
-export { ROLL_DT, TUNES, GUESSES } from './brain.js';
+export { ROLL_DT, TUNES, GUESSES, WAYS } from './brain.js';
 export { DRONE, BODY, HOVER, g, grip } from './drone.js';
 
 export const DT = 1 / 120;
@@ -31,12 +31,12 @@ const AROUND = []; for (const e of [-0.6, 0, 0.6]) for (let k = 0; k < 8; k++) {
 
 export class Sim {
   constructor(o = {}) {
-    this.o = o = Object.assign({ seed: 1, reds: 12, wild: 1, react: true, gps: 1, strict: false, size: 'room', obstacles: true, algo: 'lean', share: true, flock: true, cam: null, Brain }, o);
+    this.o = o = Object.assign({ seed: 1, reds: 12, wild: 1, react: true, gps: 1, strict: false, size: 'room', obstacles: true, algo: 'lean', share: true, team: true, relay: false, flock: true, cam: null, Brain }, o);
     // speeds, drones and cameras come with the arena unless something else is asked for
     const kit = (this.kit = G.SIZES[o.size]); o.speed = o.speed || kit.blue; o.red = o.red || kit.red; o.drone = o.drone || kit.drone; o.cam = o.cam || camFor('normal', o.size);
     G.setArena(o.size, o.drone);
     this.set = Object.assign({}, o.drone); // shared by every drone: nobody gets better motors
-    this.wild = o.wild; this.react = o.react; this.maxT = o.size === 'sky' ? 300 : 180;
+    this.wild = o.wild; this.react = o.react; this.maxT = o.relay ? Infinity : o.size === 'sky' ? 300 : 180;
     this.obs = o.obstacles ? G.ARENAS[o.size] : []; this.sight = [...this.obs, ...(o.obstacles ? G.CLOUDS[o.size] : [])]; // what blocks a view: anything solid, plus clouds
     const map = freeze({ obs: structuredClone(this.obs), sight: structuredClone(this.sight), grid: Array.from(G.makeGrid(this.obs)) });
     this.spec = { speed: o.speed, camRate: 300 * DEG, zoomRate: 3, cam: Object.assign({}, o.cam), drone: this.set, nav: Object.assign({}, kit.nav, { gps: o.gps }) }; // what a tagger knows about itself
@@ -48,7 +48,7 @@ export class Sim {
       this.fly(b, [0.075 * ROOM[0], (0.3 + 0.4 * i) * ROOM[1], 0.5 * ROOM[2]], 0);
       wander(b.rng, b.drift, kit.nav.drift * o.gps, 1e-3, 1); wander(b.rng, b.tip, 0.12 * DEG, 1e-3, 1); wander(b.rng, b.imuBias, 0.08, 1e-3, 1); b.lastV = b.v.slice();
       const start = b.p.map((x, k) => x + (b.drift[k] + this.shared[k]) * (k === 2 ? 1.5 : 1));
-      b.brain = new o.Brain({ id: i, map, spec: this.spec, algo: o.algo, share: o.share, start, count: o.reds }); this.balls.push(b);
+      b.brain = new o.Brain({ id: i, map, spec: this.spec, algo: o.algo, share: o.share, team: o.team, relay: o.relay, start, count: o.relay ? 1 : o.reds }); this.balls.push(b);
     }
     const r = mulberry32(seedOf(o.seed, 11));
     for (let i = 0; i < o.reds; i++) {
@@ -56,6 +56,15 @@ export class Sim {
       const b = { id: i + 2, kind: 'red', rng: mulberry32(seedOf(o.seed, 23, i)), h: unit([gauss(r), gauss(r), gauss(r) * 0.8]), om: [0, 0, 0], wT: [0, 0, 0], sb: ((0.5 + r() * 1.4) * o.red) / 2.7, saw: [null, null], act: 'calm', until: 0, go: null, rest: 0, tagT: null, downT: null, by: 0 }; // tagT: when it was tagged, downT: when it hit the floor
       this.fly(b, p, r() * TAU); this.newTurn(b); this.newSpeed(b); this.balls.push(b);
     }
+    this.total = o.reds; this.took = []; this.upAt = 0; this.nextUp = null; // how many have been let loose, and in a relay how long each one lasted
+    if (o.relay) { this.total = 0; this.nextUp = 0; this.upRng = mulberry32(seedOf(o.seed, 31)); for (const b of this.balls) if (b.kind === 'red') { b.kind = 'out'; b.tagT = b.downT = -9; b.waiting = true; b.drone.on = false; } this.launch(); }
+  }
+  // A relay lets reds loose one at a time, for as long as you like. The next one starts well away from both taggers.
+  launch() {
+    const r = this.upRng, b = this.balls.filter((x) => x.kind === 'out').sort((x, y) => x.tagT - y.tagT)[0], T = this.balls.filter((x) => x.kind === 'tagger'); let p = null, best = -Infinity;
+    for (let k = 0; k < 60; k++) { const q = ROOM.map((m) => m * (0.12 + 0.76 * r())), d = Math.min(...T.map((t) => dist(t.p, q))), J = -Math.abs(d - 0.36 * ROOM[0]); if (J > best && G.free(this.obs, q, R + 0.15)) { best = J; p = q; } }
+    Object.assign(b, { kind: 'red', waiting: false, tagT: null, downT: null, act: 'calm', until: 0, rest: 0, go: null, saw: [null, null], om: [0, 0, 0], h: unit([gauss(r), gauss(r), gauss(r) * 0.5]) });
+    this.fly(b, p, r() * TAU); this.newTurn(b); this.newSpeed(b); this.total++; this.upAt = this.t; this.nextUp = null;
   }
   // p and v belong to the drone's rigid body: the game only ever reads them
   fly(b, p, yaw) { b.drone = new Drone(p, yaw, this.set); b.p = b.drone.p; b.v = b.drone.v; b.want = [0, 0, 0]; }
@@ -189,13 +198,13 @@ export class Sim {
   step() {
     if (this.done) return;
     const dt = DT, B = this.balls; this.t += dt; this.tick++;
-    const now = this.t, cam = this.spec.cam; G.setBrake(this.set); wander(this.skyRng, this.shared, this.kit.nav.shared * this.o.gps, this.kit.nav.tau, dt);
+    const now = this.t, cam = this.spec.cam; if (this.nextUp !== null && now >= this.nextUp && this.o.relay) this.launch(); G.setBrake(this.set); wander(this.skyRng, this.shared, this.kit.nav.shared * this.o.gps, this.kit.nav.tau, dt);
     for (const b of B) {
       if (b.kind !== 'tagger') continue;
       if (now >= b.next) { this.shoot(b); b.next += 1 / cam.fps; if (b.next < now) b.next = now; }
       const pics = [], mail = []; while (b.film.length && b.film[0].at <= now) pics.push(b.film.shift());
       this.air = this.air.filter((m) => { if (m.to !== b.id || m.at > now) return true; mail.push(m.msg); return false; });
-      const self = Object.assign({ t: now, dir: b.dir.slice(), fov: b.fov }, this.feel(b, dt)), cmd = b.brain.tick(this.o.strict ? freeze(self) : self, pics, mail, b.bumps); b.bumps = 0; b.cmd = cmd;
+      const self = Object.assign({ t: now, dir: b.dir.slice(), fov: b.fov, total: this.o.relay ? this.total : this.o.reds }, this.feel(b, dt)), cmd = b.brain.tick(this.o.strict ? freeze(self) : self, pics, mail, b.bumps); b.bumps = 0; b.cmd = cmd;
       for (const m of cmd.send) this.air.push({ at: now + RADIO, to: 1 - b.id, msg: (this.o.strict ? freeze : (x) => x)(copy(Object.assign({}, m, { from: b.id }))) });
     }
     for (const b of B) {
@@ -215,7 +224,7 @@ export class Sim {
       const e = [ex, ey, ez], d = Math.sqrt(d2), n = d > 1e-6 ? e.map((x) => x / d) : [0, 0, 1], push = Math.max(0, 2 * R - d) / 2, vr = d < 2 * R + 0.01 ? dot(sub(b.v, a.v), n) : 0;
       for (let k = 0; k < 3; k++) { a.p[k] -= n[k] * push; b.p[k] += n[k] * push; if (vr < 0) { a.v[k] += 0.65 * vr * n[k]; b.v[k] -= 0.65 * vr * n[k]; } }
       if (a.kind === 'tagger' && b.kind === 'red') { // tagged: its motors cut out and it drops. The tagger only feels that it got one
-        b.kind = 'out'; b.tagT = now; b.by = a.id; b.drone.on = false; a.bumps++; this.stats.tags[a.id]++; if (!this.redsLeft) this.done = this.cleared = true;
+        b.kind = 'out'; b.tagT = now; b.by = a.id; b.drone.on = false; a.bumps++; this.stats.tags[a.id]++; if (this.o.relay) { this.took.push({ s: now - this.upAt, by: a.id }); this.nextUp = now + 1.6; } else if (!this.redsLeft) this.done = this.cleared = true;
       }
     }
     // a short recording, only for drawing "what the tagger sees" with the right delay

@@ -26,7 +26,9 @@ Plain HTML, CSS and JavaScript with no build step, hosted on GitHub Pages. Fonts
   - *Out of sight?* Its memory becomes 56 guesses that fly on by themselves. Every picture crosses off the ones it should have shown, and the tagger goes and looks where the rest are.
   - *Catching it.* Far away it searches the predicted path for the first point it can reach, counting its own momentum. Up close it matches the red's velocity and adds all the speed it has left, straight along the line between them.
   - *Working together.* They radio every sighting (late ones are slotted in by rewinding and replaying), work out how far apart their two maps are, and split the reds with the Hungarian algorithm, where going to look for new ones is an option with its own price. They are told how many reds there are, never where.
+  - *Reds too fast for one of them.* Once a red outflies them they both take the same one, and stop chasing it. For 44 ways it could bolt they work out its head start (their fly time minus its own), and each flies whichever way shrinks the average fastest, counting on the other to do the same. Coming at it from two sides isn't programmed in, that's just where the ways out are. In the small room the walls already do half of that, so there they only gang up on the last two.
 - Two places, set up in `SIZES` in `tag/geom.js`: a 12 x 8 x 6 m room, and an open sky 400 x 260 x 120 m with racing drones (nine times their weight in thrust, just under 60 m/s flat out), a zoom lens and clouds. Passing within 3 m counts as a tag there. Blue and red top speeds have their own sliders on screen.
+- **Pincer** ([7josh.com/tag/pincer](https://7josh.com/tag/pincer/), or the third tab) shows only that move: open sky, one 55 m/s red at a time against two 45 m/s taggers. The bubble is everywhere the red can still get to first, in the colour of whoever closes that side, red where it's still open. *Together* and *Each on its own* compare the two. `tag/pincer/` is just its own link and preview card, the mode itself lives in `/tag/#pincer`.
 - `node tag/drone-test.mjs` checks the flight physics against hand calculations. `node tag/cheat-test.mjs` secretly moves drones that neither camera can see and confirms the taggers do exactly the same thing anyway.
 
 Average time to catch 12 reds, everything at its default (60 rounds each, 40 and 10 for the last row):
@@ -38,6 +40,14 @@ Average time to catch 12 reds, everything at its default (60 rounds each, 40 and
 | not reading the lean | 18 s | 123 s |
 | perfect knowledge of every position, same camera delay (the limit) | 13 s | 37 s |
 | the previous algorithm in this same world | 40 s | never finishes, about 10 of 12 left after 5 minutes |
+
+Reds that are faster than the taggers, in the sky:
+
+| | together | each on its own |
+| --- | --- | --- |
+| Pincer, blue 45 and red 55 m/s, catches in 5 minutes (80 minutes each) | 16.5 | 5.3 |
+| 12 reds, blue 45 and red 55 m/s, caught within 5 minutes (14 and 16 rounds) | 11.9 | 8.4 |
+| 12 reds, blue 30 and red 45 m/s, caught within 5 minutes (14 and 16 rounds) | 9.7 | 2.5 |
 
 - Add `?seed=123` to the URL to replay a round.
 
