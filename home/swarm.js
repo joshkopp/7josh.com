@@ -7,17 +7,17 @@ const vert = COMMON + WING_VERT + /* glsl */`
 attribute float side; attribute vec4 seed; attribute vec4 trait;
 uniform float uT, uAsp, uTan, uFar; uniform vec4 uHole[2]; uniform float uHoleOn; uniform vec4 uPoint;
 varying vec3 vN, vV; varying vec2 vUV, vQ; varying float vFog, vHind, vTone;
-const vec3 BOX = vec3(54., 30., 92.);
+uniform vec3 uBox;
 vec3 route(float t){
   vec4 w = seed * 6.2832; float k = .7 + trait.x * .8;
-  return (seed.xyz - .5) * BOX + vec3(
+  return (seed.xyz - .5) * uBox + vec3(
     2.6 * sin(t * .31 * k + w.x) + 1.1 * sin(t * .83 * k + w.y) + (trait.y - .5) * 2.4 * t,
     1.5 * sin(t * .47 * k + w.z) + .55 * sin(t * 1.27 * k + w.w) + .12 * sin(t * 5. + w.x),
     2.2 * sin(t * .27 * k + w.w) + (1.3 + 2.1 * trait.z) * t);
 }
 void main(){
   vec3 a = route(uT), v = route(uT + .06) - a;
-  vec3 c = mod(a + BOX * .5, BOX) - BOX * .5; c.z -= BOX.z * .5 - 6.;
+  vec3 c = mod(a + uBox * .5, uBox) - uBox * .5; c.z -= uBox.z * .5 - 6.;
   vec3 f = normalize(v * vec3(1., .8, 1.)), r = normalize(cross(f, vec3(.25 * sin(uT * .9 + seed.x * 6.28), 1., 0.))), u = cross(r, f);
   // take off steeply, body hanging a little below the wings
   f = normalize(f + u * .35); u = cross(r, f);
@@ -63,14 +63,15 @@ void main(){
 export class Swarm {
   constructor(map, low) {
     this.low = low;
-    this.u = { uMap: { value: map }, uT: { value: 40 }, uAsp: { value: 1 }, uTan: { value: 1 }, uFar: { value: 80 }, uFog: { value: new T.Vector3() }, uSun: { value: new T.Vector3(.35, .8, -.3).normalize() }, uDay: { value: 1 },
+    this.u = { uMap: { value: map }, uBox: { value: new T.Vector3(54, 30, 92) }, uT: { value: 40 }, uAsp: { value: 1 }, uTan: { value: 1 }, uFar: { value: 80 }, uFog: { value: new T.Vector3() }, uSun: { value: new T.Vector3(.35, .8, -.3).normalize() }, uDay: { value: 1 },
       uHole: { value: [new T.Vector4(9, 9, 1, 1), new T.Vector4(9, 9, 1, 1)] }, uHoleOn: { value: 0 }, uPoint: { value: new T.Vector4(9, 9, 0, 0) } };
     this.mat = new T.ShaderMaterial({ vertexShader: vert, fragmentShader: frag, uniforms: this.u, side: T.DoubleSide });
     this.mesh = new T.Mesh(new T.BufferGeometry(), this.mat); this.mesh.frustumCulled = false; this.count = 0;
   }
   setCount(n) {
     n = Math.min(n, 9000); if (n === this.count) return; this.count = n;
-    const src = wingMesh(this.low ? 14 : 34, 2), g = new T.InstancedBufferGeometry();
+    const k = Math.cbrt(Math.max(1, n / 1600)); this.u.uBox.value.set(54 * k, 30 * k, 92 * k);     // more people, more sky, same crowding
+    const src = wingMesh(this.low ? 16 : 24, this.low ? 1 : 2), g = new T.InstancedBufferGeometry();
     const P = [...src.attributes.position.array], S = [...src.attributes.side.array], I = [...src.index.array];
     // a slim body: one long diamond, marked with z >= 2
     const b = P.length / 3; [[0, .34, 0], [.05, .06, .03], [0, .06, .09], [-.05, .06, .03], [0, -.62, 0], [0, .06, -.03]].forEach(q => { P.push(q[0], q[1], q[2] + 2.05); S.push(1); });

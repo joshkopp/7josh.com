@@ -30,7 +30,7 @@ export async function start() {
   bf.group.children.forEach(m => m.layers.enable(1));
   const words = [...d.querySelectorAll('[data-3d]')].map(el => new Line(el, el.dataset['3d'] === 'night' ? ZT : -15, shade.texture)), night = words.filter(w => w.z === ZT), day = words.filter(w => w.z !== ZT);
   night.forEach(w => w.u.uCol.value.set(...LIN.foam)); day.forEach(w => { w.u.uCol.value.set(...LIN.ink); w.u.uLit.value = 0; });
-  swarm.setCount(window.reachCount || 1592); addEventListener('reach', () => swarm.setCount(window.reachCount));
+  swarm.setCount(window.reachCount || 3525); addEventListener('reach', () => swarm.setCount(window.reachCount));
   scales.mesh.position.y = -26.2; world.add(swarm.mesh, scales.mesh);
   scene.add(sky.mesh, world, bf.group, dust.mesh, seven.g, veil.mesh, ...words.map(w => w.mesh));
 
