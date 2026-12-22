@@ -55,7 +55,8 @@ export const ui = { end() { }, pause() { }, open() { } };
 export { sh, build, begin, drop, Session, store, applySet, Q, TEST, GAMES, byId };
 
 if (TEST) G.manual = true;
-init($('#gl')); applySet(); initInput($('#gl'), $('#ui'), () => pause(true)); blank(); $('.pausebtn').addEventListener('click', () => pause(true));
+try { init($('#gl')); } catch (e) { document.body.insertAdjacentHTML('beforeend', '<main class="nojs"><h1>Twenty Matches</h1><p>This browser can\u2019t draw in 3D right now, so there\u2019s nothing to light. Turn on hardware acceleration in its settings, or open this page in Safari, Chrome or Edge on a Mac, iPad, phone or PC.</p><p><a href="/">Back to 7josh</a></p></main>'); throw e; }
+applySet(); initInput($('#gl'), $('#ui'), () => pause(true)); blank(); $('.pausebtn').addEventListener('click', () => pause(true));
 document.addEventListener('visibilitychange', () => { if (document.hidden && sh.state === 'play' && !(sh.game?.net && !sh.game.net.solo)) pause(true); });
 document.addEventListener('gesturestart', e => e.preventDefault()); document.addEventListener('dblclick', e => e.preventDefault());
 addEventListener('pointerdown', () => A.unlock(), { capture: true }); addEventListener('touchend', () => A.unlock(), { capture: true });

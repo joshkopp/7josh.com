@@ -1,0 +1,12 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Room check</title><style>body{font:16px/1.5 system-ui;margin:24px;white-space:pre-wrap}</style></head><body><script type="module">
+import { Room, newCode } from './js/engine/net.js';
+const t0 = performance.now(), log = (...a) => { document.body.append(((performance.now() - t0) / 1000).toFixed(2) + '  ' + a.map(x => typeof x === 'string' ? x : JSON.stringify(x)).join(' ') + '\n'); }, wait = ms => new Promise(r => setTimeout(r, ms)), open = o => new Promise(r => { const R = new Room(o); R.on.ready = () => r([R, null]); R.on.bad = w => r([R, w]); setTimeout(() => r([R, 'timeout']), 15000); });
+try {
+  const code = newCode(); const [H, e1] = await open({ host: true, code, name: 'Host', max: 3, info: { g: 'fathom' } }); log('host', e1 || 'ready', code); const [C, e2] = await open({ host: false, code, name: 'Guest' }); log('guest', e2 || 'ready', C.info);
+  const rtt = []; H.on.ping = (d, id) => H.to(id, 'pong', d); C.on.pong = d => rtt.push(performance.now() - d); for (let i = 0; i < 6; i++) { C.up('ping', performance.now()); await wait(350); } log('relay round trips ms', rtt.map(v => Math.round(v)), 'direct', C.direct, H.direct);
+  for (let i = 0; i < 24 && !(C.direct && H.direct); i++) await wait(500); log('direct link', C.direct && H.direct); rtt.length = 0; for (let i = 0; i < 6; i++) { C.up('ping', performance.now()); await wait(200); } log('round trips ms after', rtt.map(v => Math.round(v)));
+  let fast = 0; C.on.snap = () => fast++; for (let i = 0; i < 60; i++) { H.fastAll('snap', { t: i, m: { 0: [1, 2, 3] } }); await wait(33); } log('fast messages', fast, 'of 60'); const big = 'x'.repeat(30000); let got = 0; C.on.big = d => { got = d.length; }; H.all('big', big); await wait(1500); log('30 KB message', got);
+  const [D, e3] = await open({ host: false, code, name: 'Third' }); log('third', e3 || 'ready', H.people?.map(p => p.name)); const [F, e4] = await open({ host: false, code, name: 'Fourth' }); log('fourth', e4 || 'ready'); F.close(); const [T, e5] = await open({ host: true, code, name: 'Copy' }); log('same code again', e5 || 'ready'); T.close(); const [N, e6] = await open({ host: false, code: newCode(), name: 'Lost' }); log('wrong code', e6 || 'ready'); N.close();
+  let gone = null; C.on.bad = w => { gone = w; }; H.close(); await wait(2500); log('host leaves, guest sees', gone); C.close(); D.close(); log('done');
+} catch (e) { log('error ' + (e.stack || e)); }
+</script></body></html>
