@@ -5,31 +5,22 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Not here | 7josh</title>
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#0a0f19">
+<meta name="theme-color" content="#e6e9e9">
 <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
 <style>
-@font-face{font-family:"Gloock";src:url("/fonts/gloock.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Mrs Saint Delafield";src:url("/fonts/mrs-saint-delafield.woff2") format("woff2");font-weight:400;font-display:block}
 @font-face{font-family:"Familjen Grotesk";src:url("/fonts/familjen-grotesk.woff2") format("woff2");font-weight:400 700;font-display:swap}
 html,body{height:100%;margin:0}
-body{display:grid;place-items:center;background:linear-gradient(160deg,#0a0f19,#18232f);color:#e6e9e9;font:400 15px/1.5 "Familjen Grotesk",system-ui,sans-serif;text-align:center}
-.av{position:relative;width:120px;height:120px;margin:0 auto 26px;border-radius:50%}
-.av::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 210deg,#3a4a5e,#1b2736,#3a4a5e);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 3px))}
-.av span{position:absolute;inset:7px;border-radius:50%;background:#131d2b;display:grid;place-items:center}
-.av svg{width:62%;height:62%;overflow:visible}
-.dot{animation:fall 1.6s cubic-bezier(.5,0,.75,0) .4s both}
-@keyframes fall{to{transform:translate(4px,96px);opacity:0}}
-h1{margin:0;font:400 34px/1.05 "Gloock",Georgia,serif;letter-spacing:-.01em}
-p{margin:10px 0 22px;color:#aeb7bb}
-a{display:inline-flex;align-items:center;height:36px;padding:0 18px;border-radius:9px;background:#a9c6d8;color:#0a0f19;font-weight:600;text-decoration:none}
-a:hover{background:#e6e9e9}
-@media (prefers-reduced-motion:reduce){.dot{animation:none}}
+body{display:grid;align-content:center;padding:0 8vw;box-sizing:border-box;background:#e6e9e9 url("/water/still.webp") 50% 50%/cover;color:#0a0f19;font:400 19px/1.5 "Familjen Grotesk",system-ui,sans-serif}
+h1{margin:0;font:400 clamp(84px,17vw,240px)/1 "Mrs Saint Delafield",cursive}
+p{margin:.8em 0 1.2em;max-width:24em}
+a{color:inherit;text-underline-offset:.3em;text-decoration-thickness:1px}
 </style>
 </head>
 <body>
 <main>
-  <div class="av" aria-hidden="true"><span><svg viewBox="0 0 100 100"><circle class="dot" cx="22" cy="22" r="7" fill="#a9c6d8"/><path d="M36 22H80L56.5 63C50.5 73.4 40 89 23 80" fill="none" stroke="#e6e9e9" stroke-width="10"/></svg></span></div>
-  <h1>This page doesn't exist</h1>
-  <p>The link might be old, or the address has a typo.</p>
+  <h1>not here</h1>
+  <p>This page doesn't exist. The link might be old, or the address has a typo.</p>
   <a href="/">Back to 7josh</a>
 </main>
 </body>

@@ -2,24 +2,23 @@
 
 All my links in one place: [7josh.com](https://7josh.com).
 
-The logo is a 7 with a dot, which makes it a j. On the home page that dot hatches into a butterfly, and scrolling follows it:
+The logo is a 7 with a dot, which makes it a j. The home page is ink under shallow water. "hey, i'm josh" writes itself in handwriting, and the dot of the j is a real drop of water that falls in last. Scroll and the drop comes along:
 
-1. **Night.** One butterfly over the words "Hold still." Hold your pointer still (or tap) and it lands there. Move and it's gone.
-2. **Day.** It flies at the camera until its blue fills the screen, and that blue becomes a sky with one butterfly for every person in the "used by" count. They're really counted: the number on the page is the number drawn.
-3. **Dusk.** The surface of a wing from a millimetre away. The scales work as a screen and play Autonomous Tag (two hunters, one runner), then Beam's flashing code.
-4. **Night again.** The scales blow away and the butterfly lands beside a solid 7, as the dot of the logo, next to the links. Hover a link and it flies over to it.
+- **Autonomous Tag:** it runs from two drops of ink, the way the reds run from the taggers.
+- **Beam:** the pale water gives way to deep water, and the drop sends pulses of light across the word.
+- **Links:** it waits beside the one you're pointing at.
+- **The end:** it dots the i in the signature.
 
-Every colour is one of the logo's three (navy `#0a0f19`, ice `#a9c6d8`, foam `#e6e9e9`) or a shade between them. Fonts are Gloock and Familjen Grotesk, self-hosted in `/fonts` with Martian Mono, which the other pages use (all SIL Open Font License).
+Every colour is one of the logo's three (navy `#0a0f19`, ice `#a9c6d8`, foam `#e6e9e9`) or a shade between them. The handwriting is Mrs Saint Delafield, the plain text is Familjen Grotesk, and Martian Mono is there for the other pages. All are SIL Open Font License and self-hosted in `/fonts`.
 
-Plain HTML, CSS and JavaScript with no build step, hosted on GitHub Pages. In `home/`:
+Plain HTML, CSS and JavaScript with no build step and no libraries, hosted on GitHub Pages. In `water/`:
 
-- `page.js` is the page around the art: loader, links, pointer, count. `app.js` is the journey: how far you've scrolled decides the camera, light and scene.
-- `butterfly.js` is the butterfly up close. The wings bend in the vertex shader (tips trail the root, hindwings trail the forewings), and the blue works like the real thing: there's no blue pigment, it only shows when light, wing and eye line up. Up close the wing turns into single scales.
-- `swarm.js` flies everyone else on the GPU. `scales.js` is the wing surface. `stage.js` is the sky, the dust that moves when wings beat, and the 7. `type.js` redraws the page's own headlines inside the 3D scene so butterflies can pass in front and drop shadows on them.
-- `bake/wing.py` draws the wing pattern (`wing.webp`) and outlines (`wing-shape.js`).
-- `three.min.js` is a trimmed build of three.js r188 (MIT License).
+- `shaders.js` is the water. Ripples are a wave equation solved on the GPU. The light on the floor is worked out properly: a sheet of rays is bent by the surface and gets brighter where they bunch up. Then the page is drawn looking down through all of it, bent by the same surface.
+- `app.js` runs it: what touches the water, where the drop goes, when each word gets written. The words on the page are still real text underneath, for reading, selecting and tapping.
+- `page.js` is the page around it: links, the "used by" count, moving around.
+- `bake/ink.py` works out how each word is written. It finds the middle line of every letter, walks it like a pen would (going straight on at crossings, dotting i's last) and saves when each bit of ink appears (`ink.webp`, `ink.js`).
 
-It lowers its own resolution to stay smooth, uses lighter models on phones, and stops drawing when the tab is hidden. With reduced motion or data saver on, or without WebGL2 or JavaScript, the same page shows as a still.
+It lowers its own resolution to stay smooth and stops when the tab is hidden. With reduced motion or data saver on, or without WebGL2 or JavaScript, the same page shows as a still.
 
 ## Dot Runner
 

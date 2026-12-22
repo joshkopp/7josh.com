@@ -6,8 +6,8 @@
 <title>7josh</title>
 <meta name="description" content="Hey, I'm Josh (Joshua Koppanalil). WhatsApp, LinkedIn, GitHub, email and what I'm building right now, all in one place.">
 <link rel="canonical" href="https://7josh.com/">
-<meta name="theme-color" content="#0a0f19" id="tc">
-<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#e6e9e9" id="tc">
+<meta name="color-scheme" content="light">
 <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
 <meta property="og:type" content="website">
@@ -15,160 +15,142 @@
 <meta property="og:title" content="7josh">
 <meta property="og:site_name" content="7josh">
 <meta property="og:description" content="Hey, I'm Josh (Joshua Koppanalil). All my links and what I'm building, in one place.">
-<meta property="og:image" content="https://7josh.com/og.jpg?v=3">
+<meta property="og:image" content="https://7josh.com/og.jpg?v=4">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preload" href="/fonts/gloock.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/mrs-saint-delafield.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/familjen-grotesk.woff2" as="font" type="font/woff2" crossorigin>
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://7josh.com/#site","name":"7josh","url":"https://7josh.com/","about":{"@id":"https://7josh.com/#josh"}},{"@type":"ProfilePage","url":"https://7josh.com/","name":"7josh","isPartOf":{"@id":"https://7josh.com/#site"},"mainEntity":{"@id":"https://7josh.com/#josh"}},{"@type":"Person","@id":"https://7josh.com/#josh","name":"Joshua Koppanalil","alternateName":["Josh Koppanalil","7josh"],"url":"https://7josh.com/","sameAs":["https://joshkoppanalil.com/","https://github.com/joshkopp","https://www.linkedin.com/in/joshkoppanalil"]}]}</script>
 <script>window.goatcounter={path:function(p){return location.host+p}}</script>
 <script data-goatcounter="https://joshkopp.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 <script>
-/* the full 3D journey needs WebGL2 and a visitor who is fine with motion. Everyone else gets the same page, still. */
+/* moving water needs WebGL2 and a visitor who is fine with motion. Everyone else gets the same page, dry. */
 (function(){var c=document.documentElement.classList,ok=false;try{var n=navigator.connection;ok=!matchMedia("(prefers-reduced-motion: reduce)").matches&&!(n&&n.saveData)&&!!document.createElement("canvas").getContext("webgl2",{failIfMajorPerformanceCaveat:!/[?&]force3d/.test(location.search)})}catch(e){}
-if(ok){c.remove("flat");c.add("gl","load")}})();
+if(ok){c.remove("flat");c.add("gl")}})();
 </script>
 <style>
-@font-face{font-family:"Gloock";src:url("/fonts/gloock.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Mrs Saint Delafield";src:url("/fonts/mrs-saint-delafield.woff2") format("woff2");font-weight:400;font-display:block}
 @font-face{font-family:"Familjen Grotesk";src:url("/fonts/familjen-grotesk.woff2") format("woff2");font-weight:400 700;font-display:swap}
-/* the logo's three colours, and nothing else */
-:root{--ink:#0a0f19;--ice:#a9c6d8;--foam:#e6e9e9;--fg:var(--foam);--accent:var(--ice);--serif:"Gloock",Georgia,serif;--sans:"Familjen Grotesk",system-ui,-apple-system,sans-serif;--ease:cubic-bezier(.2,.75,.15,1);--g:clamp(20px,3.4vw,60px);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
-.day{--fg:var(--ink);--accent:var(--ink)}
+/* the logo's three colours: ink on pale water, then pale ink on deep water */
+:root{--ink:#0a0f19;--ice:#a9c6d8;--foam:#e6e9e9;--hand:"Mrs Saint Delafield",cursive;--g:clamp(24px,5vw,92px);--ease:cubic-bezier(.2,.75,.15,1);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
 *,*::before,*::after{box-sizing:border-box}
-html{background:var(--ink);-webkit-text-size-adjust:100%}
-body{margin:0;color:var(--foam);font:400 18px/1.5 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:clip;-webkit-tap-highlight-color:transparent}
-a{color:inherit;text-decoration:none}
-h1,h2,h3,p,ul{margin:0;padding:0}ul{list-style:none}
+html{background:var(--foam);-webkit-text-size-adjust:100%}
+body{margin:0;color:var(--ink);font:400 18px/1.5 "Familjen Grotesk",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+a{color:inherit;text-decoration:none}h1,h2,h3,p,ul{margin:0;padding:0;font-weight:400}h1,h2,h3{font-size:inherit;line-height:1}ul{list-style:none}
 ::selection{background:var(--ice);color:var(--ink)}
-:focus-visible{outline:2px solid var(--accent);outline-offset:6px}
-#gl{position:fixed;left:0;top:0;width:100%;height:100vh;height:100lvh;display:none}
-.gl #gl{display:block}
-.big{font:400 1em/.82 var(--serif);letter-spacing:-.035em;white-space:nowrap}
+:focus-visible{outline:2px solid currentColor;outline-offset:8px;border-radius:2px}
+#water{position:fixed;left:0;top:0;width:100%;height:100vh;height:100lvh;display:none}
+.gl #water{display:block}
+main{position:relative;overflow-x:clip}
+/* handwriting. In the water version the canvas draws it, and this text stays for reading, selecting and tapping */
+.w{display:inline-block;font:400 1em/1 var(--hand);white-space:nowrap}
+.gl .w{color:transparent}.gl .w::selection{color:transparent;background:rgba(169,198,216,.35)}
+.t{font-size:clamp(17px,1.42vw,23px);line-height:1.5}
 
-/* frame */
-.logo{position:fixed;z-index:20;left:calc(var(--g) - 8px);top:calc(18px + var(--st));padding:8px;color:var(--fg);transition:color .6s}
-.logo svg{display:block;width:44px;height:44px;overflow:visible}
-.logo .seven{fill:none;stroke:currentColor;stroke-width:10}.logo .dot{fill:var(--accent);transition:fill .6s,r .5s var(--ease)}
-.jump{position:fixed;z-index:20;right:calc(var(--g) - 10px);top:calc(22px + var(--st));padding:10px;color:var(--fg);font-weight:500;font-size:17px;line-height:1;transition:color .6s,opacity .4s}
-.rail{position:fixed;z-index:19;right:max(7px,calc(var(--g)*.32));top:50%;width:2px;height:22vh;margin-top:-11vh;pointer-events:none;color:var(--fg);transition:color .6s}
-.rail::before{content:"";position:absolute;inset:0;background:currentColor;opacity:.18}
-.rail i{position:absolute;inset:0}.rail i::before{content:"";position:absolute;left:-3px;top:-4px;width:8px;height:8px;border-radius:50%;background:currentColor}
-.flat .rail,.flat .jump,.load .rail,.load .jump,.load .logo{opacity:0}
-.rail,.logo{transition:opacity 1s .3s,color .6s}
+.logo,.jump{position:fixed;z-index:9;color:var(--ink);transition:color .5s,opacity 1.2s}
+.logo{left:calc(var(--g) - 10px);top:calc(20px + var(--st));padding:10px}.logo svg{display:block;width:42px;height:42px;overflow:visible}
+.logo path{fill:none;stroke:currentColor;stroke-width:10}.logo circle{fill:#7fa3ba;transition:fill .5s}
+.jump{right:calc(var(--g) - 14px);top:calc(12px + var(--st));padding:14px 14px 6px;font:400 50px/1 var(--hand);-webkit-text-stroke:.35px currentColor}
+.dark .logo,.dark .jump{color:var(--foam)}.dark .logo circle{fill:var(--ice)}
+.gl:not(.landed) :is(.jump,.logo,.intro){opacity:0}
+.intro{transition:opacity 1.6s .25s}
 
-/* pinned scenes: the sections only take up scroll distance, their words stay put on the glass */
-.gl #top{height:270vh;height:270svh}.gl #josh{height:230vh;height:230svh}.gl #now{height:360vh;height:360svh}.gl #links{height:230vh;height:230svh}
-.gl .pin{position:fixed;z-index:5;inset:0 0 auto;height:100vh;height:100svh;pointer-events:none;opacity:0}
-.gl #top .pin{opacity:1}
-.pin.live a{pointer-events:auto}
-.gl [data-3d]{color:transparent}
-.hold{position:absolute;left:0;right:0;bottom:calc(5.2vw + var(--sb));display:flex;justify-content:center;gap:.20em;font-size:23.2vw}
-#josh h1{position:absolute;left:var(--g);top:50%;margin-top:-.92em;font-size:min(15.5vw,31vh)}
-#josh h1 span{display:block}
-#josh .lede{position:absolute;left:calc(var(--g) + .5vw);top:calc(50% + min(15vw,30vh));max-width:25em;color:var(--ink);font-size:clamp(18px,1.55vw,25px);line-height:1.42;font-weight:500}
-#josh .lede b{font-variant-numeric:tabular-nums;font-weight:700}
-.job{position:absolute;left:var(--g);top:calc(var(--st) + clamp(92px,13vh,150px))}
-.job h2{font:500 clamp(17px,1.35vw,21px)/1 var(--sans);color:var(--ice);margin:0 0 .9em .1em}
-.job a{display:inline-block;padding:0 .1em .1em 0}
-.job h3{font-size:min(11.6vw,24vh);color:var(--foam);transition:letter-spacing .7s var(--ease)}
-.job a>span{display:block;margin:.9em 0 0 .15em;font-size:clamp(19px,1.8vw,28px);line-height:1.3;color:var(--foam)}
-.gl .job{transform:translateY(calc((1 - var(--in,0)) * 26px))}
-.links{position:absolute;right:calc(var(--g) + 1vw);top:50%;transform:translateY(-52%);width:min(46vw,860px)}
-.links li{opacity:clamp(0,calc(var(--in,1)*2.2 - var(--i)*.24),1)}
-.links a{position:relative;display:flex;align-items:baseline;justify-content:space-between;gap:.5em;padding:.075em 0 .115em;font-size:min(6.5vw,12.6vh);will-change:transform}
-.links a .big{line-height:1;transition:transform .6s var(--ease),color .3s}
-.links a small{font:500 clamp(15px,1.25vw,20px)/1 var(--sans);color:var(--ice);white-space:nowrap;transition:opacity .35s,transform .6s var(--ease)}
-.foot{position:absolute;left:var(--g);bottom:calc(24px + var(--sb));font-size:15px;line-height:1;color:var(--ice)}
-@media (hover:hover){
-  .links a small{opacity:0;transform:translateX(-14px)}
-  .links a:hover small,.links a:focus-visible small{opacity:1;transform:none}
-  .links ul:hover a:not(:hover) .big{color:#6f8a9c}
-  .links a:hover .big{transform:translateX(.12em)}
-  .job a:hover h3{letter-spacing:-.022em}
+.hero{position:relative;height:100vh;height:100svh;min-height:560px}
+.hero h1{--e:min(33vw,57svh);font-size:var(--e)}
+.hero .w{position:absolute;font-size:var(--e)}
+.hero .a{left:calc(var(--g) + 1vw);top:calc(53svh - var(--e)*.78);font-size:calc(var(--e)*.62)}
+.hero .b{left:calc(50vw - var(--e)*.62);top:calc(53svh - var(--e)*.46)}
+.intro{position:absolute;left:var(--g);bottom:calc(clamp(34px,7svh,76px) + var(--sb));max-width:21em}
+.intro b{font-weight:600;font-variant-numeric:tabular-nums}
+
+.now{position:relative;height:118vh;height:118svh;min-height:680px}
+.now h2{position:absolute;left:calc(var(--g) + 5vw);top:12svh;font-size:clamp(58px,6.2vw,104px);line-height:1}
+.now .job{position:absolute;right:calc(var(--g) + 2vw);top:31svh;display:block;font-size:min(17.4vw,33svh)}
+.now .t{position:absolute;left:calc(98vw - var(--g) - min(17.4vw,33svh)*4.25);top:calc(31svh + min(17.4vw,33svh)*1.10)}
+#pond{position:absolute;left:8vw;right:12vw;bottom:9svh;height:38svh;pointer-events:none}
+
+#deep{color:var(--foam)}
+.beam{position:relative;height:104vh;height:104svh;min-height:600px}
+.beam .job{position:absolute;left:clamp(96px,20vw,360px);top:calc(50% - min(31vw,56svh)*.60);display:block;font-size:min(31vw,56svh)}
+.beam .t{position:absolute;left:clamp(96px,24vw,430px);top:calc(50% + min(31vw,56svh)*.52)}
+.links{position:relative;padding:12svh 0 0}
+.links li{display:flex;align-items:center;gap:clamp(16px,2.4vw,44px);height:.96em;font-size:clamp(84px,min(11.2vw,16.6svh),200px);padding-left:var(--in)}
+.links a{display:inline-flex;align-items:center;gap:clamp(18px,2.6vw,48px)}
+.links small{font:400 clamp(16px,1.3vw,21px)/1 "Familjen Grotesk",system-ui,sans-serif;color:var(--ice);transition:opacity .5s,transform .8s var(--ease);padding-top:.6em}
+.sign{position:relative;height:88svh;min-height:480px}
+.sign .w{position:absolute;right:calc(var(--g) + 3vw);bottom:calc(19svh + var(--sb));font-size:min(13.4vw,34svh)}
+.sign small{position:absolute;left:var(--g);bottom:calc(34px + var(--sb));font-size:16px;line-height:1;color:var(--ice)}
+@media (hover:hover){.links small{opacity:0;transform:translateX(-12px)}.links a:hover small,.links a:focus-visible small{opacity:1;transform:none}}
+
+@media (max-aspect-ratio:9/10){
+  .hero h1{--e:min(41.5vw,44svh)}
+  .hero .a{left:calc(var(--g) - 4px);top:24svh;font-size:calc(var(--e)*.80)}
+  .hero .b{left:auto;right:calc(var(--g)*1.5);top:calc(24svh + var(--e)*.80)}
+  .intro{right:var(--g);max-width:19em}
+  .now{height:104svh}
+  .now h2{top:8svh;font-size:clamp(58px,15vw,120px)}
+  .now .job{right:auto;left:calc(var(--g)*.7);top:21svh;font-size:min(20.4vw,24svh)}
+  .now .t{right:auto;left:var(--g);top:calc(21svh + min(20.4vw,24svh)*1.12)}
+  #pond{left:9vw;right:9vw;bottom:9svh;height:42svh}
+  .beam{height:88svh}
+    .beam .job{left:26vw;font-size:min(35vw,36svh);top:calc(46% - min(35vw,36svh)*.6)}
+  .beam .t{left:28vw;top:calc(46% + min(35vw,36svh)*.62)}
+  .links{padding-top:6svh}
+  .links li{font-size:min(18.4vw,12svh);height:1.02em;padding-left:calc(var(--g) + (var(--in) - var(--g))*.12)}
+  .links li a{width:calc(100vw - var(--g)*2 - 10px);justify-content:space-between;gap:10px}
+  .links small{font-size:clamp(14px,3.8vw,20px)}
+  .sign{height:62svh;min-height:380px}.sign .w{right:auto;left:calc(var(--g)*1.1);font-size:min(17.8vw,30svh);bottom:20svh}
 }
+@media (max-width:760px){.t{font-size:clamp(17px,4.5vw,21px)}.jump{font-size:46px}}
 
-/* the pointer is the logo's dot. The ring closes while you hold still */
-.cur{position:fixed;z-index:60;left:0;top:0;width:0;height:0;pointer-events:none;display:none;color:var(--accent)}
-.cur svg{position:absolute;left:-24px;top:-24px;width:48px;height:48px;overflow:visible}
-.cur circle{transition:r .35s var(--ease),opacity .3s,fill .6s}
-.cur .d{fill:currentColor}.cur .r{fill:none;stroke:currentColor;stroke-width:1.5;opacity:0;transform:rotate(-90deg);transform-origin:center;transition:opacity .3s}
-.cur.on-a .d{r:15px;opacity:.28}
-@media (pointer:fine){.gl.ready .cur{display:block}.gl.ready,.gl.ready a{cursor:none}}
-
-/* loader: the 7 draws, then its dot goes off to become the butterfly */
-.ld{position:fixed;inset:0;z-index:50;display:none;place-items:center;background:var(--ink);pointer-events:none}
-.load .ld,.ld.go{display:grid}.load{overflow:hidden}
-.ld svg{width:min(34vw,170px);height:min(34vw,170px);overflow:visible}
-.ld .seven{fill:none;stroke:var(--foam);stroke-width:10;stroke-dasharray:1.01;stroke-dashoffset:calc(1.01 - 1.01*var(--k,0))}
-.ld .dot{fill:var(--ice);transform-box:fill-box;transform-origin:center;animation:egg 1.6s ease-in-out infinite alternate}
-@keyframes egg{from{transform:scale(.82)}to{transform:scale(1.08)}}
-/* leaving: the page closes into the dot */
-.out{position:fixed;inset:0;z-index:70;background:var(--ink);clip-path:circle(0 at var(--ox,50%) var(--oy,50%));visibility:hidden}
+.ld{display:none}
+.out{position:fixed;inset:0;z-index:70;background:var(--ice);clip-path:circle(0 at var(--ox,50%) var(--oy,50%));visibility:hidden}
 .leave .out{visibility:visible;clip-path:circle(150vmax at var(--ox,50%) var(--oy,50%));transition:clip-path .62s cubic-bezier(.6,0,.3,1)}
 
-/* tall screens */
-@media (max-aspect-ratio:9/10){
-  .hold{flex-direction:column;gap:0;inset:calc(var(--st) + 0px) 0 0;bottom:var(--sb);justify-content:space-between;padding:calc(15vh) var(--g) 9vh;font-size:40vw}
-  .hold .big:last-child{align-self:flex-end}
-  #josh h1{top:calc(var(--st) + 17svh);margin-top:0;font-size:min(23.5vw,17svh)}
-  #josh .lede{top:calc(var(--st) + 17svh + min(45vw,33svh));right:calc(var(--g) + 12px);left:calc(var(--g) + 2px);font-size:clamp(18px,4.9vw,27px)}
-  .job{top:calc(var(--st) + 12svh)}
-  .job h3{font-size:min(15.6vw,13svh);white-space:normal;line-height:.88}
-  .links{left:var(--g);right:calc(var(--g) + 10px);width:auto;top:auto;bottom:calc(58px + var(--sb));transform:none}
-  .links a{font-size:min(12.6vw,7.4svh);padding:.10em 0 .14em}
-  .links a small{font-size:clamp(14px,3.9vw,20px)}
-}
-
-/* the still version: same words, same art, no motion */
-.flat body{background:var(--ink)}
-.flat #top{position:relative;height:0}.flat .hold{display:none}
-.flat .logo{position:absolute}.flat .ld,.flat .out{display:none}
-.flat #josh{position:relative;min-height:100vh;min-height:100svh;background:var(--ink) url("/home/still.webp") 68% 50%/cover no-repeat}
-.flat #josh h1{color:var(--foam)}.flat #josh .lede{color:var(--foam)}
-.flat .pin{position:relative}.flat #josh .pin{position:absolute;inset:0}
-.flat #now{padding:12vh var(--g)}.flat .job{position:static;margin:0 0 9vh}.flat .job h3{font-size:clamp(46px,9vw,130px);white-space:normal}
-.flat #links{padding:0 var(--g) 40px}.flat .links{position:static;transform:none;width:auto;max-width:900px}.flat .links a{font-size:clamp(44px,8vw,96px)}.flat .links a small{opacity:1;transform:none}.flat .foot{position:static;margin-top:9vh}
-@media (max-aspect-ratio:9/10){.flat #josh{background-size:auto 72%;background-position:66% 0}.flat #josh h1{top:58%}.flat #josh .lede{top:calc(58% + min(47vw,35svh))}}
-.lost #gl{visibility:hidden}.lost [data-3d]{color:inherit}
+/* the dry version */
+.flat #deep{background:var(--ink)}.flat .hero{background:url("/water/still.webp") 50% 50%/cover}
+.flat .now{height:auto;min-height:0;padding:0 0 12svh}.flat #pond{display:none}.flat .now h2,.flat .now .job,.flat .now .t{position:static;margin:0 var(--g)}.flat .now h2{margin-bottom:.3em}.flat .now .t,.flat .beam .t{margin-top:1.4em}
+.flat .beam{height:auto;min-height:0;padding:14svh 0 4svh}.flat .beam .job,.flat .beam .t{position:static;margin-left:var(--g)}
+.flat .links small{opacity:1;transform:none}.flat .logo,.flat .jump{position:absolute}.flat .out{display:none}
+.flat .hero .b i{margin:0 -.10em 0 -.045em}.w i{font-style:normal}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<canvas id="gl" aria-hidden="true"></canvas>
-<a class="logo" href="#top" aria-label="7josh, back to the start"><svg viewBox="0 0 100 100" aria-hidden="true"><path class="seven" d="M36 22H80L56.5 63C50.5 73.4 40 89 23 80"/><circle class="dot" cx="22" cy="22" r="7"/></svg></a>
-<a class="jump" href="#links">Links</a>
-<div class="rail" aria-hidden="true"><i id="track"></i></div>
+<canvas id="water" aria-hidden="true"></canvas>
+<a class="logo" href="#top" aria-label="7josh, back to the top"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M36 22H80L56.5 63C50.5 73.4 40 89 23 80"/><circle cx="22" cy="22" r="7"/></svg></a>
+<a class="jump" href="#links">links</a>
 
-<main>
-  <section id="top"><div class="pin" data-win="-2,-1,.3,.5"><p class="hold"><span class="big" data-3d="night">Hold</span> <span class="big" data-3d="night">still.</span></p></div></section>
-
-  <section id="josh"><div class="pin" data-win="1.14,1.3,1.6,1.72">
-    <h1 class="big"><span data-3d="day">hey,</span> <span data-3d="day">i'm josh.</span></h1>
-    <p class="lede" id="lede">I build ML stuff, web tools and robot code. Used by <b><span id="reach" data-n="3525">3,525</span>+</b> people<span id="each">. There's one butterfly here for each of them</span>.</p>
-  </div></section>
-
-  <section id="now" aria-label="Currently working on">
-    <div class="pin" data-win="2.08,2.2,2.44,2.53"><div class="job"><h2>Currently working on</h2><a href="/tag/"><h3 class="big">Autonomous Tag</h3><span>Two robots hunt in 3D</span></a></div></div>
-    <div class="pin" data-win="2.55,2.66,2.88,2.98"><div class="job"><h2>Currently working on</h2><a href="https://joshkoppanalil.com/beam/"><h3 class="big">Beam</h3><span>Send files with light</span></a></div></div>
+<main id="top">
+  <section class="hero">
+    <h1><span class="w a" data-ink="hey" data-when="load" data-wait=".55" data-speed="4.6">hey,</span> <span class="w b" data-ink="josh" data-when="load" data-wait="1.5" data-speed="4.9">i<i>'</i>m josh</span></h1>
+    <p class="intro t">I build ML stuff, web tools and robot code. Used by <b id="reach">3,525+</b> people.</p>
   </section>
 
-  <section id="links" aria-label="Links"><div class="pin" data-win="3.3,3.72,9,10">
-    <nav class="links" aria-label="Links"><ul>
-      <li style="--i:0"><a href="https://wa.me/" data-n="92880247371"><span class="big">WhatsApp</span><small>message me</small></a></li>
-      <li style="--i:1"><a href="https://www.linkedin.com/in/joshkoppanalil"><span class="big">LinkedIn</span><small>joshkoppanalil</small></a></li>
-      <li style="--i:2"><a href="https://github.com/joshkopp"><span class="big">GitHub</span><small>joshkopp</small></a></li>
-      <li style="--i:3"><a href="mailto:josh@7josh.com"><span class="big">Email</span><small>josh@7josh.com</small></a></li>
-      <li style="--i:4"><a href="https://joshkoppanalil.com/"><span class="big">Portfolio</span><small>joshkoppanalil.com</small></a></li>
+  <section class="now" aria-label="Currently working on">
+    <h2><span class="w" data-ink="now" data-speed="13">currently working on</span></h2>
+    <a class="job" href="/tag/"><h3><span class="w" data-ink="tag" data-wait=".35" data-speed="9">Autonomous Tag</span></h3></a>
+    <p class="t">Two robots hunt in 3D</p>
+    <div id="pond" aria-hidden="true"></div>
+  </section>
+
+  <div id="deep">
+    <section class="beam" aria-label="Beam">
+      <a class="job" href="https://joshkoppanalil.com/beam/"><h3><span class="w" data-ink="beam" data-speed="6">Beam</span></h3></a>
+      <p class="t">Send files with light</p>
+    </section>
+    <nav class="links" id="links" aria-label="Links"><ul>
+      <li style="--in:9vw"><a href="https://wa.me/" data-n="92880247371"><span class="w" data-ink="whatsapp" data-wait="0.00" data-speed="9">WhatsApp</span><small>message me</small></a></li>
+      <li style="--in:27vw"><a href="https://www.linkedin.com/in/joshkoppanalil"><span class="w" data-ink="linkedin" data-wait="0.12" data-speed="9">LinkedIn</span><small>joshkoppanalil</small></a></li>
+      <li style="--in:15vw"><a href="https://github.com/joshkopp"><span class="w" data-ink="github" data-wait="0.24" data-speed="9">GitHub</span><small>joshkopp</small></a></li>
+      <li style="--in:36vw"><a href="mailto:josh@7josh.com"><span class="w" data-ink="email" data-wait="0.36" data-speed="9">Email</span><small>josh@7josh.com</small></a></li>
+      <li style="--in:20vw"><a href="https://joshkoppanalil.com/"><span class="w" data-ink="portfolio" data-wait="0.48" data-speed="9">Portfolio</span><small>joshkoppanalil.com</small></a></li>
     </ul></nav>
-    <p class="foot">© 2026 Josh Koppanalil</p>
-  </div></section>
+    <footer class="sign"><small>© 2026 Josh Koppanalil</small><span class="w" data-ink="sign" data-speed="8" aria-hidden="true">Josh Koppanalil</span></footer>
+  </div>
 </main>
-
-<div class="ld" id="ld" aria-hidden="true"><svg viewBox="0 0 100 100"><path class="seven" pathLength="1" d="M36 22H80L56.5 63C50.5 73.4 40 89 23 80"/><circle class="dot" cx="22" cy="22" r="7"/></svg></div>
-<div class="cur" id="cur" aria-hidden="true"><svg viewBox="0 0 48 48"><circle class="r" cx="24" cy="24" r="17" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/><circle class="d" cx="24" cy="24" r="5"/></svg></div>
 <div class="out" aria-hidden="true"></div>
-
-<script type="module" src="/home/page.js"></script>
+<script type="module" src="/water/page.js"></script>
 </body>
 </html>
