@@ -2,329 +2,593 @@
 //
 // This file is the whole robot, and it is walled off from the game on purpose. It never gets
 // the world object. Each tick it is handed only what a real robot would have:
-//   its own position, velocity and camera direction, the map of the room,
-//   pictures its own camera took (late, noisy, limited to the frame, blocked by obstacles),
-//   radio messages from its teammate (later still), and a bump when it touches a dot.
-// It hands back a velocity, a direction to look and messages to send. Nothing else crosses.
+//   its motion sensors and, now and then, a late position fix that's off by a metre or so,
+//   pictures its own camera took: where in the frame something is and how many pixels wide. No distances,
+//   radio messages from its teammate (later still), and a click when it gets close enough to tag something.
+// It hands back a push, a direction to look, a zoom and messages to send. Nothing else crosses.
 import * as G from './geom.js';
-const { clamp, dot, len, sub, dist, cross, unit, rotate, DEG, R, ROOM, ENV } = G;
+import { authority, BODY, DROP, g as GR } from './drone.js';
+const { clamp, dot, len, sub, dist, cross, unit, focal, spot, DEG, R, SPAN, ROOM, ENV } = G;
 
 export const ROLL_DT = 0.05, HORIZON = 3;
-export const TUNE = { ta: 0.44, tw: 0.67, ts: 2.1, q0: 0.42, q1: 4.4, q2: 4, stay: 0.65, aGain: 1.18, wGain: 1.2, qk: 2.4, lead: 0.8 };
+const BASE = {
+  // reading the roll: how much the push follows it, how much throttle comes with it (m/s^2 per rad/s), how long one lasts, how suddenly one starts
+  swing: 1, gas: 2, tu: 0.15, tr: 0.15, qr: 300,
+  // path filter: how hard drones push around and for how long, how far to trust the lean, how odd a sighting may be and still count as the same drone
+  one: 6.5, tone: 0.7, leanr: 0.16, gate: 36,
+  ta: 0.45, ts: 2.5, // how long a push lasts, and how soon a drone is back at its usual speed
+  react: 0.12, tau: 0.13, // steering: its own delay, and how briskly it takes up a new course
+  frame: 26, frameFar: 18, other: 0.2, around: 0.6, nearby: 3, // camera: pixels to aim for up close and far off, what other drones are worth while hunting one, how long to look around after a catch
+  stick: 8, ck: 6, lead: 0.24, leadMin: 0.15, tgo: 1, ff: 0.95, // up close: from how near, how eagerly, how far ahead to think
+  pace: 0.57, hid: 4.5, blur: 0.5, loyal: 2, pair: 20, seek: 9, scarce: 3, // choosing: how fast it really gains on a fleeing drone (share of its top speed), and what hiding, switching, doubling up and searching cost, in seconds
+  hide: 0.25, old: 1.7, quit: 7, give: 0.2, near: 1.6, // losing one: when it counts as lost, when to give up
+  whim: 1.4, turn: 0.8, jink: 5.5, scare: 8, flee: 1.5, // the guesses: how often and how sharply they change course, how hard, and how they run from a tagger
+};
+// the two arenas are so different in scale that each has its own settings, both found by measuring thousands of chases
+export const TUNES = {
+  sky: Object.assign({}, BASE, { swing: 0.78, gas: 3.2, tu: 0.11, tr: 0.13, qr: 138, one: 4.7, tone: 0.22, leanr: 0.016, ta: 0.56, ts: 1, lead: 0.48, leadMin: 0.38, ff: 1.05, stick: 5.5, ck: 4, tau: 0.11, frame: 20, whim: 2.2, turn: 1.3, jink: 9 }),
+  room: Object.assign({}, BASE, { swing: 1.45, gas: 0.29, tu: 0.075, tr: 0.066, qr: 210, one: 2, tone: 0.34, leanr: 0.012, ta: 0.3, ts: 0.8, lead: 0.08, leadMin: 0.02, tgo: 0.7, tau: 0.2, ck: 6.5, stick: 2, react: 0.07, around: 0.05, loyal: 0.4, pair: 10, blur: 0.8 }),
+};
+let TUNE = TUNES.room;
+const AROUND = [[0, 0, 1], [0, 0, -1]]; for (const e of [-0.6, 0, 0.6]) for (let k = 0; k < 8; k++) { const a = (k * Math.PI) / 4, c = Math.cos(e); AROUND.push([Math.cos(a) * c, Math.sin(a) * c, Math.sin(e)]); }
+const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+const mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
+const side = (u) => { const a = unit(cross(u, Math.abs(u[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0])); return [a, cross(u, a)]; };
 
-// how far off a sighting is likely to be, m: distance is much harder to judge than direction
-export const depthErr = (cam, d) => cam.noise * (0.01 + 0.008 * d);
-export const sideErr = (cam, d) => cam.noise * 0.15 * DEG * d;
-
-// ---------------- three Kalman filters per dot, blended (interacting multiple model) ----------------
-// model 0: steady. 1: speeding up or slowing down. 2: turning. Each keeps position, velocity and
-// acceleration with a 3x3 covariance, for x, y and z: 12 numbers per axis in one flat array.
-const at = (m, a) => (m * 3 + a) * 12;
-const F = new Float64Array(9), W9 = new Float64Array(9);
-function propagate(s, o, dt, qv, qa) {
-  const p = s[o], v = s[o + 1], a = s[o + 2];
-  for (let i = 0; i < 3; i++) s[o + i] = F[i * 3] * p + F[i * 3 + 1] * v + F[i * 3 + 2] * a;
-  const c = o + 3;
-  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) W9[i * 3 + j] = F[i * 3] * s[c + j] + F[i * 3 + 1] * s[c + 3 + j] + F[i * 3 + 2] * s[c + 6 + j];
-  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) s[c + i * 3 + j] = W9[i * 3] * F[j * 3] + W9[i * 3 + 1] * F[j * 3 + 1] + W9[i * 3 + 2] * F[j * 3 + 2];
-  const q2 = (qv * dt * dt) / 2; s[c] += (qv * dt * dt * dt) / 3; s[c + 1] += q2; s[c + 3] += q2; s[c + 4] += qv * dt; s[c + 8] += qa * dt;
-}
-function correct(s, o, z, r) {
-  const c = o + 3, S = s[c] + r, y = z - s[o], k = [s[c] / S, s[c + 3] / S, s[c + 6] / S], a = s[c], b = s[c + 1], d = s[c + 2];
-  for (let i = 0; i < 3; i++) { s[o + i] += k[i] * y; s[c + i * 3] -= k[i] * a; s[c + i * 3 + 1] -= k[i] * b; s[c + i * 3 + 2] -= k[i] * d; }
-  return (y * y) / S + Math.log(S);
-}
-const clone = (tr) => Object.assign({}, tr, { s: tr.s.slice(), mu: tr.mu.slice() });
-function blend(tr) {
-  const p = [0, 0, 0], v = [0, 0, 0], a = [0, 0, 0], pp = [0, 0, 0], pv = [0, 0, 0], vv = [0, 0, 0], { s, mu } = tr;
-  for (let i = 0; i < 3; i++) {
-    for (let m = 0; m < 3; m++) { const o = at(m, i); p[i] += mu[m] * s[o]; v[i] += mu[m] * s[o + 1]; a[i] += mu[m] * s[o + 2]; }
-    for (let m = 0; m < 3; m++) { const o = at(m, i), dp = s[o] - p[i], dv = s[o + 1] - v[i]; pp[i] += mu[m] * (s[o + 3] + dp * dp); pv[i] += mu[m] * (s[o + 4] + dp * dv); vv[i] += mu[m] * (s[o + 7] + dv * dv); }
+// ---------------- where am I? ----------------
+// Motion sensors feel every push but drift. Position fixes don't drift much but are rough, slow and late.
+// A small Kalman filter per axis (position, velocity, sensor bias) takes the best of both.
+export class Nav {
+  constructor(p, cfg) {
+    this.cfg = cfg; this.p = p.slice(); this.v = [0, 0, 0]; this.b = [0, 0, 0]; this.a = [0, 0, 0]; this.t = 0; this.hist = []; this.fix = null;
+    this.P = [0, 1, 2].map(() => Float64Array.of(cfg.white ** 2 + 1e-4, 0, 0, 0, 0.01, 0, 0, 0, 0.0064));
   }
-  tr.p = p; tr.v = v; tr.pp = pp; tr.pv = pv; tr.vv = vv;
-  const s2 = dot(v, v), sp = Math.sqrt(s2);
-  tr.sp = sp; tr.acc = sp > 0.15 ? clamp(dot(a, v) / sp, -6 * ENV.acc, 6 * ENV.acc) : 0;
-  let w = sp > 0.35 ? cross(v, a).map((x) => x / s2) : [0, 0, 0]; const l = len(w); if (l > 4) w = w.map((x) => (x * 4) / l);
-  tr.w = w; // turn rate and axis, rad/s
+  feel(t, imu, fixes) {
+    const dt = t - this.t; this.t = t; const am = len(imu);
+    for (let i = 0; i < 3; i++) {
+      const P = this.P[i], a = (this.a[i] = imu[i] - this.b[i]); this.p[i] += this.v[i] * dt + (a * dt * dt) / 2; this.v[i] += a * dt;
+      const h = (dt * dt) / 2, q = 0.002 + (0.012 * am) ** 2 * 0.5; // F = [1 dt -h; 0 1 -dt; 0 0 1]
+      const a0 = P[0] + dt * P[3] - h * P[6], a1 = P[1] + dt * P[4] - h * P[7], a2 = P[2] + dt * P[5] - h * P[8], b1 = P[4] - dt * P[7], b2 = P[5] - dt * P[8];
+      P[0] = a0 + dt * a1 - h * a2; P[1] = P[3] = a1 - dt * a2; P[2] = P[6] = a2; P[4] = b1 - dt * b2 + q * dt; P[5] = P[7] = b2; P[8] += 0.0004 * dt;
+    }
+    for (const f of fixes) {
+      this.fix = f; const was = this.at(f.t);
+      for (let i = 0; i < 3; i++) {
+        const P = this.P[i], k = i === 2 ? 1.5 : 1; let dp = 0, dv = 0;
+        for (const [j, z, r] of [[0, f.p[i] - was.p[i], (this.cfg.white * k * this.cfg.gps) ** 2 + 4e-4], [1, f.v[i] - was.v[i], this.cfg.vel ** 2]]) {
+          const S = P[j * 4] + r, y = z - (j ? dv : dp), K = [P[j] / S, P[3 + j] / S, P[6 + j] / S], row = [P[j * 3], P[j * 3 + 1], P[j * 3 + 2]];
+          dp += K[0] * y; dv += K[1] * y; this.b[i] += K[2] * y; for (let a = 0; a < 3; a++) for (let c = 0; c < 3; c++) P[a * 3 + c] -= K[a] * row[c];
+        }
+        this.p[i] += dp; this.v[i] += dv; for (const h of this.hist) { h.p[i] += dp; h.v[i] += dv; }
+      }
+    }
+    this.hist.push({ t, p: this.p.slice(), v: this.v.slice() }); if (this.hist.length > 80) this.hist.shift();
+  }
+  at(t) { // where it was a moment ago, to go with a late picture
+    const H = this.hist; if (!H.length || t >= this.t) return { p: add(this.p, this.v, Math.max(0, t - this.t)), v: this.v };
+    let i = H.length - 1; while (i > 0 && H[i].t > t) i--;
+    return { p: add(H[i].p, H[i].v, t - H[i].t), v: H[i].v };
+  }
+  get rough() { return Math.sqrt(this.P[0][0] + (this.cfg.gps * Math.hypot(this.cfg.drift, this.cfg.shared)) ** 2); } // how far off it could be, m
 }
 
-// 72 patches of space it remembers looking at
-const patches = () => { const out = [], c = [6, 4, 3].map((n, i) => ROOM[i] / n); for (let k = 0; k < 3; k++) for (let j = 0; j < 4; j++) for (let i = 0; i < 6; i++) out.push([(i + 0.5) * c[0], (j + 0.5) * c[1], (k + 0.5) * c[2]]); return out; };
-const GAZES = []; for (const pitch of [-50, -18, 18, 50]) for (let y = 0; y < 8; y++) { const c = Math.cos(pitch * DEG); GAZES.push([Math.cos((y * Math.PI) / 4) * c, Math.sin((y * Math.PI) / 4) * c, Math.sin(pitch * DEG)]); }
+// ---------------- where are they? ----------------
+// One Kalman filter per drone: position, velocity and acceleration in 3D, with the full 9x9 covariance, because
+// what one camera knows is lopsided (sharp sideways, vague in distance). Next to it a small second filter for
+// which way the drone leans and how fast it's rolling. A quadcopter can only push along its own up, so it has to
+// roll before it can turn: that gives away a dodge a tenth of a second before the path shows it.
+const W = new Float64Array(81), H9 = new Float64Array(9);
+function propagate(X, P, dt, tau, qa) {
+  const E = Math.exp(-dt / tau), f12 = (1 - E) * tau, f02 = (dt - f12) * tau;
+  for (let k = 0; k < 3; k++) { const v = X[3 + k], a = X[6 + k]; X[k] += dt * v + f02 * a; X[3 + k] = v + f12 * a; X[6 + k] = E * a; }
+  for (let k = 0; k < 3; k++) { const p = k * 9, v = p + 27, a = p + 54; for (let c = 0; c < 9; c++) { const A = P[a + c], V = P[v + c]; W[p + c] = P[p + c] + dt * V + f02 * A; W[v + c] = V + f12 * A; W[a + c] = E * A; } }
+  for (let r = 0; r < 81; r += 9) for (let k = 0; k < 3; k++) { const A = W[r + 6 + k], V = W[r + 3 + k]; P[r + k] = W[r + k] + dt * V + f02 * A; P[r + 3 + k] = V + f12 * A; P[r + 6 + k] = E * A; }
+  const d2 = dt * dt, d3 = d2 * dt, pp = (qa * d3 * d2) / 20 + 0.003 * d3, pv = (qa * d2 * d2) / 8 + 0.005 * d2, vv = (qa * d3) / 3 + 0.01 * dt, pa = (qa * d3) / 6, va = (qa * d2) / 2, aa = qa * dt;
+  for (let k = 0; k < 3; k++) { P[k * 10] += pp; P[k * 10 + 3] += pv; P[(k + 3) * 9 + k] += pv; P[(k + 3) * 10] += vv; P[k * 10 + 6] += pa; P[(k + 6) * 9 + k] += pa; P[(k + 3) * 10 + 3] += va; P[(k + 6) * 9 + k + 3] += va; P[(k + 6) * 10] += aa; }
+}
+// fold in one number: `res` is measured minus expected, h how it depends on the 3 states starting at `i`
+function fuse(X, P, i, h, res, r) {
+  for (let k = 0; k < 9; k++) H9[k] = P[k * 9 + i] * h[0] + P[k * 9 + i + 1] * h[1] + P[k * 9 + i + 2] * h[2];
+  const S = h[0] * H9[i] + h[1] * H9[i + 1] + h[2] * H9[i + 2] + r, s = 1 / S;
+  for (let a = 0; a < 9; a++) { const K = H9[a] * s, q = a * 9; X[a] += K * res; for (let b = 0; b < 9; b++) P[q + b] -= K * H9[b]; }
+}
+class Track { // everything remembered about one drone. Copied on every picture, so that late radio can be slotted in
+  constructor(o) {
+    this.key = o.key; this.X = o.X; this.P = o.P; this.up = o.up; this.roll = o.roll; this.Pu = o.Pu; this.leant = o.leant; this.t = o.t; this.hits = o.hits; this.sure = o.sure; this.blue = o.blue; this.conf = o.conf; this.fresh = o.fresh; this.avg = o.avg;
+    this.lastSeen = o.lastSeen; this.seenAt = o.seenAt; this.gap = o.gap; this.own = o.own; this.mate = o.mate; this.fix = o.fix; this.pair = o.pair; this.p = o.p; this.v = o.v; this.a = o.a; this.C = o.C; this.vv = o.vv; this.pv = o.pv; this.sp = o.sp; this.gone = false;
+  }
+}
+const clone = (tr) => { const c = new Track(tr); c.X = tr.X.slice(); c.P = tr.P.slice(); c.up = tr.up.slice(); c.roll = tr.roll.slice(); return c; };
+function unpack(tr) { // the parts everything else reads
+  const { X, P } = tr; tr.p = [X[0], X[1], X[2]]; tr.v = [X[3], X[4], X[5]]; tr.a = [X[6], X[7], X[8]];
+  tr.C = [P[0], P[1], P[2], P[9], P[10], P[11], P[18], P[19], P[20]]; tr.vv = (P[30] + P[40] + P[50]) / 3; tr.pv = (P[3] + P[13] + P[23]) / 3; tr.sp = len(tr.v);
+}
+const quad3 = (C, u) => u[0] * (C[0] * u[0] + C[1] * u[1] + C[2] * u[2]) + u[1] * (C[3] * u[0] + C[4] * u[1] + C[5] * u[2]) + u[2] * (C[6] * u[0] + C[7] * u[1] + C[8] * u[2]);
+const bil3 = (C, u, w) => u[0] * (C[0] * w[0] + C[1] * w[1] + C[2] * w[2]) + u[1] * (C[3] * w[0] + C[4] * w[1] + C[5] * w[2]) + u[2] * (C[6] * w[0] + C[7] * w[1] + C[8] * w[2]);
+
+// ---------------- where could it be? ----------------
+// A drone that's out of sight isn't one blurry spot any more: it may have gone left or right of the cloud.
+// So its memory becomes a swarm of guesses. Each flies on, swerving at random. Every picture crosses off the
+// guesses it should have shown. What's left is where it can still be.
+export const GUESSES = 56;
+export class Swarm {
+  constructor(tr, t, rng, top, me) {
+    const n = GUESSES, C = tr.C, g = () => G.gauss(rng); this.t = t; this.rng = rng; this.x = new Float64Array(n * 9); this.w = new Float64Array(n).fill(1 / n); this.left = 1; // position, velocity, wanted velocity
+    const l00 = Math.sqrt(C[0]) || 1e-3, l10 = C[3] / l00, l20 = C[6] / l00, l11 = Math.sqrt(Math.max(1e-6, C[4] - l10 * l10)), l21 = (C[7] - l20 * l10) / l11, l22 = Math.sqrt(Math.max(1e-6, C[8] - l20 * l20 - l21 * l21)), sv = Math.sqrt(tr.vv), x = this.x;
+    for (let i = 0; i < n; i++) {
+      const a = g(), b = g(), c = g(), o = i * 9; x[o] = tr.p[0] + l00 * a; x[o + 1] = tr.p[1] + l10 * a + l11 * b; x[o + 2] = tr.p[2] + l20 * a + l21 * b + l22 * c;
+      for (let k = 0; k < 3; k++) { x[o + 3 + k] = tr.v[k] + sv * g(); x[o + 6 + k] = x[o + 3 + k] + tr.a[k] * 0.25; } if (i % 2) this.whim(o, top, i % 4 === 1 ? 0.25 : TUNE.turn, false, me);
+    }
+    this.sum();
+  }
+  // Where a pilot might want to go next: mostly onward, sometimes somewhere else, usually fast. One with a tagger
+  // on its heels wants to get away from it, so when the tagger overshoots, the guesses turn back too.
+  whim(o, top, turn, calm, me) {
+    const x = this.x, g = () => G.gauss(this.rng), s = Math.hypot(x[o + 6], x[o + 7], x[o + 8]) || 1; let ax = x[o + 6] / s, ay = x[o + 7] / s, az = x[o + 8] / s;
+    if (me) { const ex = x[o] - me[0], ey = x[o + 1] - me[1], ez = x[o + 2] - me[2], d = Math.sqrt(ex * ex + ey * ey + ez * ez) || 1; if (d < TUNE.scare * ENV.near && (!calm || this.rng() < 0.7)) { const k = TUNE.flee / d; ax = 0.5 * ax + ex * k; ay = 0.5 * ay + ey * k; az = 0.5 * az + ez * k; calm = false; } }
+    const d = unit([ax + turn * g(), ay + turn * g(), az + 0.6 * turn * g()]), sp = calm ? clamp(s * (1 + 0.35 * g()), 0.1 * top, top) : top * (0.45 + 0.55 * Math.sqrt(this.rng())); x[o + 6] = d[0] * sp; x[o + 7] = d[1] * sp; x[o + 8] = d[2] * sp;
+  }
+  fly(t, top, push, obs, me) {
+    const x = this.x, p = [0, 0, 0], v = [0, 0, 0];
+    while (this.t < t - 1e-6) {
+      const dt = Math.min(0.08, t - this.t); this.t += dt;
+      for (let i = 0; i < GUESSES; i++) {
+        const o = i * 9; if (this.rng() < dt * TUNE.whim) this.whim(o, top, i % 2 ? TUNE.turn : 0.5, i % 2 === 0, me);
+        const ex = x[o + 6] - x[o + 3], ey = x[o + 7] - x[o + 4], ez = x[o + 8] - x[o + 5], m = Math.sqrt(ex * ex + ey * ey + ez * ez), k = m > 1e-6 ? Math.min(1, (push * dt) / m) : 0;
+        v[0] = x[o + 3] + ex * k; v[1] = x[o + 4] + ey * k; v[2] = x[o + 5] + ez * k; for (let c = 0; c < 3; c++) p[c] = x[o + c] + v[c] * dt;
+        if (G.brake(p, v, obs)) for (let c = 0; c < 3; c++) x[o + 6 + c] = v[c]; for (let c = 0; c < 3; c++) { x[o + c] = p[c]; x[o + 3 + c] = v[c]; }
+      }
+    }
+    this.sum();
+  }
+  // a picture came in without it: cross off what it covers. Few guesses left? Copy the good ones
+  miss(chance) {
+    let sum = 0; for (let i = 0; i < GUESSES; i++) { const c = chance([this.x[i * 9], this.x[i * 9 + 1], this.x[i * 9 + 2]], i); this.w[i] *= 1 - 0.8 * c; sum += this.w[i]; }
+    this.left *= sum; let s2 = 0; for (let i = 0; i < GUESSES; i++) { this.w[i] /= sum || 1; s2 += this.w[i] ** 2; }
+    if (1 / s2 < GUESSES * 0.4) { const n = GUESSES, x = new Float64Array(n * 9), u = this.rng() / n; let c = this.w[0], j = 0; for (let i = 0; i < n; i++) { while (c < u + i / n && j < n - 1) c += this.w[++j]; for (let k = 0; k < 9; k++) x[i * 9 + k] = this.x[j * 9 + k]; } this.x = x; this.w.fill(1 / n); }
+    this.sum();
+  }
+  sum() { // middle and spread
+    const m = [0, 0, 0, 0, 0, 0]; for (let i = 0; i < GUESSES; i++) for (let k = 0; k < 6; k++) m[k] += this.w[i] * this.x[i * 9 + k];
+    let s = 0; for (let i = 0; i < GUESSES; i++) for (let k = 0; k < 3; k++) s += this.w[i] * (this.x[i * 9 + k] - m[k]) ** 2;
+    this.p = m.slice(0, 3); this.v = m.slice(3); this.sig = Math.sqrt(s / 3);
+  }
+}
 
 export class Brain {
-  constructor({ id, map, spec, algo, share }) {
-    this.id = id; this.map = map; this.spec = spec; this.algo = algo; this.share = share;
+  constructor({ id, map, spec, algo, share, start, count }) {
+    TUNE = TUNES[ENV.size]; this.id = id; this.map = map; this.spec = spec; this.algo = algo; this.share = share; this.nav = new Nav(start, spec.nav);
     this.tracks = []; this.log = []; // recent pictures with the memory from just before each, to slot late radio in
+    this.count = count; this.caught = 0; this.hope = count; // told at the start: how many there are, not where
     this.labels = new Map(); this.nLabel = 0; this.dead = new Set(); this.tagged = [];
-    this.seen = new Float64Array((this.cells = patches()).length).fill(-1e3);
-    this.mate = null; // the last thing the teammate said about itself
-    this.mode = 'search'; this.key = null; this.eta = 0; this.aim = null; this.path = null; this.look = null;
-    this.thinkAt = 0; this.planAt = 0; this.planFor = null; this.searchAt = 0; this.gazeAt = 0; this.glanceEnd = 0; this.nextGlance = 0;
-    this.last = null; this.scores = []; this.roll = null; this.need = null; this.hit = null; this.plan = null; this.say = 'Searching';
-    this.got = { frames: 0, dots: 0 }; this.decisions = 0;
+    // how likely a drone nobody has found yet is to be in each patch of air
+    const n = ENV.size === 'sky' ? [12, 8, 4] : [8, 6, 4], c = n.map((k, i) => ROOM[i] / k); this.cells = []; this.grid = n; this.cell = c;
+    for (let k = 0; k < n[2]; k++) for (let j = 0; j < n[1]; j++) for (let i = 0; i < n[0]; i++) this.cells.push([(i + 0.5) * c[0], (j + 0.5) * c[1], (k + 0.5) * c[2]]);
+    this.swarms = new Map(); this.rng = G.mulberry32(7919 * (id + 1)); // for the guesses
+    this.odds = new Float64Array(this.cells.length).fill(count / this.cells.length); this.spreadAt = 0;
+    this.mate = null; this.mateAt = null; // the last thing the teammate said about itself
+    // the teammate's map never quite lines up with this one: both have their own position error
+    const w = (spec.nav.drift * spec.nav.gps) ** 2 * 2 + 1e-4; this.off = [0, 0, 0]; this.offP = Float64Array.of(w, 0, 0, 0, w, 0, 0, 0, w * 2.25); this.offT = 0;
+    this.mode = 'search'; this.key = null; this.aim = null; this.path = null; this.pathI = 0; this.look = [1, 0, 0]; this.fov = spec.cam.fov;
+    this.thinkAt = 0; this.planAt = 0; this.planFor = null; this.searchAt = 0; this.lookAt = 0;
+    this.around = TUNE.around; this.last = null; this.scores = []; this.roll = null; this.rollT = 0; this.hit = null; this.close = null; this.plan = null; this.why = null; this.say = 'Searching';
+    this.lean = algo === 'lean'; this.most = 0.92 * spec.drone.power * GR; // every drone has the same motors as its own
+    this.got = { dots: 0 }; this.top = 2.2 * ENV.spd;
   }
   get target() { return this.key === null ? null : this.tracks.find((t) => t.key === this.key) || null; }
 
   // ---- one tick: senses in, commands out ----
-  tick(self, pictures, radio, bumps) {
-    this.self = self; const now = self.t, out = [];
-    for (const p of bumps) { this.gone(p, now); if (this.share) out.push({ kind: 'tag', p, t: now }); }
+  tick(self, pictures, radio, clicks) {
+    this.self = self; const now = self.t, out = []; this.nav.feel(now, self.imu, self.fixes);
+    if (clicks) this.around = now + TUNE.around;
+    for (let i = 0; i < clicks; i++) { const m = { kind: 'tag', p: this.nav.p.slice(), t: now }; this.gone(m.p, now); if (this.share) out.push(m); }
     for (const pic of pictures) {
-      this.ingest(Object.assign({ from: this.id }, pic));
-      this.last = pic;
-      if (this.share) out.push({ kind: 'picture', pic: { t: pic.t, pos: pic.pos, dir: pic.dir, cam: pic.cam, n: pic.n, dets: pic.dets } });
+      const was = this.nav.at(pic.t), fr = { from: this.id, t: pic.t, n: pic.n, pos: was.p, vel: was.v, dir: pic.dir, fov: pic.fov, cam: pic.cam, dets: pic.dets };
+      if (this.share) out.push({ kind: 'picture', pic: { from: fr.from, t: fr.t, n: fr.n, pos: fr.pos, vel: fr.vel, dir: fr.dir, fov: fr.fov, cam: fr.cam, dets: fr.dets } }); // the raw picture, before anything is made of it
+      this.ingest(fr); this.last = fr;
     }
     for (const m of radio) {
-      if (m.kind === 'tag') this.gone(m.p, m.t);
-      else if (m.kind === 'picture') { this.ingest(Object.assign({ from: m.from }, m.pic)); this.got.frames++; this.got.last = m.pic; this.got.at = now; this.got.dots += m.pic.dets.filter((d) => d.red).length; } else if (m.kind === 'plan') { this.mate = m; this.adopt(m); }
+      if (m.kind === 'tag') this.gone(add(m.p, this.off), m.t);
+      else if (m.kind === 'picture') { this.mateAt = { t: m.pic.t, p: m.pic.pos, v: m.pic.vel }; this.ingest(Object.assign({}, m.pic)); this.got.dots += m.pic.dets.length; } else if (m.kind === 'plan') { this.mate = m; this.adopt(m); }
     }
     if (now >= this.thinkAt) {
       this.think(); this.thinkAt = now + 0.05;
-      if (this.share) out.push({ kind: 'plan', from: this.id, t: now, pos: self.pos, mode: this.mode, aim: this.aim, list: this.scores.map((q) => ({ p: q.p, v: q.v, J: q.J, label: q.label, key: q.tr.key })) });
+      if (this.share) out.push({ kind: 'plan', from: this.id, t: now, pos: this.nav.p.slice(), vel: this.nav.v.slice(), mode: this.mode, aim: this.aim, list: this.scores.map((q) => ({ p: q.p, v: q.v, J: q.J, label: q.label, key: q.tr.key, hid: q.hid > 0 })) });
     }
-    const cmd = this.control(); cmd.send = out;
-    return cmd;
+    const acc = this.steer(); this.watch();
+    return { acc, look: this.look, fov: this.fov, send: out };
   }
 
   // ---- memory ----
   // Radio pictures arrive after newer ones of its own. Rewind to just before, then replay in order.
   ingest(fr) {
+    // every sighting is a ray: a direction, and a rough distance from how many pixels wide it is
+    const ax = G.camAxes(fr.dir), t = Math.tan((fr.fov * DEG) / 2), f = focal(fr.cam.px, fr.fov); fr.ax = ax; fr.f = f;
+    fr.rays = fr.dets.map((d) => { const u = unit([0, 1, 2].map((i) => fr.dir[i] + ax.right[i] * d.x * t + (ax.up[i] * d.y * t) / G.ASPECT)), [e1, e2] = side(u); return { u, e1, e2, px: d.px, col: d.col, up: d.up, sb: ((fr.cam.noise * (0.35 + 0.01 * d.px)) / f) ** 2 + (0.05 * DEG) ** 2, sr: ((0.5 * fr.cam.noise) / d.px) ** 2 + (0.03 * fr.cam.noise) ** 2 }; });
     let i = this.log.length;
     while (i > 0 && this.log[i - 1].fr.t > fr.t) i--;
     if (i === 0 && this.log.length >= 1 && fr.t < this.log[0].fr.t - 0.02) return; // too old to use
     const redo = [fr, ...this.log.slice(i).map((e) => e.fr)];
-    if (i < this.log.length) this.tracks = this.log[i].snap.map(clone).filter((t) => !this.dead.has(t.key));
+    if (i < this.log.length) { this.tracks = this.log[i].snap.map(clone); this.purge(); }
     this.log.length = i;
-    for (const f of redo) { this.log.push({ fr: f, snap: this.tracks.map(clone) }); this.process(f); }
-    while (this.log.length > 2 && this.log[0].fr.t < this.self.t - 0.75) this.log.shift();
+    for (const f of redo) { this.log.push({ fr: f, snap: this.tracks.map(clone) }); this.process(f, f === fr); }
+    if (this.tagged.length) this.purge();
+    while (this.log.length > 2 && this.log[0].fr.t < this.self.t - 0.6) this.log.shift();
+    const o = fr.from === this.id ? fr.pos : add(fr.pos, this.off);
+    for (const s of this.swarms.values()) { const back = s.t - fr.t; s.miss((p, i) => this.chance(fr, o, [p[0] - s.x[i * 9 + 3] * back, p[1] - s.x[i * 9 + 4] * back, p[2] - s.x[i * 9 + 5] * back], 0.94)); }
   }
-  gone(p, t) { // a dot was tagged here: forget it, and don't be fooled by older pictures of it
-    this.tagged.push({ p, t });
-    let best = null, bd = ENV.near;
+  gone(p, t) { // a drone was tagged here: forget it, and don't be fooled by older pictures of it
+    this.tagged.push({ p, t }); this.caught++;
+    let best = null, bd = Math.max(1, 1.6 * ENV.tag);
     for (const tr of this.tracks) { const d = dist(this.peek(tr, t).p, p); if (d < bd) { bd = d; best = tr; } }
-    if (best) { this.dead.add(best.key); this.tracks = this.tracks.filter((x) => x !== best); }
+    const aim = this.target; if (!best && aim && dist(this.peek(aim, t).p, p) < 4 * ENV.tag) best = aim; if (!best) best = this.whose(p, t);
+    if (best) this.dead.add(best.key); this.purge();
     this.thinkAt = 0;
   }
-  label(tr) { let l = this.labels.get(tr.key); if (!l) { l = (this.id ? 'b' : '') + ++this.nLabel; this.labels.set(tr.key, l); } return l; }
-  adopt(m) { // use the first tagger's names for the dots both know, so the plan reads the same on both
-    if (m.from !== 0) return;
-    const left = this.tracks.filter((tr) => tr.conf), rest = [], pairs = [];
-    for (const e of m.list) { // started from the same sighting: certainly the same dot
-      const i = left.findIndex((tr) => tr.key === e.key);
-      if (i >= 0) this.labels.set(left.splice(i, 1)[0].key, e.label); else rest.push(e);
-    }
-    const at = left.map((tr) => this.peek(tr, m.t).p);
-    rest.forEach((e, i) => at.forEach((p, j) => { const d = dist(p, e.p); if (d < 0.8 * ENV.near) pairs.push([d, i, j]); }));
-    const a = new Set(), b = new Set();
-    for (const [, i, j] of pairs.sort((x, y) => x[0] - y[0])) if (!a.has(i) && !b.has(j)) { a.add(i); b.add(j); this.labels.set(left[j].key, rest[i].label); }
+  // Drones keep their distance, so anything else it remembers where one was just tagged is that same one. Rewinding
+  // for late radio can bring such copies back, so this runs after that as well.
+  purge() {
+    const room = Math.max(0.6, 1.3 * ENV.tag) + 1.5 * Math.sqrt(this.offP[0]); this.tracks = this.tracks.filter((tr) => !this.dead.has(tr.key));
+    for (const g of this.tagged) if (this.self.t - g.t < 0.8) for (const tr of this.tracks) if (tr.t < g.t + 0.25 && tr.lastSeen < g.t + 0.05 && tr.lastSeen > g.t - 1 && !this.swarms.has(tr.key) && dist(this.peek(tr, g.t).p, g.p) < room) { this.dead.add(tr.key); if (this.key === tr.key) this.key = null; }
+    this.tracks = this.tracks.filter((tr) => !this.dead.has(tr.key));
   }
-  bornFrom(key, z, r, t) {
-    const s = new Float64Array(108);
-    for (let m = 0; m < 3; m++) for (let i = 0; i < 3; i++) { const o = at(m, i); s[o] = z[i]; s[o + 3] = r[i]; s[o + 7] = 2.6 * ENV.spd ** 2; s[o + 11] = 4 * ENV.acc ** 2; }
-    const tr = { key, s, mu: this.algo === 'imm' ? [0.4, 0.3, 0.3] : [1, 0, 0], t, born: t, z, hits: 1, conf: false, missT: 0, lost: 0, avg: 1.4 * ENV.spd, lastSeen: t, own: -9, mate: -9, fix: null };
-    blend(tr); this.tracks.push(tr); return tr;
+  label(tr) { // names go round from 1 to however many there are, skipping the ones in use
+    let l = this.labels.get(tr.key); if (l) return l; const used = new Set(this.tracks.map((x) => this.labels.get(x.key))), pre = this.id ? 'b' : '';
+    for (let i = 0; i <= this.count; i++) { this.nLabel = (this.nLabel % this.count) + 1; l = pre + this.nLabel; if (!used.has(l)) break; } this.labels.set(tr.key, l); return l;
   }
-  predictTo(tr, t1) {
-    const dt = t1 - tr.t, imm = this.algo === 'imm', T = TUNE;
-    if (dt <= 0) return;
-    if (imm) this.mix(tr, dt);
-    for (let m = 0; m < (imm ? 3 : 1); m++) {
-      let qv = 0.05, qa = 0.05;
-      F.fill(0); F[0] = F[4] = 1; F[1] = dt;
-      if (m === 0) qv = imm ? T.q0 : T.qk;
-      else if (m === 1) { F[2] = (dt * dt) / 2; F[5] = dt; F[8] = Math.exp(-dt / 0.6); qa = T.q1; } else {
-        const w = len(tr.w), c = Math.cos(w * dt), s = Math.sin(w * dt); qa = T.q2;
-        if (w < 0.05) { F[2] = (dt * dt) / 2; F[5] = dt; F[8] = 1; } else { F[1] = F[5] = s / w; F[2] = (1 - c) / (w * w); F[4] = F[8] = c; F[7] = -w * s; }
-      }
-      const s = tr.s, p = [0, 0, 0], v = [0, 0, 0];
-      for (let i = 0; i < 3; i++) { propagate(s, at(m, i), dt, qv * ENV.acc ** 2, qa * ENV.acc ** 2); p[i] = s[at(m, i)]; v[i] = s[at(m, i) + 1]; }
-      const hit = G.brake(p, v, this.map.obs);
-      for (let i = 0; i < 3; i++) { const o = at(m, i); s[o] = p[i]; s[o + 1] = v[i]; if (hit) s[o + 2] = 0; }
-    }
-    blend(tr); tr.t = t1;
+  // Which drone on the teammate's list is which of mine? In plain sight, go by where they are, because names can
+  // drift apart when each has re-found a lost one by itself. Hidden ones can only go by name.
+  pairUp(m, items) {
+    const k = this.self.t - m.t, at = m.list.map((e) => add(add(e.p, e.v, e.hid ? 0 : k), this.off)), out = new Array(items.length).fill(null), used = new Set(), c = [];
+    items.forEach((q, i) => m.list.forEach((e, j) => { const d = dist(q.p, at[j]); if (!q.hid && !e.hid) { if (d < 1.2 * ENV.near) c.push([d, i, j]); } else if (e.key === q.key && ((q.hid && e.hid) || d < 3 * ENV.near + 2 * q.sig)) c.push([1e3 + d, i, j]); }));
+    for (const [, i, j] of c.sort((x, y) => x[0] - y[0])) if (!out[i] && !used.has(j)) { out[i] = m.list[j]; used.add(j); }
+    return out;
   }
-  mix(tr, dt) {
-    const stay = Math.exp(-dt / TUNE.stay), go = (1 - stay) / 2, { s, mu } = tr, n = new Float64Array(108), c = [0, 0, 0];
-    for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) c[j] += (i === j ? stay : go) * mu[i];
-    for (let j = 0; j < 3; j++) for (let a = 0; a < 3; a++) {
-      const o = at(j, a);
-      for (let i = 0; i < 3; i++) { const w = ((i === j ? stay : go) * mu[i]) / c[j], q = at(i, a); for (let k = 0; k < 3; k++) n[o + k] += w * s[q + k]; }
-      for (let i = 0; i < 3; i++) { const w = ((i === j ? stay : go) * mu[i]) / c[j], q = at(i, a); for (let k = 0; k < 3; k++) for (let l = 0; l < 3; l++) n[o + 3 + k * 3 + l] += w * (s[q + 3 + k * 3 + l] + (s[q + k] - n[o + k]) * (s[q + l] - n[o + l])); }
-    }
-    // hold each model to its own idea: 0 never accelerates, 1 only along the heading, 2 only across it
-    for (let j = 0; j < 3; j++) {
-      const v = [0, 1, 2].map((a) => n[at(j, a) + 1]), A = [0, 1, 2].map((a) => n[at(j, a) + 2]), s2 = dot(v, v), al = s2 < 0.09 ? 0 : dot(A, v) / s2;
-      for (let a = 0; a < 3; a++) if (j === 0) n[at(j, a) + 2] = 0; else if (s2 >= 0.09) n[at(j, a) + 2] = j === 1 ? al * v[a] : A[a] - al * v[a];
-    }
-    tr.s = n; tr.mu = c;
-  }
-  update(tr, z, r, fr) {
-    const mine = fr.from === this.id, t = fr.t; tr[mine ? 'own' : 'mate'] = t;
-    const dt = t - tr.born;
-    if (tr.hits === 1 && dt > 0.01) { // second sighting: velocity from the two points
-      let v = sub(z, tr.z).map((x) => x / dt); const sp = len(v); const top = 3 * ENV.spd; if (sp > top) v = v.map((x) => (x * top) / sp);
-      for (let m = 0; m < 3; m++) for (let i = 0; i < 3; i++) { const o = at(m, i); tr.s.fill(0, o, o + 12); tr.s[o] = z[i]; tr.s[o + 1] = v[i]; tr.s[o + 3] = r[i]; tr.s[o + 7] = Math.min(2 * ENV.spd ** 2, (2 * r[i]) / (dt * dt) + 0.05); tr.s[o + 4] = tr.s[o + 6] = Math.min(r[i] / dt, 0.9 * Math.sqrt(r[i] * tr.s[o + 7])); tr.s[o + 11] = 4 * ENV.acc ** 2; }
-    } else {
-      let nis = 0; for (let i = 0; i < 3; i++) nis += (z[i] - tr.p[i]) ** 2 / (tr.pp[i] + r[i]);
-      if (nis > 18 && tr.hits > 2) for (let m = 0; m < 3; m++) for (let i = 0; i < 3; i++) tr.s[at(m, i) + 7] += 1.2 * ENV.spd ** 2; // it bounced or got knocked: relearn its velocity
-      const g = tr.p, L = [];
-      for (let m = 0; m < (this.algo === 'imm' ? 3 : 1); m++) { let l = 0; for (let i = 0; i < 3; i++) l += correct(tr.s, at(m, i), z[i], r[i]); L.push(l); }
-      if (this.algo === 'imm') { const lo = Math.min(...L), mu = tr.mu.map((x, m) => Math.max(0.01, x * Math.exp(-0.5 * (L[m] - lo)))), sum = mu[0] + mu[1] + mu[2]; tr.mu = mu.map((x) => x / sum); }
-      blend(tr);
-      tr.fix = { guess: g, z, est: tr.p, k: g.map((x, i) => (Math.abs(z[i] - x) > 1e-6 ? clamp((tr.p[i] - x) / (z[i] - x), 0, 1) : 0)), r: r.map(Math.sqrt), mine, t };
-    }
-    if (tr.hits > 4) tr.avg += ((tr.sp - tr.avg) * 2) / Math.min(tr.hits, 5 * fr.cam.fps);
-    if (tr.hits === 1) blend(tr);
-    tr.hits++; tr.lastSeen = t; tr.missT = 0; tr.lost = 0;
-    if (tr.hits >= 3) tr.conf = true;
-  }
-  shouldSee(fr, p, ax, m = 0.9) {
-    const q = G.toPicture(fr.pos, fr.dir, fr.cam.fov, p, ax);
-    return q.d < fr.cam.range * 0.92 && q.d > 0.3 && Math.abs(q.x) < m && Math.abs(q.y) < m && !G.blocked(this.map.sight, fr.pos, p, R * 0.5);
-  }
-  process(fr) {
-    const t = fr.t, trs = this.tracks, ax = G.camAxes(fr.dir);
-    for (const tr of trs) this.predictTo(tr, t);
-    this.tagged = this.tagged.filter((g) => this.self.t - g.t < 1);
-    const dets = fr.dets.map((d, i) => ({ d, i })).filter(({ d }) => d.red && !this.tagged.some((g) => t <= g.t + 0.02 && dist(d.p, g.p) < 0.7 * ENV.near));
-    // sharp sideways, fuzzy in distance: so a second camera from another angle really helps
-    const rs = dets.map(({ d }) => { const e = sub(d.p, fr.pos), l = len(e), a = depthErr(fr.cam, l) ** 2, b = sideErr(fr.cam, l) ** 2; return e.map((x) => { const u = (x / l) ** 2; return a * u + b * (1 - u) + 1e-4; }); });
-    const pairs = [];
-    dets.forEach(({ d }, i) => trs.forEach((tr, j) => { const e = sub(d.p, tr.p); if (dot(e, e) > 2.4 * ENV.spd) return; let m = 0; for (let k = 0; k < 3; k++) m += (e[k] * e[k]) / (tr.pp[k] + rs[i][k]); if (m < 16.3) pairs.push([m, i, j]); }));
-    pairs.sort((a, b) => a[0] - b[0]);
-    const ud = new Set(), ut = new Set();
-    for (const [, i, j] of pairs) { if (ud.has(i) || ut.has(j)) continue; ud.add(i); ut.add(j); this.update(trs[j], dets[i].d.p, rs[i], fr); }
-    const n = trs.length;
-    dets.forEach(({ d, i: di }, i) => { if (!ud.has(i)) { const tr = this.bornFrom(`${fr.from}.${fr.n}.${di}`, d.p, rs[i], t); tr[fr.from === this.id ? 'own' : 'mate'] = t; } });
-    // not where it should be visible: that's information too
-    for (let j = 0; j < n; j++) {
-      const tr = trs[j]; if (ut.has(j)) continue;
-      if (Math.max(...tr.pp) < 0.4 * ENV.len && this.shouldSee(fr, tr.p, ax)) tr.missT += 1 / fr.cam.fps;
-      if (tr.conf && tr.missT > 0.25) { tr.missT = 0; tr.lost++; for (let m = 0; m < 3; m++) for (let i = 0; i < 3; i++) { tr.s[at(m, i) + 3] += 0.35 * ENV.len; tr.s[at(m, i) + 7] += 0.6 * ENV.spd ** 2; } blend(tr); }
-    }
-    this.tracks = trs.filter((tr) => !this.dead.has(tr.key) && (tr.conf || (tr.missT <= 0.12 && t - tr.born < 0.6)) && tr.lost <= 2 && t - tr.lastSeen < 5 && tr.pp[0] + tr.pp[1] + tr.pp[2] < 9 * ENV.len);
-    this.merge();
-    for (let c = 0; c < this.cells.length; c++) if (this.shouldSee(fr, this.cells[c], ax, 1)) this.seen[c] = Math.max(this.seen[c], t);
+  adopt(m) { // use the first tagger's names for the drones both know, so the plan reads the same on both
+    if (m.from !== 0) return; const now = this.self.t, items = this.tracks.filter((tr) => tr.conf).map((tr) => ({ key: tr.key, p: this.peek(tr, now).p, hid: this.swarms.has(tr.key), sig: this.sigma(tr, now) }));
+    this.pairUp(m, items).forEach((e, i) => { if (!e || this.labels.get(items[i].key) === e.label) return; for (const [key, l] of this.labels) if (l === e.label) this.labels.delete(key); this.labels.set(items[i].key, e.label); });
   }
 
-  // two dots can't overlap, so two memories in the same place are the same dot: keep the longer-lived one
-  merge() {
-    const T = this.tracks.filter((t) => t.conf);
-    for (const a of T) for (const b of T) {
-      if (a === b || a.gone || b.gone || b.hits > a.hits || dist(a.p, b.p) > 0.3 * ENV.near || dist(a.v, b.v) > 1.2 * ENV.spd) continue;
-      b.gone = true; a.own = Math.max(a.own, b.own); a.mate = Math.max(a.mate, b.mate); a.lastSeen = Math.max(a.lastSeen, b.lastSeen);
-      if (this.key === b.key) this.key = a.key;
+  // ---- tracking ----
+  born(key, ray, fr, o, t) {
+    let d = (fr.f * SPAN * 0.93) / ray.px, wall = Infinity; for (let i = 0; i < 3; i++) if (ray.u[i]) wall = Math.min(wall, ((ray.u[i] > 0 ? ROOM[i] : 0) - o[i]) / ray.u[i]); // it can't be outside the arena
+    let sd = d * Math.sqrt(ray.sr + 0.09 ** 2); if (d > wall && wall > 0) { d = Math.max(0.5 * wall, wall - 0.5 * sd); sd = Math.max(0.6 * sd, d * 0.1); }
+    const X = new Float64Array(9), P = new Float64Array(81), p = add(o, ray.u, d), sb = ray.sb * d * d + (fr.from === this.id ? 0 : this.offP[0]) + 1e-4;
+    for (let i = 0; i < 3; i++) { X[i] = p[i]; for (let j = 0; j < 3; j++) P[i * 9 + j] = ray.u[i] * ray.u[j] * (sd * sd - sb) + (i === j ? sb : 0); P[(i + 3) * 10] = 2.2 * ENV.spd ** 2; P[(i + 6) * 10] = (TUNE.one * ENV.acc) ** 2; }
+    const tr = new Track({ key, X, P, up: ray.up ? ray.up.slice() : [0, 0, 1], roll: [0, 0, 0], Pu: [ray.up ? 0.05 : 0.5, 0, 4], leant: ray.up ? t : -9, t, hits: 1, sure: ray.col === 'red' ? 0.3 : 0.12, blue: 0, conf: false, avg: 1.4 * ENV.spd, lastSeen: t, seenAt: p, gap: 0, own: -9, mate: -9, fix: null, pair: null, fresh: false, p, v: [0, 0, 0], a: [0, 0, 0], C: null, vv: 0, pv: 0, sp: 0 });
+    unpack(tr); this.tracks.push(tr); return tr;
+  }
+  predictTo(tr, t1) {
+    const dt = t1 - tr.t, T = TUNE, X = tr.X, u = tr.up, w = tr.roll; if (dt <= 0) return;
+    // the push swings along with the body, and a drone that's rolling is about to throttle up
+    if (t1 - tr.leant < 0.2) {
+      const F = this.leanOf(tr.v, tr.a), f = len(F), r = len(w), s = T.swing * dt, k = Math.min(r * T.gas, Math.max(0, this.most - f)) * (1 - Math.exp(-dt / 0.05)) * T.swing;
+      for (let i = 0; i < 3; i++) { const j = f * w[i] * s + u[i] * k; X[6 + i] += j; X[3 + i] += (j * dt) / 2; X[i] += (j * dt * dt) / 6; }
     }
-    this.tracks = this.tracks.filter((t) => !t.gone);
+    propagate(X, tr.P, dt, T.tone, (2 * (T.one * ENV.acc) ** 2) / T.tone);
+    const e = Math.exp(-dt / T.tr), q = T.qr * ENV.agile, [a, b, c] = tr.Pu, g = T.tr * (1 - e); for (let i = 0; i < 3; i++) { u[i] += w[i] * g; w[i] *= e; } const l = len(u) || 1; for (let i = 0; i < 3; i++) u[i] /= l;
+    tr.Pu = [a + 2 * g * b + g * g * c + (q * dt ** 3) / 3, (b + g * c) * e + (q * dt * dt) / 2, c * e * e + q * dt];
+    const p = [X[0], X[1], X[2]], v = [X[3], X[4], X[5]]; if (G.brake(p, v, this.map.obs)) for (let i = 0; i < 3; i++) { X[3 + i] = v[i]; X[6 + i] *= 0.5; } for (let i = 0; i < 3; i++) X[i] = p[i]; // drones brake for walls
+    unpack(tr); tr.t = t1;
+  }
+  // which way a drone moving like this has to be leaning: its props can only push along its own up
+  leanOf(v, a) { const k = (BODY.lin + this.spec.drone.quad * len(v)) / BODY.m; return [a[0] + k * v[0], a[1] + k * v[1], a[2] + k * v[2] + GR]; }
+  // a leaning drone looks narrower than it is. Undo that before turning pixels into metres
+  squash(up, ax) { return Math.sqrt(1 - Math.min(dot(up, ax.right) ** 2, dot(up, ax.up) ** 2)); }
+  update(tr, ray, fr, o) {
+    const mine = fr.from === this.id, t = fr.t, extra = mine ? 0 : 1, X = tr.X, P = tr.P, guess = tr.p;
+    if (ray.up && this.lean) { // it can see which way it leans
+      const r = (fr.cam.noise * (0.05 + 1.8 / ray.px)) ** 2 + 0.0004, [a, b, c] = tr.Pu, S = a + r, ka = a / S, kb = b / S, u = tr.up, w = tr.roll;
+      if (t - tr.leant > 0.3) { tr.up = ray.up.slice(); tr.roll = [0, 0, 0]; tr.Pu = [r, 0, 4]; } else {
+        for (let i = 0; i < 3; i++) { const e = ray.up[i] - u[i]; u[i] += ka * e; w[i] += kb * e; } const l = len(u), al = dot(u, w) / (l * l); for (let i = 0; i < 3; i++) { w[i] -= u[i] * al; u[i] /= l; } tr.Pu = [a - ka * a, b - ka * b, c - kb * b];
+      }
+      tr.leant = t;
+    }
+    const seen = t - tr.leant < 0.1, lean = seen ? tr.up : unit(this.leanOf(tr.v, tr.a)), wide = this.squash(lean, fr.ax), lnD = Math.log((fr.f * SPAN * wide) / ray.px), rr = ray.sr + (seen ? 0.03 : 0.07) ** 2;
+    for (const e of [ray.e1, ray.e2]) { // direction, one way then the other
+      const q = [X[0] - o[0], X[1] - o[1], X[2] - o[2]], d = len(q); fuse(X, P, 0, mul(e, 1 / d), -dot(e, q) / d, ray.sb + (extra * (quad3(this.offP, e) + 1e-4)) / (d * d) + (extra ? (0.17 * DEG) ** 2 : 0));
+    }
+    { const q = [X[0] - o[0], X[1] - o[1], X[2] - o[2]], d = len(q); fuse(X, P, 0, mul(q, 1 / (d * d)), lnD - Math.log(d), rr); } // distance, from its size
+    if (tr.leant === t) { // its push has to point along its up: sideways of that there can't be any
+      const [b1, b2] = side(tr.up), r = tr.Pu[0] + TUNE.leanr; for (const b of [b1, b2]) { const F = this.leanOf([X[3], X[4], X[5]], [X[6], X[7], X[8]]), n = Math.max(4, len(F)); fuse(X, P, 6, mul(b, 1 / n), -dot(b, F) / n, r); }
+    } else if (t - tr.leant > 0.3) { tr.up = unit(this.leanOf(tr.v, tr.a)); tr.roll = [0, 0, 0]; }
+    unpack(tr); tr[mine ? 'own' : 'mate'] = t; tr.hits++; tr.lastSeen = t; tr.seenAt = tr.p; tr.gap = 0; tr.sure = 1 / (1 + (1 - tr.sure) / tr.sure / 12);
+    if (ray.col === 'blue') tr.blue++; else if (ray.col === 'red') tr.blue = Math.max(0, tr.blue - 1);
+    if (tr.hits > 4 && tr.vv < (0.3 * ENV.spd) ** 2) { tr.avg += ((tr.sp - tr.avg) * 2) / Math.min(tr.hits, 5 * fr.cam.fps); if (tr.conf) this.top = Math.max(this.top, tr.sp - 2 * Math.sqrt(tr.vv)); }
+    if (tr.hits >= 3 && tr.sure > 0.9 && !tr.conf) { tr.conf = true; tr.fresh = true; }
+    const D = Math.exp(lnD); tr.fix = { mine, t, px: ray.px, f: fr.f, wide, d: D, sd: D * Math.sqrt(rr), guess, est: tr.p, z: add(o, ray.u, D), from: o, up: ray.up ? tr.up.slice() : null, far: dist(tr.p, o) };
+  }
+  // chance that a drone at p would have been picked out of this picture
+  chance(fr, o, p, m = 0.96) {
+    const e = sub(p, o), z = dot(e, fr.dir); if (z <= 0) return 0; const t = Math.tan((fr.fov * DEG) / 2) * m; if (Math.abs(dot(e, fr.ax.right)) > z * t || Math.abs(dot(e, fr.ax.up)) * G.ASPECT > z * t) return 0;
+    const c = spot((fr.f * SPAN * 0.9) / len(e)) * (1 - fr.cam.miss / 100); return c < 0.02 || G.blocked(this.map.sight, o, p) ? 0 : c;
+  }
+  process(fr, fresh) {
+    const t = fr.t, mine = fr.from === this.id, trs = this.tracks, o = mine ? fr.pos : add(fr.pos, this.off);
+    for (const tr of trs) this.predictTo(tr, t);
+    this.tagged = this.tagged.filter((g) => this.self.t - g.t < 1);
+    // the teammate is in some of these. Seeing each other also shows how far apart their two maps are
+    const pal = this.palAt(fr), rays = [];
+    fr.rays.forEach((ray, i) => { if (ray.col !== 'red' && pal && Math.acos(clamp(dot(ray.u, pal.u), -1, 1)) < pal.gate) { if (fresh) this.align(ray, fr, pal.p, null, mine); } else rays.push({ ray, i }); });
+    const pairs = [];
+    rays.forEach(({ ray }, i) => trs.forEach((tr, j) => {
+      if (t - tr.lastSeen > TUNE.hide && this.swarms.has(tr.key)) return; // lost ones only come back through found()
+      const q = sub(tr.p, o), d = len(q); if (d < 1e-3) return; const n = mul(q, 1 / d), c = dot(n, ray.u); if (c < 0.7) return;
+      const w = 1 / (d * d), ex = mine ? 0 : (this.offP[0] + 1e-4) * w + (0.17 * DEG) ** 2, r1 = -dot(ray.e1, n), r2 = -dot(ray.e2, n), r3 = Math.log((fr.f * SPAN * 0.92) / ray.px / d);
+      const s11 = quad3(tr.C, ray.e1) * w + ray.sb + ex, s22 = quad3(tr.C, ray.e2) * w + ray.sb + ex, s12 = bil3(tr.C, ray.e1, ray.e2) * w, s33 = quad3(tr.C, n) * w + ray.sr + 0.01, s13 = bil3(tr.C, ray.e1, n) * w, s23 = bil3(tr.C, ray.e2, n) * w;
+      const l11 = Math.sqrt(s11), l21 = s12 / l11, l22 = Math.sqrt(Math.max(1e-12, s22 - l21 * l21)), l31 = s13 / l11, l32 = (s23 - l31 * l21) / l22, l33 = Math.sqrt(Math.max(1e-9, s33 - l31 * l31 - l32 * l32));
+      const y1 = r1 / l11, y2 = (r2 - l21 * y1) / l22, y3 = (r3 - l31 * y1 - l32 * y2) / l33, m = y1 * y1 + y2 * y2 + y3 * y3; if (m < TUNE.gate) pairs.push([m + 2 * Math.log(l11 * l22 * l33) + (tr.conf ? 0 : 3), i, j]);
+    }));
+    pairs.sort((a, b) => a[0] - b[0]);
+    const ud = new Set(), ut = new Set(), both = [];
+    for (const [, i, j] of pairs) {
+      if (ud.has(i) || ut.has(j)) continue; ud.add(i); ut.add(j); const tr = trs[j], ray = rays[i].ray;
+      if (!mine && fresh && t - tr.own < 0.25 && tr.conf) this.align(ray, fr, tr.p, tr.C, false);
+      this.update(tr, ray, fr, o); both.push(tr);
+    }
+    for (const a of both) { a.pair = a.pair || {}; for (const b of both) if (a !== b) a.pair[b.key] = t; } // seen side by side: two different drones
+    const n = trs.length;
+    rays.forEach(({ ray, i: di }, i) => { if (ud.has(i) || ray.col === 'blue' || this.tagged.some((g) => t <= g.t + 0.05 && this.along(ray, o, g.p))) return; const tr = this.born(`${fr.from}.${fr.n}.${di}`, ray, fr, o, t); tr[mine ? 'own' : 'mate'] = t; });
+    // not where it should be visible: that's information too
+    for (let j = 0; j < n; j++) {
+      const tr = trs[j]; if (ut.has(j)) continue; const c = this.chance(fr, o, tr.p, 0.9); if (!c) continue; tr.gap += c;
+      const wide = Math.sqrt((tr.C[0] + tr.C[4] + tr.C[8]) / 3) / (dist(tr.p, o) * Math.tan((fr.fov * DEG) / 2)); tr.sure = 1 / (1 + (1 - tr.sure) / tr.sure / (1 - 0.8 * c * clamp(1.3 - 2 * wide, 0.1, 1)));
+    }
+    const spreadMax = (0.12 * ROOM[0]) ** 2;
+    this.tracks = trs.filter((tr) => {
+      if (this.dead.has(tr.key) || tr.blue > 2) return false; const big = (tr.C[0] + tr.C[4] + tr.C[8]) / 3 > spreadMax && t - tr.lastSeen > 0.7, sw = tr.conf && this.swarms.get(tr.key), keep = sw ? sw.sig < TUNE.give * ROOM[0] && t - tr.lastSeen < TUNE.quit : tr.sure > (tr.conf ? 0.08 : 0.03) && !big && t - tr.lastSeen < (tr.conf ? 9 : 1.2);
+      if (!keep && tr.conf && fresh) this.drop(tr); return keep; });
+    this.merge(t); for (const tr of this.tracks) if (tr.fresh) { tr.fresh = false; if (this.swarms.size) this.found(tr); }
+    if (fresh && fr.n % 4 === 0) this.cells.forEach((c, i) => { const k = this.chance(fr, o, c, 1.05); if (k) this.odds[i] *= 1 - 0.85 * k; });
+  }
+  along(ray, o, p) { const q = sub(p, o), d = len(q); return dot(q, ray.u) > d * Math.cos(Math.atan2(2.5 * ENV.tag, d) + 0.01); }
+  // where the other tagger should show up in this picture, as seen by whoever took it
+  palAt(fr) {
+    if (!this.mateAt || !this.share) return null; const mine = fr.from === this.id, m = this.mateAt, p = mine ? add(add(m.p, m.v, clamp(fr.t - m.t, -0.5, 0.5)), this.off) : this.nav.at(fr.t).p, o = mine ? fr.pos : add(fr.pos, this.off), q = sub(p, o), d = len(q); if (d < 0.1) return null;
+    return { p, u: mul(q, 1 / d), d, gate: 0.01 + (3 * Math.sqrt(this.offP[0] + 0.02 * ENV.len ** 0.5) + R) / d };
+  }
+  // The two taggers' maps are shifted against each other. Every time both see the same thing, that shift shows.
+  align(ray, fr, p, C, mine) {
+    const P = this.offP, dt = Math.max(0, fr.t - this.offT), n = this.spec.nav, q = ((4 * (n.drift * n.gps) ** 2) / n.tau) * dt; if (dt > 0) { P[0] += q; P[4] += q; P[8] += 2.25 * q; this.offT = fr.t; }
+    const o = mine ? fr.pos : add(fr.pos, this.off), sign = mine ? 1 : -1, v = sub(p, o), d = len(v); if (d < 0.3) return;
+    for (const e of [ray.e1, ray.e2]) { // only directions: they're the sharp part
+      const h = mul(e, sign / d), res = -dot(e, v) / d, r = ray.sb + (0.17 * DEG) ** 2 + (C ? (1.5 * quad3(C, e)) / (d * d) : (0.03 * ENV.len ** 0.5 / d) ** 2), k = [0, 1, 2].map((i) => P[i * 3] * h[0] + P[i * 3 + 1] * h[1] + P[i * 3 + 2] * h[2]), S = h[0] * k[0] + h[1] * k[1] + h[2] * k[2] + r; if ((res * res) / S > 12) continue;
+      for (let i = 0; i < 3; i++) { this.off[i] += (k[i] / S) * res * 0.5; for (let j = 0; j < 3; j++) P[i * 3 + j] -= (0.5 * k[i] * k[j]) / S; } // half weight: the same look repeats many times a second
+    }
+  }
+  // Something was just found (or tagged) at p. Is it one that was lost, or one nobody has seen before? Compare how
+  // densely the guesses of each lost drone fill the air there with how likely an undiscovered one is.
+  whose(p, t, skip) {
+    const g = this.grid, c = p.map((x, k) => clamp(Math.floor(x / this.cell[k]), 0, g[k] - 1)), air = this.cell[0] * this.cell[1] * this.cell[2]; let best = null, bd = this.odds[(c[2] * g[1] + c[1]) * g[0] + c[0]] / air;
+    for (const [key, s] of this.swarms) {
+      const old = this.tracks.find((x) => x.key === key); if (!old || old === skip || t - old.lastSeen < TUNE.hide) continue;
+      const reach = this.top * (t - old.lastSeen) + 1.5 * ENV.near; if (dist(p, old.seenAt) > reach) continue; // can't have got here
+      const h = Math.max(0.7 * ENV.near, 0.4 * s.sig), k = 0.5 / (h * h); let sum = 0; for (let i = 0; i < GUESSES; i++) { const o = i * 9, dx = s.x[o] - p[0], dy = s.x[o + 1] - p[1], dz = s.x[o + 2] - p[2]; sum += s.w[i] * Math.exp(-(dx * dx + dy * dy + dz * dz) * k); }
+      const d = (0.85 * sum) / (15.75 * h * h * h) + 0.15 / Math.min(4.19 * reach ** 3, ROOM[0] * ROOM[1] * ROOM[2]); if (d > bd) { bd = d; best = old; }
+    }
+    return best;
+  }
+  found(tr) {
+    const old = this.whose(tr.p, tr.t, tr); if (!old) return; const key = tr.key; this.swarms.delete(old.key); if (this.key === key) this.key = old.key; this.labels.delete(key);
+    tr.key = old.key; tr.avg = old.avg; this.tracks = this.tracks.filter((x) => x !== old); // same drone: keeps its name
+  }
+  // two memories of the same drone (say, one started by each tagger): keep the better one
+  merge(t) {
+    const T = this.tracks;
+    for (const a of T) for (const b of T) {
+      if (a === b || a.gone || b.gone || b.hits > a.hits || (a.pair && a.pair[b.key] > t - 3)) continue;
+      const e = sub(a.p, b.p), d = len(e); if (d > 1.5 * ENV.near + 0.2 * ENV.len) continue; const u = d > 1e-6 ? mul(e, 1 / d) : [1, 0, 0];
+      if ((d * d) / (quad3(a.C, u) + quad3(b.C, u) + (0.1 * ENV.near) ** 2 + (a.own > a.mate === b.own > b.mate ? 0 : quad3(this.offP, u))) > 6 || dist(a.v, b.v) > 3 * Math.sqrt(a.vv + b.vv) + 0.4 * ENV.spd) continue;
+      b.gone = true; a.own = Math.max(a.own, b.own); a.mate = Math.max(a.mate, b.mate); a.lastSeen = Math.max(a.lastSeen, b.lastSeen); a.sure = Math.max(a.sure, b.sure); a.conf = a.conf || b.conf;
+      if (this.key === b.key) this.key = a.key; if (!this.labels.has(a.key) && this.labels.has(b.key)) this.labels.set(a.key, this.labels.get(b.key));
+    }
+    this.tracks = T.filter((tr) => !tr.gone);
+  }
+  // gave up on it, but it's still out there: hand its guesses to the search map
+  drop(tr) {
+    const s = this.swarms.get(tr.key), [nx, ny] = this.grid; if (!s) return;
+    for (let i = 0; i < GUESSES; i++) { const o = i * 9, c = [0, 1, 2].map((k) => clamp(Math.floor(s.x[o + k] / this.cell[k]), 0, this.grid[k] - 1)); this.odds[(c[2] * ny + c[1]) * nx + c[0]] += s.w[i]; }
+  }
+  spread(now) { // unseen drones don't sit still: let the odds seep into neighbouring patches
+    if (now < this.spreadAt) return; this.spreadAt = now + 0.25; const [nx, ny, nz] = this.grid, o = this.odds, out = new Float64Array(o.length), k = Math.min(0.12, 0.25 * 0.35 * (this.top / this.cell[0]));
+    for (let z = 0; z < nz; z++) for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) { const i = (z * ny + y) * nx + x, v = o[i] * k; let left = o[i]; for (const [j, ok] of [[i - 1, x > 0], [i + 1, x < nx - 1], [i - nx, y > 0], [i + nx, y < ny - 1], [i - nx * ny, z > 0], [i + nx * ny, z < nz - 1]]) if (ok) { out[j] += v; left -= v; } out[i] += left; }
+    this.odds = out;
   }
 
   // ---- prediction ----
-  // step the blended motion forward: speed change and turn both fade, speed drifts to the dot's own average
+  // Fly it forward: the body keeps rolling for a moment, the push goes where its up goes, throttle rises with the
+  // roll. Then the push fades to whatever holds its speed, and nobody goes faster than the fastest one seen.
   flow(c, secs, out) {
-    const T = TUNE, imm = this.algo === 'imm'; let left = secs, k = 1;
-    while (left > 1e-9) {
-      const h = Math.min(ROLL_DT, left);
-      if (imm) {
-        const sp = len(c.v), want = clamp(sp + c.acc * T.aGain * h + ((c.avg - sp) * h) / T.ts, 0, 4 * ENV.spd), g = sp > 0.05 ? want / sp : 1;
-        c.v = rotate([c.v[0] * g, c.v[1] * g, c.v[2] * g], [c.w[0] * T.wGain * h, c.w[1] * T.wGain * h, c.w[2] * T.wGain * h]);
-        const fw = Math.exp(-h / T.tw); c.acc *= Math.exp(-h / T.ta); c.w = [c.w[0] * fw, c.w[1] * fw, c.w[2] * fw];
-      }
-      for (let i = 0; i < 3; i++) c.p[i] += c.v[i] * h;
-      G.brake(c.p, c.v, this.map.obs);
-      left -= h; if (out && k < out.length) out[k++] = c.p.slice();
+    const T = TUNE, set = this.spec.drone, p = c.p, v = c.v, u = c.up, w = c.roll, r = len(w), sp0 = len(v), cap = Math.max(sp0, this.top * 1.05), F = this.leanOf(v, c.a), f0 = len(F); let t = 0, k = 1; const n = u || (f0 > 0.1 ? mul(F, 1 / f0) : [0, 0, 1]);
+    while (secs - t > 1e-9) {
+      const h = Math.min(ROLL_DT, secs - t), m = t + h / 2, s = T.tu * (1 - Math.exp(-m / T.tu)), fade = Math.exp(-m / T.ta); let x = n[0] + w[0] * s, y = n[1] + w[1] * s, z = n[2] + w[2] * s; const l = (r ? Math.min(Math.max(this.most, f0), f0 + r * T.gas * (1 - Math.exp(-m / 0.02))) : f0) / Math.sqrt(x * x + y * y + z * z), sp = len(v), D = (BODY.lin + set.quad * sp) / BODY.m;
+      const ax = (x * l - D * v[0]) * fade, ay = (y * l - D * v[1]) * fade, az = (z * l - D * v[2] - GR) * fade; x = v[0] + ax * h; y = v[1] + ay * h; z = v[2] + az * h; c.a = [ax, ay, az];
+      const q = Math.sqrt(x * x + y * y + z * z) || 1e-9, g = Math.min(cap, Math.max(0, q + ((c.avg - q) * h) / T.ts)) / q; x *= g; y *= g; z *= g;
+      p[0] += ((v[0] + x) / 2) * h; p[1] += ((v[1] + y) / 2) * h; p[2] += ((v[2] + z) / 2) * h; v[0] = x; v[1] = y; v[2] = z; G.brake(p, v, this.map.obs);
+      t += h; if (out && k < out.length) out[k++] = p.slice();
     }
     return c;
   }
-  peek(tr, t) { return this.flow({ p: tr.p.slice(), v: tr.v.slice(), acc: tr.acc, w: tr.w, avg: tr.avg }, Math.max(0, t - tr.t)); }
-  sigma(tr, t) { const d = Math.max(0, t - tr.t), m = (a) => (a[0] + a[1] + a[2]) / 3; return Math.sqrt(Math.max(0, m(tr.pp) + 2 * m(tr.pv) * d + m(tr.vv) * d * d) + 0.35 * ENV.acc ** 2 * d * d * d); }
+  // a copy of a drone to fly forward from
+  model(tr) {
+    const s = this.swarms.get(tr.key); if (s) return { p: s.p.slice(), v: s.v.slice(), a: [0, 0, 0], up: null, roll: [0, 0, 0], avg: this.top * 0.8 };
+    const fresh = tr.t - tr.leant < 0.1; return { p: tr.p.slice(), v: tr.v.slice(), a: tr.a.slice(), up: fresh ? tr.up : null, roll: fresh ? tr.roll.slice() : [0, 0, 0], avg: Math.max(tr.avg, tr.sp * 0.8) };
+  }
+  peek(tr, t) { const s = this.swarms.get(tr.key); return this.flow(this.model(tr), Math.max(0, t - (s ? s.t : tr.t))); }
+  sigma(tr, t) { const s = this.swarms.get(tr.key); if (s) return s.sig; const d = Math.max(0, t - tr.t); return Math.sqrt(Math.max(0, (tr.C[0] + tr.C[4] + tr.C[8]) / 3 + 2 * tr.pv * d + tr.vv * d * d) + 0.08 * (TUNE.one * ENV.acc) ** 2 * d * d * d); }
   rollout(tr, t) { const out = new Array(HORIZON / ROLL_DT + 1), c = this.peek(tr, t); out[0] = c.p.slice(); this.flow(c, HORIZON + 1e-6, out); return out; }
 
-  // ---- deciding ----
-  intercept(roll, keep) { // first moment on a predicted path that it can reach in time
-    const { pos, vel } = this.self, { speed, accel } = this.spec, slow = G.blocked(this.map.obs, pos, roll[0], R) ? 1.25 : 1; let hit = -1;
-    for (let k = 0; k < roll.length; k++) {
-      const e = sub(roll[k], pos), d = len(e), need = G.driveTime(Math.max(0, d - ENV.tag), dot(vel, e) / Math.max(d, 1e-6), accel, speed) * slow;
-      if (keep) keep[k] = need;
-      if (hit < 0 && need <= k * ROLL_DT) { hit = k; if (!keep) break; }
-    }
-    const k = hit < 0 ? roll.length - 1 : hit;
-    return { p: roll[k], k, tau: hit < 0 ? k * ROLL_DT + dist(roll[k], pos) / speed : k * ROLL_DT, late: hit < 0 };
+  // ---- catching ----
+  // How hard it can push toward a new velocity, and how long that takes. Sideways and up share the thrust;
+  // down is different: nothing pulls a drone down but gravity, unless it may roll over and it's worth the trouble.
+  shove(v, dv) {
+    const set = this.spec.drone, mid = add(v, dv, 0.35), m = len(dv); if (m < 1e-6) return { h: 1, z: 1, th: 0, tz: 0 };
+    if (dv[2] >= 0 || (set.flip && Math.max(Math.hypot(dv[0], dv[1]), -dv[2]) > 7)) { const A = authority(set, mid, mul(dv, 1 / m)) + 1e-6, t = m / A + (dv[2] < 0 ? (0.2 * dv[2] * dv[2]) / (m * m) : 0); return { h: A, z: A, th: t, tz: t, all: true }; } // (rolling over takes a moment)
+    const h = Math.hypot(dv[0], dv[1]), Ah = h > 1e-6 ? authority(set, mid, [dv[0] / h, dv[1] / h, 0]) + 1e-6 : 1, Az = Math.max(1, DROP * GR - ((BODY.lin + set.quad * len(mid)) / BODY.m) * mid[2]);
+    return { h: Ah, z: Az, th: h / Ah, tz: -dv[2] / Az };
   }
+  // The first moment it can be where the drone will be, counting its own momentum: push as hard as it can
+  // until it's moving right, then coast there. `vf` is the velocity it has to reach.
+  intercept(roll, curve) {
+    const { p, v } = this.nav, V = this.spec.speed, lag = TUNE.react, p0 = add(p, v, lag), n = roll.length; let th = 0, tz = 0;
+    const reach = (at, T) => { // can it be at `at` in T seconds?
+      const e = sub(at, p0); let vf = v; tz = Math.min(tz, T); th = Math.min(th, T);
+      for (let i = 0; i < 2; i++) { // coming down is slow, but that's no reason to hold back sideways: be over it early and keep dropping
+        const wh = T - th / 2, wz = T - tz / 2; vf = [(e[0] - (v[0] * th) / 2) / wh, (e[1] - (v[1] * th) / 2) / wh, (e[2] - (v[2] * tz) / 2) / wz]; const s = this.shove(v, sub(vf, v)); th = Math.min(T, s.th); tz = Math.min(T, s.tz); if (s.th > T) return { ok: false, vf };
+      }
+      return { ok: Math.hypot(vf[0], vf[1], Math.max(vf[2], -0.4 * V)) <= V, vf };
+    };
+    if (curve) return roll.map((at) => { let lo = 0, hi = 12; for (let i = 0; i < 14; i++) { const m = (lo + hi) / 2; th = tz = 0; if (reach(at, m + 1e-3).ok) hi = m; else lo = m; } return hi + lag; }); // time to reach each point, for the plot
+    for (let k = 0; k < n; k++) {
+      const T = k * ROLL_DT - lag; if (T <= 0) { if (dist(roll[k], add(p, v, k * ROLL_DT)) < 0.7 * ENV.tag) return { p: roll[k], k, tau: k * ROLL_DT, vf: v, late: false }; continue; }
+      let r = reach(roll[k], T); if (!r.ok) continue;
+      let lo = Math.max(0.01, T - ROLL_DT), hi = T, at = roll[k]; // settle the exact moment
+      for (let i = 0; i < 4; i++) { const m = (lo + hi) / 2, f = (m + lag) / ROLL_DT, j = Math.min(n - 2, Math.floor(f)), q = add(roll[j], sub(roll[j + 1], roll[j]), f - j), s = reach(q, m); if (s.ok) { hi = m; r = s; at = q; } else lo = m; }
+      return { p: at, k, tau: hi + lag, vf: r.vf, late: false };
+    }
+    // further than it can plan in detail: assume the drone keeps going
+    const end = roll[n - 1], w = mul(sub(end, roll[n - 3]), 1 / (2 * ROLL_DT)), e = sub(end, p0), D = V * (HORIZON - lag) - 0.5 * dist(v, mul(unit(e), V)) * 0.5, a = dot(w, w) - V * V, b = dot(e, w) - V * D, c = dot(e, e) - D * D, disc = b * b - a * c; let s = 8;
+    if (disc >= 0) { const r = [(-b + Math.sqrt(disc)) / a, (-b - Math.sqrt(disc)) / a].filter((x) => x >= 0); if (r.length) s = Math.min(8, ...r); }
+    const at = add(end, w, Math.min(s, 3)).map((x, i) => clamp(x, R, ROOM[i] - R));
+    return { p: at, k: n - 1, tau: HORIZON + s, vf: mul(unit(sub(at, p0)), V), late: true };
+  }
+
+  // ---- deciding ----
   think() {
-    const { t: now, pos } = this.self, { speed } = this.spec, known = this.tracks.filter((tr) => tr.conf), predict = this.algo !== 'off';
-    const mate = this.share && this.mate && now - this.mate.t < 0.6 ? this.mate : null;
+    const now = this.self.t, { p: pos } = this.nav, { speed } = this.spec, known = this.tracks.filter((tr) => tr.conf), predict = this.algo !== 'off';
+    const mate = this.share && this.mate && now - this.mate.t < 0.6 ? this.mate : null; this.spread(now);
     this.plan = null;
+    for (const key of [...this.swarms.keys()]) { const tr = known.find((x) => x.key === key); if (!tr || now - tr.lastSeen < TUNE.hide) this.swarms.delete(key); }
+    if (predict) for (const tr of known) if (this.vanished(tr, now)) { let s = this.swarms.get(tr.key); if (!s) { const c = clone(tr); s = new Swarm(c, tr.t, this.rng, this.top, this.nav.p); this.swarms.set(tr.key, s); } s.fly(now, this.top, TUNE.jink * ENV.acc, this.map.obs, this.nav.p); }
+    // the ones not caught and not on its list are still undiscovered: that's how much there is to look for
+    this.hope = Math.max(0, this.count - this.caught - known.length); { const all = this.odds.reduce((a, b) => a + b, 0), f = all > 1e-9 ? Math.max(0.02, this.hope) / all : 0; for (let i = 0; i < this.odds.length; i++) this.odds[i] = f ? this.odds[i] * f : Math.max(0.02, this.hope) / this.odds.length; }
     if (!known.length) { this.scores = []; this.key = null; this.search(mate); return; }
+    const ahead = add(pos, this.nav.v, 0.6), T = TUNE, lost = (tr) => this.swarms.has(tr.key);
     const S = known.map((tr) => {
-      const age = now - tr.lastSeen, roll = predict ? this.rollout(tr, now) : [tr.fix ? tr.fix.z : tr.p, tr.fix ? tr.fix.z : tr.p], hit = this.intercept(roll), sig = predict ? this.sigma(tr, now) : 0;
-      return { tr, label: this.label(tr), p: roll[0], v: predict ? tr.v : [0, 0, 0], roll, hit, tau: hit.tau, age, sig, stick: tr.key === this.key ? (this.eta < 0.8 ? 1 : 0.5) : 0 };
+      const age = now - tr.lastSeen, roll = predict ? this.rollout(tr, now) : new Array(61).fill(tr.fix ? tr.fix.z : tr.p), hit = this.intercept(roll), sig = predict ? this.sigma(tr, now) : 0;
+      return { tr, label: this.label(tr), p: roll[0], v: predict ? tr.v : [0, 0, 0], roll, hit, tau: hit.tau, age, sig, far: dist(roll[12], ahead), hid: lost(tr) ? T.hid : 0, stick: tr.key === this.key ? T.loyal * (lost(tr) ? 0.4 : 1) : 0 };
     });
-    for (const q of S) q.J = q.tau + 0.25 * q.age + (0.6 * q.sig) / ENV.spd - q.stick;
-    let pick = S.reduce((b, q, i) => (q.J < S[b].J ? i : b), 0), spare = false;
+    this.gain = T.pace * speed; for (const q of S) { q.doubt = (T.blur * q.sig) / ENV.spd; q.J = q.far / this.gain + q.hid + q.doubt - q.stick; } // roughly the seconds until it's caught
+    // Going to look for drones nobody has seen is an option too. Its price goes up as there's less air left to check
+    const seek = T.seek + T.scarce / clamp(this.hope / 2, 0.05, 1), mine = S.map((q) => q.J), n = S.length;
+    let pick = mine.indexOf(Math.min(...mine)), spare = mine[pick] > seek - (this.mode === 'search' ? 1 : 0);
     if (mate) {
-      const k = now - mate.t, theirs = S.map((q) => {
-        let J = 1.5 + dist(q.p, mate.pos) / speed, bd = 0.9 * ENV.near; // it hasn't priced this one: guess from distance
-        for (const e of mate.list) { const d = dist([e.p[0] + e.v[0] * k, e.p[1] + e.v[1] * k, e.p[2] + e.v[2] * k], q.p); if (d < bd) { bd = d; J = e.J; } }
-        return J;
-      });
-      const mine = S.map((q) => q.J), rows = this.id < mate.from ? [mine, theirs] : [theirs, mine], me = this.id < mate.from ? 0 : 1;
-      let give;
-      if (S.length > 1) give = G.hungarian(rows); else give = rows[0][0] <= rows[1][0] ? [0, -1] : [-1, 0];
-      if (give[me] >= 0) pick = give[me]; else spare = true;
-      this.plan = { rows, give, me, spare, labels: S.map((q) => q.label) };
+      const at = add(add(mate.pos, mate.vel, now - mate.t + 0.6), this.off), same = this.pairUp(mate, S.map((q) => ({ key: q.tr.key, p: q.p, hid: q.hid > 0, sig: q.sig })));
+      const theirs = S.map((q, i) => (same[i] ? same[i].J : dist(q.p, at) / this.gain + q.hid + q.doubt)); // if it hasn't priced this one yet: guess
+      // columns: one tagger per drone, both on the same one (a second pair of eyes helps a little), go looking
+      const row = (J, looking) => [...J, ...J.map((x) => x + T.pair), seek - looking, seek - looking], a = row(mine, this.mode === 'search' ? 1 : 0), b = row(theirs, mate.mode === 'search' ? 1 : 0), me = this.id < mate.from ? 0 : 1;
+      const give = G.hungarian(me ? [b, a] : [a, b]).map((c) => (c >= 2 * n ? -1 : c % n)); if (give[me] >= 0) { pick = give[me]; spare = false; } else spare = true;
+      this.plan = { rows: me ? [theirs, mine] : [mine, theirs], give, me, spare, seek, labels: S.map((q) => q.label) };
     }
     this.scores = S;
-    if (spare) { this.key = null; this.search(mate, true); return; }
+    if (spare) { this.key = null; this.search(mate); return; }
     const q = S[pick];
-    if (q.tr.key !== this.key) { this.key = q.tr.key; this.decisions++; }
-    this.mode = 'chase'; this.eta = q.tau; this.roll = predict ? q.roll : null; this.aim = q.hit.p;
-    if (predict) { this.need = new Array(q.roll.length); this.hit = this.intercept(q.roll, this.need); if (q.tau < 0.25) this.aim = this.peek(q.tr, now + 0.08).p; } else { this.need = null; this.hit = q.hit; }
-    this.why = q; this.say = `Chasing ${q.label}` + (now - q.tr.own > 0.5 ? (now - q.tr.mate < 0.5 ? ', guided' : ', unseen') : '');
+    if (q.tr.key !== this.key) this.key = q.tr.key;
+    this.mode = 'chase'; this.roll = q.roll; this.rollT = now; this.aim = q.hit.p; this.hit = q.hit;
+    this.why = q; this.say = q.hid ? `Lost sight of ${q.label}` : `Chasing ${q.label}` + (now - q.tr.own > 0.5 && now - q.tr.mate < 0.5 ? ', guided' : '');
   }
-  search(mate, spare) {
-    const { t: now, pos } = this.self;
-    this.mode = 'search'; this.roll = null; this.need = null; this.hit = null; this.why = null; this.eta = 0; this.say = 'Searching';
+  // Looking away isn't losing it. It's lost once it isn't where it should be, something is in the way, or it's been too long
+  vanished(tr, now) {
+    const age = now - tr.lastSeen; if (this.swarms.has(tr.key)) return true; if (age < TUNE.hide + 0.05) return false;
+    return tr.gap > 2.5 || age > TUNE.old || G.blocked(this.map.sight, this.nav.p, this.peek(tr, now).p);
+  }
+  search(mate) {
+    const now = this.self.t, { p: pos } = this.nav; this.mode = 'search'; this.roll = null; this.hit = null; this.why = null; this.say = 'Searching';
     if (now < this.searchAt && this.aim) return;
-    this.searchAt = now + 0.3; this.path = null;
-    const range = this.spec.cam.range * 0.85; let best = -Infinity;
-    for (const v of this.cells) {
-      if (!G.free(this.map.obs, v, R + 0.15)) continue;
-      let gain = 0; for (let c = 0; c < this.cells.length; c++) { const old = Math.min(12, now - this.seen[c]); if (old > 1 && dist(this.cells[c], v) < range && !G.blocked(this.map.sight, v, this.cells[c])) gain += old; }
-      let J = gain - (4 * dist(v, pos)) / ENV.len;
-      if (mate && mate.aim) J -= 25 * Math.max(0, 4 - dist(v, mate.aim) / ENV.len); // the teammate is covering there
+    this.searchAt = now + 0.4; this.path = null; const range = (focal(this.spec.cam.px, this.spec.cam.fov / Math.min(2, this.spec.cam.zoom)) * SPAN) / 3.5; let best = -Infinity; const big = Math.max(...this.odds), all = this.odds.reduce((a, b) => a + b, 0) || 1;
+    this.cells.forEach((v, j) => {
+      if (j % 2 || !G.free(this.map.obs, v, R + 0.15)) return;
+      let gain = 0; for (let c = 0; c < this.cells.length; c++) if (this.odds[c] > 0.1 * big && dist(this.cells[c], v) < range && !G.blocked(this.map.sight, v, this.cells[c])) gain += this.odds[c];
+      let J = gain / all - (0.02 * dist(v, pos)) / ENV.len; if (mate && mate.aim) J -= 0.1 * Math.max(0, 4 - dist(v, mate.aim) / ENV.len); // the teammate is covering there
       if (J > best) { best = J; this.aim = v; }
-    }
+    });
   }
-  // the direction that would show the most space nobody has checked lately
-  gaze(near, cone) {
-    const { t: now, pos } = this.self, cam = this.spec.cam, vis = this.cells.map((c, i) => { const o = Math.min(12, now - this.seen[i]); return o > 0.7 && dist(c, pos) < cam.range && !G.blocked(this.map.sight, pos, c) ? o : 0; });
-    let best = null, bs = 0;
-    for (const g of GAZES) { if (near && dot(g, near) < cone) continue; const ax = G.camAxes(g); let s = 0; this.cells.forEach((c, i) => { if (!vis[i]) return; const q = G.toPicture(pos, g, cam.fov, c, ax); if (Math.abs(q.x) < 1 && Math.abs(q.y) < 1) s += vis[i]; }); s += near ? 0 : 3 * dot(g, this.self.dir); if (s > bs) { bs = s; best = g; } }
-    return [best, bs];
+
+  // It's behind something. Which way to fly so that the most guesses come into view soon, without falling behind?
+  hunt(s) {
+    const now = this.self.t; if (this.huntAt > now && this.huntFor === s) return this.way; this.huntAt = now + 0.12; this.huntFor = s;
+    const { p, v } = this.nav, V = this.spec.speed, far = (focal(this.spec.cam.px, this.spec.cam.fov / Math.min(2, this.spec.cam.zoom)) * SPAN) / 4, x = s.x; let best = -Infinity;
+    const dirs = AROUND.concat([unit(sub(s.p, p))]), q = [0, 0, 0], g = [0, 0, 0];
+    for (const d of dirs) for (const pace of [1, 0.45]) {
+      let J = 0.06 * dot(d, unit(v)), way = null; const V1 = V * pace;
+      for (const T of [0.6, 1.3]) {
+        for (let c = 0; c < 3; c++) q[c] = clamp(p[c] + v[c] * 0.25 + d[c] * V1 * (T - 0.25), R + 0.1, ROOM[c] - R - 0.1);
+        if (T < 1 && (!G.free(this.map.obs, q, R + 0.05) || G.blocked(this.map.obs, p, q, R))) { J = -Infinity; break; } way = way || q.slice();
+        for (let i = 0; i < GUESSES; i += 2) {
+          const o = i * 9; for (let c = 0; c < 3; c++) g[c] = x[o + c] + x[o + 3 + c] * T; const D = dist(q, g), w = s.w[i] * (T < 1 ? 1.2 : 0.8);
+          J += w * ((D < far && !G.blocked(this.map.sight, q, g) ? 1 : 0) - (TUNE.near * D) / V);
+        }
+      }
+      if (J > best) { best = J; this.way = way; this.pace = pace; }
+    }
+    return this.way;
+  }
+
+  // ---- looking ----
+  // where to point the camera and how far to zoom in
+  watch() {
+    const now = this.self.t, tr = this.mode === 'chase' ? this.target : null, { p: pos } = this.nav;
+    if (tr && now >= this.around) {
+      const s = this.swarms.get(tr.key); if (s) { if (now >= this.lookAt) { const g = this.bestShot(now, s); this.look = g.dir; this.fov = g.fov; this.lookAt = now + 0.1; } return; }
+      const at = this.algo === 'off' && tr.fix ? tr.fix.z : this.peek(tr, now + 0.01).p, e = sub(at, pos), d = Math.max(0.2, len(e)); this.look = mul(e, 1 / d); this.fov = this.zoomFor(tr, d, now);
+    } else if (now >= this.lookAt) { const g = this.bestShot(now); if (g) { this.look = g.dir; this.fov = g.fov; this.lookAt = now + g.time + 0.12; } else this.lookAt = now + 0.2; }
+  }
+  // zoom in until the drone is a good size in the picture, but never so far that it could slip out of the frame
+  zoomFor(tr, d, now) {
+    const cam = this.spec.cam, lo = cam.fov / cam.zoom; if (cam.zoom <= 1) return cam.fov; const age = now - tr.t + 0.12, slip = 3 * this.sigma(tr, now) + 0.5 * 3 * ENV.acc * 2 * age * age + SPAN, need = 2 * Math.atan(slip / d / 0.5) / DEG, px = TUNE.frame + (TUNE.frameFar - TUNE.frame) * clamp((d / ENV.near - 4) / 5, 0, 1), size = (2 * Math.atan((cam.px * SPAN) / (2 * px * d))) / DEG;
+    return clamp(Math.max(need, size), lo, cam.fov);
+  }
+  // the most useful direction and zoom to look right now: where drones it lost could be, where one it never saw
+  // could hide, and known ones it's losing track of. `mine` is the one it's hunting: its guesses count extra.
+  bestShot(now, mine) {
+    const cam = this.spec.cam, { p: pos, v: vel } = this.nav, big = Math.max(...this.odds), list = [], soon = add(pos, vel, 0.35), sight = this.map.sight, put = (e, w, on) => { const d = len(e) || 1; list.push([e[0] / d, e[1] / d, e[2] / d, d, on ? w : w / (1 + (d / (TUNE.nearby * ENV.len)) ** 2)]); };
+    for (const s of this.swarms.values()) {
+      const x = s.x, own = s === mine, step = own ? 1 : 3;
+      for (let i = 0; i < GUESSES; i += step) { const o = i * 9, q = [x[o] + x[o + 3] * 0.1, x[o + 1] + x[o + 4] * 0.1, x[o + 2] + x[o + 5] * 0.1], see = !G.blocked(sight, pos, q); if (see || own) put(sub(q, pos), s.w[i] * step * (own ? 1 : TUNE.other) * (see ? 1 : !G.blocked(sight, soon, add(q, [x[o + 3], x[o + 4], x[o + 5]], 0.25)) ? 0.35 : 0.04), own); }
+    }
+    this.cells.forEach((c, i) => { if (this.odds[i] >= 0.05 * big && !G.blocked(sight, pos, c)) put(sub(c, pos), this.odds[i] * TUNE.other * 0.3); });
+    for (const tr of this.tracks) if (!this.swarms.has(tr.key)) { const q = this.peek(tr, now).p; if (!G.blocked(sight, pos, q)) put(sub(q, pos), (tr.conf ? 0.3 : 0.4) * TUNE.other * Math.min(1, (now - tr.lastSeen) / 0.6)); }
+    if (!list.length) return null; const dirs = []; if (!mine) for (const pitch of [-32, 0, 32]) for (let y = 0; y < 10; y++) { const c = Math.cos(pitch * DEG), a = (y * Math.PI) / 5; dirs.push([Math.cos(a) * c, Math.sin(a) * c, Math.sin(pitch * DEG)]); }
+    list.sort((a, b) => b[4] - a[4]); for (const q of list.slice(0, 8)) dirs.push([q[0], q[1], q[2]]);
+    let best = null; const here = this.self.dir, mid = cam.zoom > 1 ? [1, 1.7, 2.9].filter((z) => z <= cam.zoom) : [1];
+    for (const z of mid) {
+      const fov = (2 * Math.atan(Math.tan((cam.fov * DEG) / 2) / z)) / DEG, t = Math.tan((fov * DEG) / 2) * 0.95, f = focal(cam.px, fov), zt = Math.abs(Math.log(this.self.fov / fov)) / this.spec.zoomRate;
+      for (const dir of dirs) {
+        const ax = G.camAxes(dir); let v = 0;
+        for (const q of list) { const c = q[0] * dir[0] + q[1] * dir[1] + q[2] * dir[2]; if (c < 0.3 || Math.abs(q[0] * ax.right[0] + q[1] * ax.right[1]) > c * t || Math.abs(q[0] * ax.up[0] + q[1] * ax.up[1] + q[2] * ax.up[2]) * G.ASPECT > c * t) continue; v += q[4] * spot((f * SPAN * 0.9) / q[3]); }
+        const time = Math.max(Math.acos(clamp(dot(dir, here), -1, 1)) / this.spec.camRate, zt), J = v / (time + 0.12); if (!best || J > best.J) best = { J, v, dir, fov, time };
+      }
+    }
+    return best;
   }
 
   // ---- moving ----
-  control() {
-    const { t: now, pos, dir } = this.self, { speed } = this.spec, obs = this.map.obs;
-    if (!this.aim) return { vel: [0, 0, 0], look: dir };
-    if (now >= this.planAt || !this.planFor || dist(this.planFor, this.aim) > 0.6 * ENV.len) { this.path = G.blocked(obs, pos, this.aim, R + 0.05) ? G.astar(this.map.grid, obs, pos, this.aim) : null; this.planAt = now + 0.2; this.planFor = this.aim.slice(); }
-    let go = this.aim; this.pathI = 0;
-    if (this.path) for (let i = this.path.length - 1; i >= 0; i--) if (i === 0 || !G.blocked(obs, pos, this.path[i], R + 0.03)) { go = this.path[i]; this.pathI = i; break; }
-    const e = sub(go, pos), d = len(e) || 1e-6, v = this.mode === 'search' ? Math.min(speed, d * 2, Math.sqrt(1.7 * ENV.brake * d)) : speed;
-    // it carries momentum: ask for extra against whatever part of its current velocity points the wrong way
-    const vel = e.map((x, i) => { const w = (x / d) * v; return w + TUNE.lead * (w - this.self.vel[i]); }), tr = this.target;
-    if (this.mode === 'chase' && tr) {
-      const at2 = unit(sub(this.algo === 'off' && tr.fix ? tr.fix.z : this.peek(tr, now).p, pos));
-      if (now < this.glanceEnd) return { vel, look: this.look };
-      this.look = at2;
-      // sure of its guess, or the teammate is watching the target: look around for a moment
-      const covered = now - tr.mate < 0.3;
-      if (now >= this.nextGlance && this.eta > (covered ? 0.6 : 0.9) && now - tr.lastSeen < 0.25) {
-        const [g, s] = this.gaze(at2, -0.35);
-        if (g && s > 12) { this.look = g; this.glanceEnd = now + Math.acos(clamp(dot(g, dir), -1, 1)) / this.spec.camRate + 0.12; this.nextGlance = now + (covered ? 0.8 : 1.3); } else this.nextGlance = now + 0.4;
-      }
-    } else if (now >= this.gazeAt) { this.look = this.gaze()[0] || dir; this.gazeAt = now + 0.3; }
-    return { vel, look: this.look || dir };
+  steer() {
+    const now = this.self.t, { p: pos, v } = this.nav, { speed } = this.spec, obs = this.map.obs, kv = 1 / TUNE.tau; if (!this.aim) return mul(v, -2);
+    const push = (want) => { const dv = sub(want, v), s = this.shove(v, dv), h = Math.hypot(dv[0], dv[1]), one = dv[2] >= 0 || s.all, kh = Math.min(kv, s.h / Math.max(1e-6, one ? len(dv) : h)), kz = one ? kh : Math.min(kv, s.z / -dv[2]); return [dv[0] * kh, dv[1] * kh, dv[2] * kz]; }, tr = this.mode === 'chase' ? this.target : null;
+    let goal = this.aim, vf = null; this.close = null;
+    const lost = tr && this.swarms.get(tr.key);
+    if (lost) { goal = this.aim = this.hunt(lost) || lost.p; this.roll = null; this.hit = null; this.rollT = 0; }
+    else if (tr) { // re-solve the catch with the latest picture
+      if (now - this.rollT > 0.024 || this.rollN !== tr.hits) { this.roll = this.algo === 'off' ? new Array(61).fill(tr.fix ? tr.fix.z : tr.p) : this.rollout(tr, now); this.rollT = now; this.rollN = tr.hits; this.hit = this.intercept(this.roll); }
+      goal = this.aim = this.hit.p; vf = this.hit.vf;
+    }
+    if (obs.length) { // something solid in the way: fly the A* path around it
+      if (now >= this.planAt || !this.planFor || dist(this.planFor, goal) > 0.6 * ENV.len) { this.path = G.blocked(obs, pos, goal, R + 0.05) ? G.astar(this.map.grid, obs, pos, goal) : null; this.planAt = now + 0.2; this.planFor = goal.slice(); }
+      if (this.path) { this.pathI = 0; let go = goal; for (let i = this.path.length - 1; i >= 0; i--) if (i === 0 || !G.blocked(obs, pos, this.path[i], R + 0.03)) { go = this.path[i]; this.pathI = i; break; } const e = sub(go, pos), d = len(e) || 1e-6; return push(mul(e, (tr ? speed : Math.min(speed, d * 2)) / d)); }
+    }
+    if (lost) { const e = sub(goal, pos); return push(mul(unit(e), speed * (this.pace || 1))); }
+    if (vf && dist(tr.p, pos) < TUNE.stick * ENV.near) { // close: stop thinking about a meeting point, stay on it
+      // match the velocity it's about to have and add all the closing speed that's left, straight along the line
+      // between them. If that line stops turning, the two must meet
+      const e0 = sub(this.roll[0], pos), d0 = len(e0), shut = -dot(sub(tr.v, v), e0) / Math.max(d0, 1e-3), tti = Math.max(0, d0 - 0.5 * ENV.tag) / Math.max(shut, 0.2 * speed), L = clamp(TUNE.tgo * tti, TUNE.leadMin, TUNE.lead);
+      const c = this.peek(tr, now + L), me = add(pos, v, L), e = sub(c.p, me), d = len(e);
+      { const vr = sub(tr.v, v), w = cross(e0, vr); this.close = { shut, tti: d0 / Math.max(shut, 0.01), L, turn: len(w) / (d0 * d0) / DEG }; } // only for the readout
+      const u = mul(e, 1 / Math.max(d, 1e-3)), al = dot(c.v, u), room = al * al + speed * speed - dot(c.v, c.v), most = room > 0 ? Math.sqrt(room) - al : 0;
+      const want = add(c.v, u, Math.min(TUNE.ck * d, Math.max(0, most))), l = len(want); if (l > speed) for (let i = 0; i < 3; i++) want[i] *= speed / l;
+      const a = push(want); for (let i = 0; i < 3; i++) a[i] += TUNE.ff * c.a[i]; return a;
+    }
+    if (vf) return push(vf);
+    const e = sub(goal, pos), d = len(e) || 1e-6; return push(mul(e, Math.min(0.85 * speed, d * 2, Math.sqrt(1.7 * ENV.brake * d)) / d));
   }
 }

@@ -1,14 +1,19 @@
 // Shared 3D geometry: the room, the obstacles and basic math. z is up, metres.
 export const ROOM = [12, 8, 6];
 export const R = 0.22; // every drone, out to its prop guards
+export const SPAN = 2 * R; // m across
 // The arena in use. `len` and `spd` say how much bigger and faster it is than the small room, so every
 // distance and speed a brain reasons with can scale along. ROOM is changed in place by setArena().
-export const ENV = { size: 'room', len: 1, spd: 1, near: 1, acc: 1, tag: 2 * R + 0.01, brake: 3.2 };
+export const ENV = { size: 'room', len: 1, spd: 1, near: 1, acc: 1, tag: 2 * R + 0.01, brake: 3.2, agile: 1 };
+// `cam` is what a normal camera is like there (pixels across, zoom lens, shutter time), `nav` how well a drone
+// can tell where it is, and `notice` how far off a red spots a tagger.
 export const SIZES = {
-  room: { dims: [12, 8, 6], len: 1, spd: 1, near: 1, gs: 0.5, tag: 2 * R + 0.01, blue: 3.2, red: 2.7, see: 1, drone: { lag: 0.04, power: 2.6, tilt: 38, quad: 0.02 } },
+  room: { dims: [12, 8, 6], len: 1, spd: 1, near: 1, gs: 0.5, tag: 2 * R + 0.01, blue: 3.2, red: 2.7, notice: 3.5, drone: { lag: 0.04, power: 2.6, tilt: 38, flip: false, quad: 0.02, pitch: 0.018 },
+    cam: { px: 0.25, zoom: 0, shutter: 0.008 }, nav: { hz: 20, white: 0.03, drift: 0.04, shared: 0, tau: 20, vel: 0.04, delay: 0.03 } }, // small indoor camera, beacons on the walls
   // open sky: racing drones with nine times their weight in thrust and a slimmer body. Nothing solid but the ground.
-  // `see` is a long lens. At these speeds passing within 3 m counts as a tag.
-  sky: { dims: [400, 260, 120], len: 33, spd: 14, near: 7, gs: 10, tag: 3, blue: 45, red: 30, see: 30, drone: { lag: 0.03, power: 9, tilt: 82, quad: 0.008 } },
+  // At these speeds passing within 3 m counts as a tag.
+  sky: { dims: [400, 260, 120], len: 33, spd: 14, near: 7, gs: 10, tag: 3, blue: 45, red: 30, notice: 90, drone: { lag: 0.03, power: 9, tilt: 88, flip: true, quad: 0.0042, pitch: 0.0303 },
+    cam: { px: 1, zoom: 1, shutter: 0.002 }, nav: { hz: 10, white: 0.35, drift: 0.9, shared: 0.7, tau: 45, vel: 0.12, delay: 0.1 } }, // full HD-ish camera with a zoom lens, ordinary GPS
 };
 // m/s^2 a drone can count on for stopping, once it has tilted back
 export function setBrake({ tilt, power }) { ENV.brake = Math.min(20, 0.418 * 9.81 * Math.min(Math.tan((tilt * Math.PI) / 180), Math.sqrt((0.92 * power) ** 2 - 1))); ENV.acc = ENV.brake / 3.2; }
@@ -46,7 +51,7 @@ export const ARENAS = {
   sky: [],
 };
 // clouds: puffs you can fly through but not see through
-const cloud = (x, y, z, k) => [[0, 0, 0, 1], [0.95, 0.15, -0.12, 0.74], [-0.95, -0.1, -0.14, 0.7], [0.25, 0.7, -0.16, 0.66], [-0.2, -0.65, -0.18, 0.62], [1.6, 0.05, -0.28, 0.44], [-1.55, 0.1, -0.28, 0.42]].map(([a, b, c, r]) => ({ c: [x + a * k, y + b * k, z + c * k], r: r * k }));
+const cloud = (x, y, z, k) => [[0, 0, 0, 1], [0.95, 0.15, -0.12, 0.74], [-0.95, -0.1, -0.14, 0.7], [0.25, 0.7, -0.16, 0.66], [-0.2, -0.65, -0.18, 0.62], [1.6, 0.05, -0.28, 0.44], [-1.55, 0.1, -0.28, 0.42]].map(([a, b, c, r]) => ({ c: [x + a * k, y + b * k, z + c * k], r: r * k, g: x }));
 export const CLOUDS = { room: [], sky: [cloud(105, 70, 66, 17), cloud(210, 190, 78, 21), cloud(305, 80, 58, 19), cloud(195, 60, 92, 13), cloud(330, 205, 88, 15), cloud(75, 195, 50, 16)].flat() };
 // distance along a ray to a wall-less obstacle set, up to max
 export function rayHit(obs, p, d, max) {
@@ -67,24 +72,30 @@ export function rayHit(obs, p, d, max) {
   }
   return best;
 }
+// Lines of sight get checked thousands of times a second, so every obstacle set is packed into flat arrays
+// once: balls (a cloud's puffs share one big ball around them that is checked first) and boxes.
+const PACKED = new WeakMap();
+function pack(obs) {
+  const groups = new Map(), box = []; obs.forEach((o, i) => { if (o.r) { const k = o.g ?? 'b' + i; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(o); } else box.push(...o.lo, ...o.hi); });
+  const sph = [], grp = []; for (const g of groups.values()) { const c = [0, 1, 2].map((k) => g.reduce((s, o) => s + o.c[k], 0) / g.length); grp.push(...c, Math.max(...g.map((o) => dist(o.c, c) + o.r)), sph.length / 4, sph.length / 4 + g.length); for (const o of g) sph.push(...o.c, o.r); }
+  const P = { sph: Float64Array.from(sph), grp: Float64Array.from(grp), box: Float64Array.from(box) }; PACKED.set(obs, P); return P;
+}
 // is the straight line a-b blocked, for something of radius pad?
 export function blocked(obs, a, b, pad = 0) {
-  const d = sub(b, a), L = len(d);
-  if (L < 1e-9) return false;
-  for (const o of obs) {
-    if (o.r) {
-      const t = clamp(dot(sub(o.c, a), d) / (L * L), 0, 1), q = [a[0] + d[0] * t, a[1] + d[1] * t, a[2] + d[2] * t];
-      if (dist(q, o.c) <= o.r + pad) return true;
-    } else {
-      let t0 = 0, t1 = 1, ok = true;
-      for (let i = 0; i < 3 && ok; i++) {
-        const lo = o.lo[i] - pad, hi = o.hi[i] + pad;
-        if (Math.abs(d[i]) < 1e-12) { ok = a[i] > lo && a[i] < hi; continue; }
-        const u = (lo - a[i]) / d[i], v = (hi - a[i]) / d[i];
-        t0 = Math.max(t0, Math.min(u, v)); t1 = Math.min(t1, Math.max(u, v));
-      }
-      if (ok && t0 < t1) return true;
+  if (obs.length === 0) return false; const { sph, grp, box } = PACKED.get(obs) || pack(obs);
+  const ax = a[0], ay = a[1], az = a[2], dx = b[0] - ax, dy = b[1] - ay, dz = b[2] - az, L2 = dx * dx + dy * dy + dz * dz; if (L2 < 1e-18) return false;
+  for (let g = 0; g < grp.length; g += 6) {
+    let ex = grp[g] - ax, ey = grp[g + 1] - ay, ez = grp[g + 2] - az, t = (ex * dx + ey * dy + ez * dz) / L2, r = grp[g + 3] + pad; t = t < 0 ? 0 : t > 1 ? 1 : t; ex -= dx * t; ey -= dy * t; ez -= dz * t; if (ex * ex + ey * ey + ez * ez > r * r) continue;
+    for (let i = grp[g + 4] * 4, n = grp[g + 5] * 4; i < n; i += 4) { ex = sph[i] - ax; ey = sph[i + 1] - ay; ez = sph[i + 2] - az; t = (ex * dx + ey * dy + ez * dz) / L2; r = sph[i + 3] + pad; t = t < 0 ? 0 : t > 1 ? 1 : t; ex -= dx * t; ey -= dy * t; ez -= dz * t; if (ex * ex + ey * ey + ez * ez <= r * r) return true; }
+  }
+  for (let i = 0; i < box.length; i += 6) {
+    let t0 = 0, t1 = 1, ok = true;
+    for (let k = 0; k < 3 && ok; k++) {
+      const o = k === 0 ? ax : k === 1 ? ay : az, d = k === 0 ? dx : k === 1 ? dy : dz, lo = box[i + k] - pad, hi = box[i + 3 + k] + pad;
+      if (d < 1e-12 && d > -1e-12) { ok = o > lo && o < hi; continue; }
+      const u = (lo - o) / d, v = (hi - o) / d; if (u < v) { if (u > t0) t0 = u; if (v < t1) t1 = v; } else { if (v > t0) t0 = v; if (u < t1) t1 = u; }
     }
+    if (ok && t0 < t1) return true;
   }
   return false;
 }
@@ -120,7 +131,7 @@ export function surfaces(p, obs, reach, f) {
 // a predicted position out of the walls. Changes p and v, true if it had to step in.
 // `react` is how long it takes to lean the other way before any braking happens.
 export function brake(p, v, obs, spare = 0.1, react = 0.1) {
-  let hit = false; const sp2 = v[0] * v[0] + v[1] * v[1] + v[2] * v[2], a = ENV.brake, up = Math.min(a, 5.5);
+  let hit = false; const sp2 = v[0] * v[0] + v[1] * v[1] + v[2] * v[2], a = ENV.brake, up = Math.min(a, 7.5);
   surfaces(p, obs, 1.4 + sp2 / (2 * up) + Math.sqrt(sp2) * react, (x, y, z, gap) => {
     if (gap < 0) { p[0] -= x * gap; p[1] -= y * gap; p[2] -= z * gap; }
     const b = z < -0.5 ? up : a, lost = b * react; // climbing, only gravity slows it down
@@ -132,6 +143,11 @@ export function brake(p, v, obs, spare = 0.1, react = 0.1) {
 
 // a camera: position, look direction, horizontal field of view, 4:3 picture
 export const ASPECT = 4 / 3;
+// how many pixels one radian covers: this decides how big a drone looks, and so whether it can be seen at all
+export const focal = (px, fov) => px / 2 / Math.tan((fov * DEG) / 2);
+// chance that the detector picks a drone out of one picture, by how many pixels wide it is there: a coin flip at
+// three pixels, and never for something under a pixel and a half
+export const spot = (s) => (s < 1.5 ? 0 : 1 / (1 + Math.exp((3 - s) / 0.55)));
 export function camAxes(dir) {
   const h = Math.hypot(dir[0], dir[1]) || 1e-9, right = [dir[1] / h, -dir[0] / h, 0];
   return { right, up: cross(right, dir) };
@@ -147,7 +163,7 @@ export function toPicture(pos, dir, fov, q, ax = camAxes(dir)) {
 let GS = 0.5, N = [24, 16, 12], NT = 4608;
 export function setArena(size, drone) {
   const a = SIZES[size]; a.dims.forEach((v, i) => { ROOM[i] = v; });
-  Object.assign(ENV, { size, len: a.len, spd: a.spd, near: a.near, tag: a.tag });
+  Object.assign(ENV, { size, agile: a.drone.flip ? 1 : 0.3, len: a.len, spd: a.spd, near: a.near, tag: a.tag });
   GS = a.gs; N = ROOM.map((v) => Math.round(v / GS)); NT = N[0] * N[1] * N[2]; setBrake(drone);
 }
 const at = (i, j, k) => (k * N[1] + j) * N[0] + i, ctr = (c) => [(c % N[0] + 0.5) * GS, (((c / N[0]) | 0) % N[1] + 0.5) * GS, (((c / (N[0] * N[1])) | 0) + 0.5) * GS];
@@ -191,13 +207,6 @@ export function astar(grid, obs, a, b) {
   return pts;
 }
 
-// seconds to cover d metres starting at v0 toward it, accelerating at a up to vm
-export function driveTime(d, v0, a, vm) {
-  v0 = clamp(v0, -vm, vm);
-  if (v0 < 0) return -v0 / a + driveTime(d + (v0 * v0) / (2 * a), 0, a, vm);
-  const d1 = (vm * vm - v0 * v0) / (2 * a);
-  return d1 >= d ? (-v0 + Math.sqrt(v0 * v0 + 2 * a * d)) / a : (vm - v0) / a + (d - d1) / vm;
-}
 // Hungarian algorithm: cheapest way to give every row its own column (rows <= columns)
 export function hungarian(C) {
   const n = C.length, m = C[0].length, u = new Float64Array(n + 1), v = new Float64Array(m + 1), p = new Int32Array(m + 1), way = new Int32Array(m + 1);

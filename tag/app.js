@@ -9,9 +9,9 @@ const n2 = (v) => (v < -0.004 ? '−' : '') + Math.abs(v).toFixed(2);
 const NAME = ['A', 'B'], COL = ['#6b97ff', '#3ecfa3'], BONE = '230,233,233';
 
 // ---------------- state ----------------
-const DEF = { reds: 12, dodge: false, wild: 1, obstacles: true, algo: 'imm', share: true, cam: 'normal', tscale: 1, math: true, mind: true, hide: false };
+const DEF = { reds: 12, react: true, wild: 1, obstacles: true, algo: 'lean', share: true, gps: 1, cam: 'normal', tscale: 1, math: true, mind: true, hide: false };
 const S = Object.assign({}, DEF, { size: 'room', cs: {}, ds: {}, paused: false, me: 0, main: 0 });
-// each place comes with its own speeds, drone build and camera range
+// each place comes with its own speeds, drone build and cameras
 function kit() { const k = E.SIZES[S.size]; S.speed = k.blue; S.red = k.red; Object.assign(S.ds, k.drone); Object.assign(S.cs, E.camFor(S.cam || 'normal', S.size)); }
 kit();
 const seedIn = parseInt(new URLSearchParams(location.search).get('seed'), 10);
@@ -19,7 +19,7 @@ let seed = seedIn > 0 ? seedIn : newSeed();
 const app = $('#app'), stage = $('#stage');
 let sim, acc = 0, shown = false, trails = [], spin = [], falls = [], noted = 0;
 function start() {
-  sim = new E.Sim({ seed, reds: S.reds, dodge: S.dodge, wild: S.wild, speed: S.speed, red: S.red, size: S.size, obstacles: S.obstacles, algo: S.algo, share: S.share, cam: Object.assign({}, S.cs), drone: S.ds });
+  sim = new E.Sim({ seed, reds: S.reds, react: S.react, gps: S.gps, wild: S.wild, speed: S.speed, red: S.red, size: S.size, obstacles: S.obstacles, algo: S.algo, share: S.share, cam: Object.assign({}, S.cs), drone: S.ds });
   acc = 0; shown = false; trails = sim.balls.map(() => []); falls = sim.balls.map(() => []); noted = 0; spin = sim.balls.map(() => [0, 1, 2, 3]);
   $('#done').hidden = true; build(); paintMath();
 }
@@ -144,13 +144,16 @@ function orbit(r) {
   }
   put(V.dist); cam.setViewOffset(r.w, r.h, 0, V.dy, r.w, r.h);
 }
-// exactly the frame the brain last got: that camera position, and the world as it was when the shutter clicked
+// exactly the frame the brain last got: from where the camera really was, zoomed as it was, and the world as it
+// was when the shutter clicked
 function robotEye(i, r) {
-  const b = sim.balls[i], f = b.brain.last || { t: sim.t, pos: b.p, dir: b.dir, cam: sim.spec.cam, dets: [] };
-  cam.clearViewOffset(); cam.aspect = r.w / r.h; cam.fov = (2 * Math.atan(Math.tan((f.cam.fov * DEG) / 2) / E.ASPECT)) / DEG;
-  cam.position.set(...f.pos); cam.lookAt(f.pos[0] + f.dir[0], f.pos[1] + f.dir[1], f.pos[2] + f.dir[2]);
-  return f;
+  const b = sim.balls[i], f = b.brain.last, shot = (f && b.shots.find((q) => q.n === f.n)) || { t: sim.t, pos: b.p, dir: b.dir, fov: b.fov }, e = { t: shot.t, pos: shot.pos, dir: shot.dir, fov: shot.fov, dets: f ? f.dets : [], off: f ? E.sub(shot.pos, f.pos) : [0, 0, 0] };
+  cam.clearViewOffset(); cam.aspect = r.w / r.h; cam.fov = (2 * Math.atan(Math.tan((e.fov * DEG) / 2) / E.ASPECT)) / DEG;
+  cam.position.set(...e.pos); cam.lookAt(e.pos[0] + e.dir[0], e.pos[1] + e.dir[1], e.pos[2] + e.dir[2]);
+  return e;
 }
+// how far away a drone can be and still be four pixels wide
+const reach = (fov) => (E.focal(sim.spec.cam.px, fov) * E.SPAN) / 4;
 function pose(P, Q, D, t) {
   sim.balls.forEach((b, i) => {
     const m = meshes[i], u = m.userData, [w, x, y, z] = Q[i]; m.position.set(...P[i]); u.body.quaternion.set(x, y, z, w);
@@ -161,10 +164,10 @@ function pose(P, Q, D, t) {
   });
 }
 function frustum(b) {
-  const a = cone.geometry.attributes.position.array, c = sim.spec.cam, ax = E.camAxes(b.dir), t = Math.tan((c.fov * DEG) / 2), side = RAYS / 4; a[0] = b.p[0]; a[1] = b.p[1]; a[2] = b.p[2];
+  const a = cone.geometry.attributes.position.array, far = reach(b.fov), ax = E.camAxes(b.dir), t = Math.tan((b.fov * DEG) / 2), side = RAYS / 4; a[0] = b.p[0]; a[1] = b.p[1]; a[2] = b.p[2];
   for (let i = 0; i < RAYS; i++) {
     const u = ((i % side) / side) * 2 - 1, q = Math.floor(i / side), x = [u, 1, -u, -1][q], y = [1, -u, -1, u][q];
-    const d = E.unit(b.dir.map((f, k) => f + ax.right[k] * x * t + (ax.up[k] * y * t) / E.ASPECT)); let L = c.range;
+    const d = E.unit(b.dir.map((f, k) => f + ax.right[k] * x * t + (ax.up[k] * y * t) / E.ASPECT)); let L = far;
     for (let k = 0; k < 3; k++) if (d[k]) L = Math.min(L, ((d[k] > 0 ? ROOM[k] : 0) - b.p[k]) / d[k]);
     L = E.rayHit(sim.sight, b.p, d, L); for (let k = 0; k < 3; k++) a[(i + 1) * 3 + k] = b.p[k] + d[k] * L;
   }
@@ -183,9 +186,8 @@ function render() {
     }
     if (i && meshes[i - 1]) meshes[i - 1].visible = false;
     if (i === 0) { if (S.hide) sim.balls.forEach((b, k) => { if (b.kind !== 'tagger') meshes[k].visible = false; }); if (S.mind) frustum(sim.balls[S.me]); }
-    if (i) sim.balls.forEach((b, k) => { if (k !== i - 1 && meshes[k].position.distanceTo(cam.position) > f.cam.range) meshes[k].visible = false; }); // too far for its camera to make out
     cone.visible = i === 0 && S.mind; for (const o of obsG.children) o.material = o.userData.cloud ? (i ? mats.cloud : mats.haze) : i ? mats.solid : mats.glass;
-    const sky = S.size === 'sky'; scene.fog.near = i ? f.cam.range * 0.8 : 1200; scene.fog.far = i ? f.cam.range * (sky ? 7 : 3.6) : 3200; cam.near = sky && !i ? 20 : 0.05;
+    const sky = S.size === 'sky'; scene.fog.near = i ? (sky ? 250 : 9) : 1200; scene.fog.far = i ? (sky ? 2600 : 40) : 3200; cam.near = sky && !i ? 20 : 0.05;
     if (dome) dome.position.copy(cam.position);
     renderer.shadowMap.needsUpdate = i === order[0]; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); renderer.clear(); renderer.render(scene, cam);
     for (const b of [0, 1]) meshes[b].visible = true;
@@ -214,6 +216,7 @@ function drawArena(r) {
     if (b.kind === 'out' || (S.hide && b.kind === 'red')) return;
     const f = P([b.p[0], b.p[1], 0]); g.strokeStyle = b.kind === 'red' ? sky ? 'rgba(255,68,51,.45)' : 'rgba(255,68,51,.38)' : COL[b.id] + (sky ? 'aa' : '88'); g.lineWidth = 1; line([P(b.p), f]); if (f) { g.fillStyle = g.strokeStyle; circle(f, sky ? 1.5 : 2); g.fill(); }
     const at = P(b.p); if (at && sky) { g.fillStyle = b.kind === 'red' ? '#ff4433' : COL[b.id]; circle(at, big ? 3.6 : 2.6); g.fill(); } // too small to see from out here
+    if (at && big && b.kind === 'red' && b.act !== 'calm') txt('!', at[0], at[1] - (sky ? 11 : px(b.p, R) + 9), '#ffb1a6', 14); // it has noticed them
     if (b.kind !== 'red' || !big) return;
     g.fillStyle = '#ff4433'; const tr = trails[i]; tr.forEach((q, k) => { const p = P(q); if (!p) return; g.globalAlpha = (0.55 * (k + 1)) / tr.length; circle(p, 1.7); g.fill(); }); g.globalAlpha = 1;
   });
@@ -221,16 +224,18 @@ function drawArena(r) {
   const pa = P(sim.balls[0].p), pb = P(sim.balls[1].p);
   if (S.share && pa && pb) { // the radio: a pulse each way whenever the last picture had something in it
     g.strokeStyle = `rgba(${BONE},.28)`; g.lineWidth = 1; g.setLineDash([2, 5]); line([pa, pb]); g.setLineDash([]);
-    for (const i of [0, 1]) { const l = sim.balls[i].brain.last; if (!l || !l.dets.some((d) => d.red)) continue; const [s, e] = i ? [pb, pa] : [pa, pb]; for (let k = 0; k < 3; k++) { const u = (now * 1.4 + k / 3) % 1; g.fillStyle = COL[i]; circle([s[0] + (e[0] - s[0]) * u, s[1] + (e[1] - s[1]) * u], 2.6); g.fill(); } }
+    for (const i of [0, 1]) { const l = sim.balls[i].brain.last; if (!l || !l.dets.length) continue; const [s, e] = i ? [pb, pa] : [pa, pb]; for (let k = 0; k < 3; k++) { const u = (now * 1.4 + k / 3) % 1; g.fillStyle = COL[i]; circle([s[0] + (e[0] - s[0]) * u, s[1] + (e[1] - s[1]) * u], 2.6); g.fill(); } }
   }
   if (big) [pa, pb].forEach((p, i) => p && txt(NAME[i], p[0] - px(sim.balls[i].p, R) - 8, p[1], COL[i], 14));
   if (!S.mind || !big) return;
+  // out of sight: every place it could be by now
+  for (const [key, w] of br.swarms) { const tgt = key === br.key; if (!tgt && !S.hide) continue; g.fillStyle = tgt ? '#fff' : COL[S.me]; for (let i = 0; i < E.GUESSES; i++) { const p = P([w.x[i * 9], w.x[i * 9 + 1], w.x[i * 9 + 2]]); if (!p) continue; g.globalAlpha = clamp(w.w[i] * E.GUESSES * 0.4, 0.12, 0.6); circle(p, sky ? 1.5 : 1.8); g.fill(); } g.globalAlpha = 1; }
   for (const tr of br.tracks) {
-    if (!tr.conf || (sky && tr.key !== br.key && !S.hide)) continue;
+    if (!tr.conf || br.swarms.has(tr.key) || (sky && tr.key !== br.key && !S.hide)) continue;
     const q = br.peek(tr, now).p, p = P(q); if (!p) continue;
     const s = br.sigma(tr, now), tgt = tr.key === br.key, col = COL[secondHand(tr) ? 1 - S.me : S.me];
-    g.strokeStyle = tgt ? '#fff' : col; g.lineWidth = tgt ? 2 : 1.4; g.globalAlpha = tgt ? 1 : clamp(1 - (s / len) * 0.45, 0.3, 0.9); circle(p, px(q, clamp(2 * s, 0.32 * len, 1.2 * len)));
-    if (S.hide) { g.fillStyle = 'rgba(255,68,51,.3)'; g.fill(); } g.stroke(); txt(br.label(tr), p[0], p[1] - px(q, 0.32 * len) - 8, tgt ? '#fff' : col); g.globalAlpha = 1;
+    g.strokeStyle = tgt ? '#fff' : col; g.lineWidth = tgt ? 2 : 1.4; g.globalAlpha = tgt ? 1 : clamp(1 - (s / len) * 0.45, 0.3, 0.9); circle(p, px(q, clamp(2 * s, 0.32 * Math.min(len, 14), 1.2 * len)));
+    if (S.hide) { g.fillStyle = 'rgba(255,68,51,.3)'; g.fill(); } g.stroke(); txt(br.label(tr), p[0], p[1] - px(q, 0.32 * Math.min(len, 14)) - 8, tgt ? '#fff' : col); g.globalAlpha = 1;
   }
   if (!sky) { // its thrust, along its own up: the only push it has
     const d = me.drone, k = (d.thrust / (E.BODY.m * E.g * sim.set.power)) * 1.95 * Math.min(len, 25), a = P(me.p), b = P([me.p[0] + d.R[2] * k, me.p[1] + d.R[5] * k, me.p[2] + d.R[8] * k]);
@@ -271,48 +276,60 @@ function noteFalls() {
   if (t - noted < 0.07) return; noted = t; sim.balls.forEach((b, i) => { if (b.kind === 'out' && b.downT === null) falls[i].push([b.p.slice(), t]); });
 }
 function drawEye(i, r, f) {
-  rc = r; const br = sim.balls[i].brain, big = S.main === i + 1, fs = big ? 13 : 11.5, seen = [];
+  rc = r; const b = sim.balls[i], br = b.brain, big = S.main === i + 1, fs = big ? 13 : 11.5, wide = sim.spec.cam.px, at = (p) => P(p.map((x, k) => x + f.off[k])); // its map is a little off, so line that up with what the lens saw
   g.lineWidth = big ? 2 : 1.5;
-  for (const d of f.dets) { // what the detector reported for this frame, errors and all
-    const p = P(d.p); if (!p) continue; const s = Math.max(5, px(d.p, R * 1.3)); g.strokeStyle = d.red ? '#ff6a5c' : COL[1 - i]; g.strokeRect(p[0] - s, p[1] - s, s * 2, s * 2); if (d.red) seen.push(p);
+  for (const d of f.dets) { // what the detector reported: a spot in the picture and a size in pixels, nothing else
+    const x = r.x + ((d.x + 1) / 2) * r.w, y = r.y + ((1 - d.y) / 2) * r.h, k = Math.max(5, ((d.px / wide) * r.w) / 2 + 3); g.strokeStyle = d.col === 'blue' ? COL[1 - i] : d.col === 'red' ? '#ff6a5c' : '#c9d2d6'; g.strokeRect(x - k, y - k, k * 2, k * 2);
   }
   if (S.size === 'sky') drawDowns(f.t, big);
-  if (S.mind) for (const tr of br.tracks) {
-    if (!tr.conf) continue; const q = tr.t < f.t ? br.peek(tr, f.t).p : tr.p, p = P(q); if (!p || p[0] < r.x || p[0] > r.x + r.w || p[1] < r.y || p[1] > r.y + r.h) continue;
-    const tgt = tr.key === br.key, sec = secondHand(tr), col = tgt ? '#fff' : sec ? COL[1 - i] : COL[i], s = Math.max(6, px(q, R * 1.5));
-    if (sec) { g.strokeStyle = col; g.lineWidth = big ? 2 : 1.5; g.setLineDash([4, 3]); circle(p, s); g.stroke(); g.setLineDash([]); } // can't see it, but the teammate told it
-    if (tgt && br.roll) { g.strokeStyle = COL[i]; g.lineWidth = 2; line(br.roll.slice(0, br.hit.k + 1).map(P)); const h = P(br.hit.p); if (h) { g.fillStyle = '#fff'; gem(h, big ? 6 : 4); } }
-    if (tgt || big || S.size !== 'sky') txt(br.label(tr), p[0], p[1] - s - 8, col, fs);
+  if (S.mind) {
+    const hunt = br.swarms.get(br.key); if (hunt) { g.fillStyle = '#fff'; g.strokeStyle = 'rgba(10,15,25,.55)'; g.lineWidth = 1; g.globalAlpha = 0.85; for (let j = 0; j < E.GUESSES; j++) { const p = at([hunt.x[j * 9], hunt.x[j * 9 + 1], hunt.x[j * 9 + 2]]); if (!p) continue; circle(p, big ? 3 : 2.1); g.fill(); g.stroke(); } g.globalAlpha = 1; }
+    for (const tr of br.tracks) {
+      if (!tr.conf || br.swarms.has(tr.key)) continue; const q = tr.t < f.t ? br.peek(tr, f.t).p : tr.p, p = at(q); if (!p || p[0] < r.x || p[0] > r.x + r.w || p[1] < r.y || p[1] > r.y + r.h) continue;
+      const tgt = tr.key === br.key, sec = secondHand(tr), col = tgt ? '#fff' : sec ? COL[1 - i] : COL[i], k = Math.max(8, px(q, R) + 6);
+      if (sec) { g.strokeStyle = col; g.lineWidth = big ? 2 : 1.5; g.setLineDash([4, 3]); circle(p, k); g.stroke(); g.setLineDash([]); } // can't see it, but the teammate told it
+      if (tgt && br.roll) { g.strokeStyle = COL[i]; g.lineWidth = 2; line(br.roll.slice(0, Math.min(br.hit.k, 24) + 1).map(at)); }
+      if (tgt) { g.strokeStyle = '#fff'; g.lineWidth = big ? 2.4 : 1.8; const m = k + 3, c = m * 0.45; for (const [u, w] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) line([[p[0] + u * m, p[1] + w * (m - c)], [p[0] + u * m, p[1] + w * m], [p[0] + u * (m - c), p[1] + w * m]]); }
+      if (tgt || big || S.size !== 'sky') txt(br.label(tr) + (tgt && tr.fix && big ? ` · ${tr.fix.far.toFixed(S.size === 'sky' ? 0 : 1)} m` : ''), p[0], Math.max(r.y + 12, p[1] - k - 11), col, fs);
+    }
   }
+  const zoom = Math.tan((sim.spec.cam.fov * DEG) / 2) / Math.tan((f.fov * DEG) / 2); if (sim.spec.cam.zoom > 1) { g.font = `700 ${big ? 14 : 12.5}px system-ui,sans-serif`; g.textAlign = 'right'; g.textBaseline = 'top'; g.lineWidth = 4; g.strokeStyle = 'rgba(10,15,25,.8)'; const t = `${zoom.toFixed(1)}×`; g.strokeText(t, r.x + r.w - 9, r.y + 7); g.fillStyle = '#fff'; g.fillText(t, r.x + r.w - 9, r.y + 7); }
   if (big) cap.textContent = `What ${NAME[i]} got ${Math.round((sim.t - f.t) * 1000)} ms after it happened. Dashed: told by ${NAME[1 - i]}.`;
 }
 
 // ---------------- live math ----------------
-const el = {}; for (const id of ['math', 'who', 'k0', 'k1', 'k2', 'kn', 'mu', 'muS', 'mv', 'fut', 'fn', 'hit', 'cost', 'team', 'tn', 'left', 'time', 'sMu', 'sPred', 'sHit', 'plot', 'know', 'hm', 'radio', 'mot', 'ax', 'ay', 'az', 'lift', 'fl']) el[id] = $('#' + id);
-el.fut.innerHTML = [0, 0.5, 1, 1.5].map((t) => `<tr><td>${t ? t + ' s' : 'now'}</td><td></td><td></td><td></td><td></td></tr>`).join('');
+const el = {}; for (const id of ['math', 'who', 'n0', 'n1', 'nn', 'fixN', 'k0', 'k1', 'kn', 'mu', 'mv', 'hitE', 'fut', 'fn', 'hit', 'cost', 'team', 'tn', 'left', 'time', 'sMu', 'sPred', 'sHit', 'plot', 'know', 'hm', 'radio', 'mot', 'ax', 'ay', 'az', 'lift', 'fl']) el[id] = $('#' + id);
+el.fut.innerHTML = [0, 0.25, 0.5, 1].map((t) => `<tr><td>${t ? t + ' s' : 'now'}</td><td></td><td></td><td></td><td></td></tr>`).join('');
 const KN = 6, kb = el.know.tBodies[0]; kb.innerHTML = '<tr><td>&nbsp;</td><td></td><td></td><td></td></tr>'.repeat(KN);
 const futC = [...el.fut.rows].map((r) => [...r.cells]), knC = [...kb.rows], muR = [...el.mu.children], plot = el.plot, pg = plot.getContext('2d');
 function drawPlot(br) {
-  const w = plot.clientWidth, h = plot.clientHeight, d = V.dpr; if (!w || !br.need) return;
+  const w = plot.clientWidth, h = plot.clientHeight, d = V.dpr; if (!w || !br.roll) return; const need = br.intercept(br.roll, true);
   if (plot.width !== Math.round(w * d)) { plot.width = Math.round(w * d); plot.height = Math.round(h * d); }
   const c = pg, L = 4, B = 20, TT = 8, M = 3, x = (t) => L + (t / M) * (w - L - 6), y = (v) => h - B - (Math.min(v, M * 1.1) / M) * (h - B - TT), me = COL[S.me];
   c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, w, h); c.font = '12.5px "Familjen Grotesk",system-ui,sans-serif'; c.fillStyle = '#9aa6ae'; c.strokeStyle = `rgba(${BONE},.1)`; c.lineWidth = 1; c.beginPath();
   for (let t = 0; t <= M; t++) { c.moveTo(x(t), TT); c.lineTo(x(t), h - B); c.textAlign = t === 0 ? 'left' : t === M ? 'right' : 'center'; c.fillText(t + ' s', x(t), h - 4); } c.stroke();
   c.lineWidth = 2; c.strokeStyle = '#9aa6ae'; c.beginPath(); c.moveTo(x(0), y(0)); c.lineTo(x(M), y(M)); c.stroke();
-  c.save(); c.beginPath(); c.rect(0, 0, w, h - B); c.clip(); c.strokeStyle = me; c.lineWidth = 2.6; c.lineJoin = 'round'; c.beginPath(); br.need.forEach((v, k) => c[k ? 'lineTo' : 'moveTo'](x(k * E.ROLL_DT), y(v))); c.stroke(); c.restore();
+  c.save(); c.beginPath(); c.rect(0, 0, w, h - B); c.clip(); c.strokeStyle = me; c.lineWidth = 2.6; c.lineJoin = 'round'; c.beginPath(); need.forEach((v, k) => c[k ? 'lineTo' : 'moveTo'](x(k * E.ROLL_DT), y(v))); c.stroke(); c.restore();
   if (!br.hit.late) { const a = x(br.hit.tau), b = y(br.hit.tau); c.strokeStyle = 'rgba(255,255,255,.45)'; c.lineWidth = 1; c.setLineDash([3, 3]); c.beginPath(); c.moveTo(a, b); c.lineTo(a, h - B); c.stroke(); c.setLineDash([]); c.fillStyle = '#fff'; c.beginPath(); c.arc(a, b, 5, 0, 7); c.fill(); }
-  const e = y(br.need[br.need.length - 1]); c.textAlign = 'right'; c.fillStyle = me; { const ly = e + 26 < h - B ? e + 24 : e - 14; c.lineWidth = 5; c.strokeStyle = '#0a0f19'; c.strokeText('fly time', x(M) - 4, ly); c.fillText('fly time', x(M) - 4, ly); } c.fillStyle = '#9aa6ae'; c.fillText('t', x(2.6) - 4, y(2.6) - 4);
+  const e = y(need[need.length - 1]); c.textAlign = 'right'; c.fillStyle = me; { const ly = e + 26 < h - B ? e + 24 : e - 14; c.lineWidth = 5; c.strokeStyle = '#0a0f19'; c.strokeText('fly time', x(M) - 4, ly); c.fillText('fly time', x(M) - 4, ly); } c.fillStyle = '#9aa6ae'; c.fillText('t', x(2.6) - 4, y(2.6) - 4);
 }
 el.mot.innerHTML = ['Front left', 'Front right', 'Back left', 'Back right'].map((n) => `<div><span>${n}</span><s></s><b></b></div>`).join('');
 const motR = [...el.mot.children], ORDER = [1, 0, 2, 3];
+// where it thinks it is, and how wrong that really is
+function paintNav() {
+  const b = sim.balls[S.me], { nav } = b.brain, fix = nav.fix, sky = S.size === 'sky', d1 = sky ? 1 : 2, f = (a) => a.map((v) => v.toFixed(d1)).join(', '), off = E.dist(nav.p, b.p); el.fixN.textContent = sky ? 'GPS' : 'beacons';
+  el.n0.innerHTML = `<b>${f(nav.p)}</b> <span>±${nav.rough.toFixed(d1)} m</span>`; el.n1.innerHTML = fix ? `<span>${sky ? 'last GPS fix' : 'last beacon fix'}</span> <i>${f(fix.p)}</i> <span>${Math.round((sim.t - fix.t) * 1000)} ms old</span>` : '&nbsp;';
+  el.nn.textContent = S.gps ? `Motion sensors are quick but drift, ${sky ? 'GPS' : 'the beacons'} ${sky ? 'is' : 'are'} rough and late. It’s really ${off < 0.995 ? Math.round(off * 100) + ' cm' : off.toFixed(1) + ' m'} off right now, but has no way to tell.` : 'Position error is turned off in the settings.';
+}
 // the selected tagger's rigid body, straight from the physics
 function paintFlight() {
   const b = sim.balls[S.me], d = b.drone, { m, kf, lin } = E.BODY, quad = sim.set.quad, top = (sim.set.power * m * E.g) / 4, D = lin + quad * E.len(d.v), up = [d.R[2], d.R[5], d.R[8]];
-  ORDER.forEach((i, k) => { const w = d.motors[i], f = kf * w * Math.abs(w), c = motR[k].children; c[1].style.setProperty('--w', clamp(Math.abs(f) / top, 0, 1).toFixed(3)); c[2].textContent = `${Math.round((Math.abs(w) * 30) / Math.PI / 100) * 100} rpm`; });
-  const w = d.motors[1]; el.lift.innerHTML = `<div>front left: 6×10⁻⁷ · ${Math.round(w)}² = <b>${(kf * w * w).toFixed(2)} N</b></div>`;
+  const bite = (w) => clamp(w - d.inflow / sim.set.pitch, -0.1 * w, 1.5 * w); // the part of the spin that's still faster than the air
+  ORDER.forEach((i, k) => { const w = d.motors[i], f = w > 0 ? kf * w * bite(w) : 0, c = motR[k].children; c[1].style.setProperty('--w', clamp(Math.abs(f) / top, 0, 1).toFixed(3)); c[2].textContent = `${Math.round((Math.abs(w) * 30) / Math.PI / 100) * 100} rpm`; });
+  const w = d.motors[1], c = w - bite(w); el.lift.innerHTML = `<div>front left: 6×10⁻⁷ · ${Math.round(w)} · (${Math.round(w)} ${c < 0 ? '+' : '−'} ${Math.abs(Math.round(c))}) = <b>${(kf * w * bite(w)).toFixed(2)} N</b></div>`;
   ['ax', 'ay', 'az'].forEach((id, i) => { const T = up[i] * d.thrust, q = -D * d.v[i]; el[id].innerHTML = `${'xyz'[i]} &nbsp;<b>${n2((T + q) / m - (i === 2 ? E.g : 0))}</b> = (${n2(T)} ${q < 0 ? '−' : '+'} ${Math.abs(q).toFixed(2)}) / ${m}${i === 2 ? ` − ${E.g}` : ''}`; });
   let yaw = Math.atan2(b.dir[1], b.dir[0]) - Math.atan2(d.R[3], d.R[0]); yaw = Math.abs(Math.atan2(Math.sin(yaw), Math.cos(yaw)) / DEG);
-  el.fl.textContent = d.turtle ? 'Crashed. Spinning motors backwards to flip itself upright.' : `Leaning ${(d.tilt / DEG).toFixed(0)}° at ${E.len(d.v).toFixed(1)} m/s. Its camera is on a gimbal, turned ${yaw.toFixed(0)}° from its nose.`;
+  el.fl.textContent = d.turtle ? 'Crashed. Spinning motors backwards to flip itself upright.' : `Leaning ${(d.tilt / DEG).toFixed(0)}° at ${E.len(d.v).toFixed(1)} m/s. Air rushing through the props leaves ${Math.round(100 * E.grip(sim.set, d.inflow))}% of their full push. The camera is on a gimbal, turned ${yaw.toFixed(0)}° from its nose.`;
 }
 const median = (a) => [...a].sort((p, q) => p - q)[a.length >> 1];
 const ago = (now, t) => (now - t > 8 ? '–' : now - t < 0.95 ? Math.round((now - t) * 1000) + ' ms ago' : (now - t).toFixed(1) + ' s ago');
@@ -320,33 +337,36 @@ function paintMath() {
   const br = sim.balls[S.me].brain, t = br.target, now = sim.t, mate = NAME[1 - S.me];
   app.dataset.me = S.me; document.querySelectorAll('.ab button').forEach((b, i) => b.setAttribute('aria-pressed', String(i === S.me)));
   el.who.textContent = sim.done ? 'Round over' : br.say; el.hm.textContent = mate + ' saw it';
-  paintFlight();
+  paintNav(); paintFlight();
   // everything in this tagger's memory, and whose camera it came from
-  const known = br.tracks.filter((x) => x.conf).map((x) => ({ x, l: br.label(x), s: br.sigma(x, now) })).sort((a, b) => (b.x === t) - (a.x === t) || a.s - b.s), only = known.filter((q) => now - q.x.own > 5).length;
-  knC.forEach((r, i) => { const q = known[i], c = r.cells; r.className = q && q.x === t ? 'pick' : ''; c[0].textContent = q ? q.l : '\u00a0'; c[1].textContent = q ? ago(now, q.x.own) : ''; c[2].textContent = q ? ago(now, q.x.mate) : ''; c[3].textContent = q ? '±' + q.s.toFixed(2) + ' m' : ''; });
-  el.radio.textContent = !S.share ? 'Radio is off, so it only knows what it saw itself.' : `${known.length > KN ? `${known.length - KN} more. ` : ''}${br.got.dots} sightings received from ${mate}. ${only ? `${only} of these ${only > 1 ? 'are' : 'is'} known only from ${mate}.` : ''}`;
-  const chase = br.mode === 'chase' && t && br.hit && br.why; el.math.classList.toggle('idle', !chase); if (!chase) return;
-  const f = t.fix, algo = sim.o.algo, m3 = (v) => v.toFixed(S.size === 'sky' ? 2 : 3);
+  const lost = (x) => br.swarms.has(x.key), known = br.tracks.filter((x) => x.conf).map((x) => ({ x, l: br.label(x), s: br.sigma(x, now) })).sort((a, b) => (b.x === t) - (a.x === t) || a.s - b.s), sky = S.size === 'sky';
+  knC.forEach((r, i) => { const q = known[i], c = r.cells; r.className = q && q.x === t ? 'pick' : ''; c[0].textContent = q ? q.l : '\u00a0'; c[1].textContent = q ? ago(now, q.x.own) : ''; c[2].textContent = q ? ago(now, q.x.mate) : ''; c[3].textContent = q ? (lost(q.x) ? 'guessing' : '±' + q.s.toFixed(sky ? 1 : 2) + ' m') : ''; });
+  const unseen = Math.max(0, S.reds - br.caught - known.length); el.radio.textContent = `${S.reds} to catch: ${br.caught} done, ${known.length} on this list, ${unseen} not found yet. ` + (S.share ? `${br.got.dots} sightings came in from ${mate}.` : 'Radio is off, so it only knows what it saw itself.');
+  const chase = br.mode === 'chase' && t && br.why; el.math.classList.toggle('idle', !chase); if (!chase) return;
+  const f = t.fix, algo = sim.o.algo, gone = lost(t), one = (a) => a.map((v) => v.toFixed(sky ? 1 : 2)).join(', ');
   if (f) {
-    for (let i = 0; i < 3; i++) el['k' + i].innerHTML = `${'xyz'[i]} &nbsp;<b>${m3(f.est[i])}</b> = ${m3(f.guess[i])} + ${f.k[i].toFixed(2)} · (<i>${m3(f.z[i])}</i> − ${m3(f.guess[i])})`;
-    el.kn.textContent = `Last seen by ${f.mine ? 'my' : mate + '’s'} camera, ${ago(now, f.t)}. Good to ±${(Math.min(...f.r) * 100).toFixed(1)} to ${(Math.max(...f.r) * 100).toFixed(1)} cm.`;
+    el.k0.innerHTML = `${E.SPAN} · ${Math.round(f.f * f.wide)} / <i>${f.px.toFixed(1)} px</i> = <b>${f.d.toFixed(sky ? 1 : 2)} m</b> <span>±${f.sd.toFixed(sky ? 1 : 2)}</span>`;
+    el.k1.innerHTML = `<span>so it’s at</span> <b>${one(f.est)}</b>`;
+    el.kn.textContent = gone ? `Lost sight of it ${(now - t.lastSeen).toFixed(1)} s ago. Every white dot is a place it could be by now. Dots the camera checks and finds empty get crossed off.` : `Last seen by ${f.mine ? 'my' : mate + '’s'} camera, ${ago(now, f.t)}. The direction is good to ±${Math.max(1, Math.round((100 * f.far * 0.7) / f.f))} cm, only the distance is vague. A second viewing angle fixes that.`;
   }
-  el.sMu.hidden = algo !== 'imm'; el.sPred.hidden = el.sHit.hidden = algo === 'off';
-  if (algo === 'imm') {
-    const top = t.mu.indexOf(Math.max(...t.mu)); muR.forEach((r, i) => { r.classList.toggle('on', i === top); r.children[1].style.setProperty('--w', t.mu[i].toFixed(3)); r.children[2].textContent = Math.round(t.mu[i] * 100) + '%'; });
-    el.muS.textContent = t.acc < 0 ? 'Slowing down' : 'Speeding up'; const up = t.v[2];
-    el.mv.innerHTML = `<div><b>${t.sp.toFixed(2)}</b> <span>m/s</span> &nbsp; ${up < 0 ? '↓' : '↑'} ${Math.abs(up).toFixed(2)} <span>m/s</span> &nbsp; ${((E.len(t.w) * 180) / Math.PI).toFixed(0)}<span>°/s turn</span></div>`;
+  el.sMu.hidden = algo !== 'lean' || gone; el.sPred.hidden = el.sHit.hidden = algo === 'off' || gone;
+  if (algo === 'lean' && !gone) {
+    const up = t.up, lean = Math.acos(clamp(up[2], -1, 1)) / DEG, roll = E.len(t.roll) / DEG, F = E.len(br.leanOf(t.v, t.a)) / E.g, seen = now - t.leant < 0.3, set = (i, v, txt) => { muR[i].children[1].style.setProperty('--w', clamp(v, 0, 1).toFixed(3)); muR[i].children[2].textContent = txt; };
+    set(0, seen ? lean / 120 : 0, seen ? `${Math.round(lean)}°` : 'too small'); set(1, seen ? roll / 900 : 0, seen ? `${Math.round(roll / 10) * 10}°/s` : 'to tell'); set(2, F / (sim.set.power * 0.92), F.toFixed(1) + ' g');
+    el.mv.innerHTML = `<div><b>${t.sp.toFixed(1)}</b> <span>m/s</span> &nbsp; ${t.v[2] < 0 ? '↓' : '↑'} ${Math.abs(t.v[2]).toFixed(1)} <span>m/s</span> &nbsp; <span>${!seen ? '' : roll > 260 ? 'rolling: a turn is coming' : lean > 95 ? 'diving' : F > 0.45 * sim.set.power ? 'pushing hard' : 'flying steady'}</span></div>`;
   }
-  if (algo !== 'off' && br.roll) {
-    [0, 10, 20, 30].forEach((k, i) => { const r = futC[i], p = br.roll[k]; for (let a = 0; a < 3; a++) r[a + 1].textContent = n2(p[a]); r[4].textContent = '±' + br.sigma(t, now + k * E.ROLL_DT).toFixed(2) + ' m'; });
-    const m = sim.stats.miss; el.fn.textContent = m.length > 3 ? `Checked against the real drones, a 1 s guess is typically ${Math.round(median(m) * 100)} cm off.` : 'Checking its guesses against the real drones…';
-    drawPlot(br); const h = br.hit; el.hit.innerHTML = h.late ? '<div>Can’t reach it within 3 s yet</div>' : `<div>${br.need[h.k].toFixed(2)} ≤ <b>${h.tau.toFixed(2)} s</b> <span>at</span> (${h.p.map(n2).join(', ')})</div>`;
+  if (algo !== 'off' && !gone && br.roll && br.hit) {
+    [0, 5, 10, 20].forEach((k, i) => { const r = futC[i], p = br.roll[k]; for (let a = 0; a < 3; a++) r[a + 1].textContent = sky ? p[a].toFixed(1) : n2(p[a]); r[4].textContent = '±' + br.sigma(t, now + k * E.ROLL_DT).toFixed(sky ? 1 : 2) + ' m'; });
+    const m = sim.stats.miss, md = m.length ? median(m) : 0; el.fn.textContent = m.length > 3 ? `Checked against the real drones, a half-second guess is typically ${md < 0.995 ? Math.round(md * 100) + ' cm' : md.toFixed(1) + ' m'} off.` : 'Checking its guesses against the real drones…';
+    const w = br.close, h = br.hit; plot.hidden = !!w; el.hitE.innerHTML = w ? 'Close now: <var>my velocity</var> = <var>its velocity</var> + <var>all the speed I have left</var>, straight at it' : 'first <var>t</var> where <var>fly time</var> ≤ <var>t</var>';
+    if (w) el.hit.innerHTML = `<div>gaining <b>${n2(w.shut)}</b> <span>m/s</span> &nbsp; ${w.shut > 0.5 ? `contact in <b>${w.tti.toFixed(1)}</b> <span>s</span>` : ''}</div><div><span>line to it turns</span> <b>${Math.round(w.turn)}°/s</b> <span>(0 means they must meet)</span></div>`;
+    else { drawPlot(br); el.hit.innerHTML = h.late ? '<div>Can’t reach it within 3 s yet</div>' : `<div>in <b>${h.tau.toFixed(1)} s</b> <span>at</span> (${one(h.p)})</div>`; }
   }
-  const q = br.why; el.cost.innerHTML = `<div><span>drone ${q.label}</span> &nbsp;<b>${n2(q.J)}</b> = ${q.tau.toFixed(2)} + ${(0.25 * q.age).toFixed(2)} + ${(0.6 * q.sig).toFixed(2)} − ${q.stick.toFixed(1)}</div>`;
+  const q = br.why, gain = br.gain; el.cost.innerHTML = `<div><span>drone ${q.label}</span> &nbsp;<b>${n2(q.J)}</b> = ${q.far.toFixed(sky ? 0 : 1)} / ${gain.toFixed(sky ? 0 : 1)} + ${q.hid.toFixed(1)} + ${q.doubt.toFixed(1)} − ${q.stick.toFixed(1)}</div>`;
   const pl = br.plan, rows = pl ? pl.rows : [br.scores.map((s) => s.J)], give = pl ? pl.give : [br.scores.indexOf(q)], meI = pl ? pl.me : 0, labels = br.scores.map((s) => s.label);
-  let cols = labels.map((_, i) => i).sort((a, b) => rows[meI][a] - rows[meI][b]); cols = [...new Set([...give.filter((i) => i >= 0), ...cols])].slice(0, 5).sort((a, b) => a - b);
-  el.team.innerHTML = `<tr><th>drone</th>${cols.map((i) => `<th>${labels[i]}</th>`).join('')}</tr>` + rows.map((r, k) => `<tr class="${k === meI ? 'me' : ''}"><td>${NAME[pl ? k : S.me]}</td>${cols.map((i) => `<td class="${give[k] === i ? 'on' : ''}">${n2(r[i])}</td>`).join('')}</tr>`).join('');
-  el.tn.textContent = pl ? 'Highlighted: the split with the lowest total cost (Hungarian algorithm).' : 'Lowest cost wins.';
+  let cols = labels.map((_, i) => i).sort((a, b) => Math.min(...rows.map((r) => r[a])) - Math.min(...rows.map((r) => r[b]))); cols = [...new Set([...give.filter((i) => i >= 0), ...cols])].slice(0, 4).sort((a, b) => a - b);
+  el.team.innerHTML = `<tr><th>drone</th>${cols.map((i) => `<th>${labels[i]}</th>`).join('')}${pl ? '<th>look for more</th>' : ''}</tr>` + rows.map((r, k) => `<tr class="${k === meI ? 'me' : ''}"><td>${NAME[pl ? k : S.me]}</td>${cols.map((i) => `<td class="${give[k] === i ? 'on' : ''}">${n2(r[i])}</td>`).join('')}${pl ? `<td class="go ${give[k] < 0 ? 'on' : ''}">${n2(pl.seek)}</td>` : ''}</tr>`).join('');
+  el.tn.textContent = pl ? 'Lower is better. Highlighted: the split with the lowest total (Hungarian algorithm).' : 'Lowest cost wins.';
 }
 
 // ---------------- controls ----------------
@@ -365,7 +385,7 @@ const home = () => (S.size === 'sky' ? 0.17 : ORB.el); // low in the sky, so the
 function limits() { const sky = S.size === 'sky'; for (const [id, a, b, st] of [['r-speed', sky ? 10 : 1, sky ? 60 : 8, sky ? 1 : 0.1], ['r-red', sky ? 5 : 1, sky ? 60 : 8, sky ? 1 : 0.1]]) { const i = $('#' + id); i.min = a; i.max = b; i.step = st; } sync.forEach((f) => f()); }
 function apply(k) {
   if (k === 'size') { kit(); limits(); Object.assign(orb, ORB); orb.el = home(); app.classList.toggle('sky', S.size === 'sky'); start(); V.key = ''; return; }
-  if (RESTART.has(k)) start(); else if (k === 'math') { app.classList.toggle('nomath', !S.math); layout(); } else if (k === 'speed') sim.spec.speed = S.speed; else if (k === 'red') sim.o.red = S.red; else if (k === 'wild' || k === 'dodge') sim[k] = S[k];
+  if (RESTART.has(k)) start(); else if (k === 'math') { app.classList.toggle('nomath', !S.math); layout(); } else if (k === 'speed') sim.spec.speed = S.speed; else if (k === 'red') sim.o.red = S.red; else if (k === 'wild' || k === 'react') sim[k] = S[k]; else if (k === 'gps') sim.o.gps = sim.spec.nav.gps = S.gps;
 }
 for (const s of document.querySelectorAll('.s')) {
   const { k, c, d, min, max, step, u = '' } = s.dataset, by = d === 'lag' ? 1000 : 1, id = 'r-' + (k || c || d), dec = () => (inp.step.includes('.') ? 1 : 0);
@@ -380,7 +400,7 @@ for (const s of document.querySelectorAll('.seg')) {
   s.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; S[k] = k === 'tscale' ? +b.dataset.v : b.dataset.v; if (k === 'cam') { Object.assign(S.cs, E.camFor(S.cam, S.size)); Object.assign(sim.spec.cam, S.cs); } else apply(k); sync.forEach((f) => f()); });
   sync.push(() => s.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === String(S[k])))));
 }
-for (const i of dlg.querySelectorAll('.tg input')) { i.addEventListener('change', () => { S[i.dataset.k] = i.checked; apply(i.dataset.k); }); sync.push(() => { i.checked = S[i.dataset.k]; }); }
+for (const i of dlg.querySelectorAll('.tg input')) { const { k, d } = i.dataset; i.addEventListener('change', () => { if (d) S.ds[d] = sim.set[d] = i.checked; else { S[k] = i.checked; apply(k); } }); sync.push(() => { i.checked = d ? S.ds[d] : S[k]; }); }
 $('#reset').addEventListener('click', () => { Object.assign(S, DEF, { main: 0 }); kit(); limits(); Object.assign(orb, ORB, { el: home() }); apply('math'); sync.forEach((f) => f()); start(); });
 sync.forEach((f) => f());
 

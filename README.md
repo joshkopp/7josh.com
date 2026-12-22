@@ -16,12 +16,27 @@ Plain HTML, CSS and JavaScript with no build step, hosted on GitHub Pages. Fonts
 
 ## Autonomous Tag
 
-[7josh.com/tag](https://7josh.com/tag/) is tag between quadcopters in a 3D room. Red drones wander on random paths. Two tagger drones hunt them using only their own cameras and a radio. The arena and both camera views are on screen together (tap one to make it big), with the selected tagger's math running live.
+[7josh.com/tag](https://7josh.com/tag/) is tag between quadcopters in 3D. Two tagger drones hunt red ones using only their own cameras, motion sensors, a rough position fix and a radio. The reds notice them, run, dodge and hide. The arena and both camera views are on screen together (tap one to make it big), with the selected tagger's math running live.
 
-- `tag/drone.js` is one quadcopter as a rigid body: four motors with lag, thrust `kf * w^2` along its own up, yaw torque `km * w^2` against each motor's spin, drag, gravity and `I^-1 (torque - w x Iw)`, stepped 480 times a second. A flight controller turns a wanted velocity into lean, torque and motor speeds, so a drone has to tilt to move and tilt back to stop. Every drone uses the same body. No wind.
-- `tag/brain.js` is a whole tagger. It is handed only its own position, the room map, its camera's late and noisy sightings, radio messages and a bump when it touches a drone, never the real positions. Three Kalman filters per drone (steady, changing speed, turning) are blended by how well each fits, rolled forward with braking at walls and obstacles, and searched for the first point it can reach in time. It flies there with 3D A*. The camera is on a gimbal, so it can look one way and fly another.
-- The taggers radio each other every sighting. Late ones are slotted into the right moment by rewinding and replaying. They split the drones with the Hungarian algorithm and search different places.
-- `tag/engine.js` is the world: the drones, collisions, cameras and radio delay. A tagged drone's motors cut out and it falls. `tag/geom.js` is the shared geometry. `tag/app.js` draws it all and shares `dr/three.min.js`.
-- Two places, set up in `SIZES` in `tag/geom.js`: a 12 x 8 x 6 m room, and an open sky 400 x 260 x 120 m. The sky uses racing drones (nine times their weight in thrust, slimmer body) that reach 60 m/s. Clouds there block cameras but not drones, only the ground is solid, and passing within 3 m counts as a tag. Blue and red top speeds have their own sliders on screen. A tagged drone bursts in its tagger's color, trails smoke as it falls and leaves a cross where it lands.
-- `node tag/drone-test.mjs` checks the flight physics against hand calculations. `node tag/cheat-test.mjs` moves drones no camera could have reached and confirms the taggers don't react.
+- `tag/drone.js` is one quadcopter as a rigid body: four motors with lag, thrust `kf * w * (w - u / pitch)` along its own up (so the props lose grip as air rushes through them at `u`), yaw torque against each motor's spin, drag, gravity and `I^-1 (torque - w x Iw)`, stepped 480 times a second. A flight controller turns a wanted velocity into lean, torque and motor speeds. The sky's racing drones may roll upside down to pull themselves into a dive. Every drone uses the same hardware. No wind.
+- `tag/engine.js` is the world. A picture holds only where in the frame something is and how many pixels wide, plus which way it leans once it's big enough to tell. Under three pixels it's mostly missed, fast ones smear, clouds block the view. Taggers also get motion sensors that drift and late GPS fixes that are off by a metre or two (wall beacons in the room, good to a few cm). Reds look around ten times a second, only see what's in range and not hidden, and react a quarter of a second late.
+- `tag/brain.js` is a whole tagger, walled off from the world:
+  - *Where am I?* A Kalman filter blends motion sensors with the late position fixes.
+  - *Where is it?* One Kalman filter per drone (position, velocity, acceleration, full 3D covariance) fed with directions and pixel sizes, plus a second one for how it leans and how fast it's rolling. A quadcopter has to roll before it can turn, so this sees a dodge coming before the path shows it.
+  - *Out of sight?* Its memory becomes 56 guesses that fly on by themselves. Every picture crosses off the ones it should have shown, and the tagger goes and looks where the rest are.
+  - *Catching it.* Far away it searches the predicted path for the first point it can reach, counting its own momentum. Up close it matches the red's velocity and adds all the speed it has left, straight along the line between them.
+  - *Working together.* They radio every sighting (late ones are slotted in by rewinding and replaying), work out how far apart their two maps are, and split the reds with the Hungarian algorithm, where going to look for new ones is an option with its own price. They are told how many reds there are, never where.
+- Two places, set up in `SIZES` in `tag/geom.js`: a 12 x 8 x 6 m room, and an open sky 400 x 260 x 120 m with racing drones (nine times their weight in thrust, just under 60 m/s flat out), a zoom lens and clouds. Passing within 3 m counts as a tag there. Blue and red top speeds have their own sliders on screen.
+- `node tag/drone-test.mjs` checks the flight physics against hand calculations. `node tag/cheat-test.mjs` secretly moves drones that neither camera can see and confirms the taggers do exactly the same thing anyway.
+
+Average time to catch 12 reds, everything at its default (60 rounds each, 40 and 10 for the last row):
+
+| | room | sky |
+| --- | --- | --- |
+| now | 15 s | 66 s |
+| radio off | 18 s | 72 s |
+| not reading the lean | 18 s | 123 s |
+| perfect knowledge of every position, same camera delay (the limit) | 13 s | 37 s |
+| the previous algorithm in this same world | 40 s | never finishes, about 10 of 12 left after 5 minutes |
+
 - Add `?seed=123` to the URL to replay a round.

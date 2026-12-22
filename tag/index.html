@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Autonomous Tag | 7josh</title>
-<meta name="description" content="An advanced tag simulation. Two drones hunt red ones through a room or an open sky with real quadcopter physics, using only their own cameras and a radio. See through their eyes, with the math live on screen.">
+<meta name="description" content="An advanced tag simulation. Two drones hunt red ones that dodge and hide, through a room or an open sky, with real quadcopter physics and only their own cameras, sensors and a radio. See through their eyes, with the math live on screen.">
 <link rel="canonical" href="https://7josh.com/tag/">
 <meta name="theme-color" content="#0a0f19">
 <meta name="color-scheme" content="dark">
@@ -15,7 +15,7 @@
 <meta property="og:title" content="Autonomous Tag">
 <meta property="og:site_name" content="7josh">
 <meta property="og:description" content="Two drones, two cameras, one radio, real flight physics. See what they see.">
-<meta property="og:image" content="https://7josh.com/tag/og.jpg?v=2">
+<meta property="og:image" content="https://7josh.com/tag/og.jpg?v=3">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -118,6 +118,8 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
 .mot div{grid-template-columns:78px 1fr 78px}
 .mot s::after{background:var(--me)}
 .mot b{white-space:nowrap}
+#mu div{color:var(--bone2)}#mu div{grid-template-columns:78px 1fr 78px}#mu s::after{background:var(--sig)}
+.team td.go{padding-left:10px}
 .mu .on{color:var(--bone)}
 .mu .on s::after{background:var(--me)}
 table{width:100%;border-collapse:collapse;font-size:14px;line-height:1.3}
@@ -173,6 +175,8 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radiu
   .modes .seg button{padding:0 11px}
   .modes .s{flex:1 1 0;padding:4px 9px 0;font-size:13px}
   .nomath .stage{flex:1}
+  .sky .score{padding:4px 9px 0;font-size:17px}
+  .ib.set{padding:0 12px 0 10px}
   .math{flex:1;min-height:0;border-left:0;border-top:1px solid var(--line);padding:12px 16px calc(24px + env(safe-area-inset-bottom))}
   .bar{left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));gap:6px}
   #set{inset:auto 0 0 0;width:100%;height:auto;max-height:78dvh;border-radius:22px 22px 0 0;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
@@ -217,8 +221,14 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radiu
       <p class="note" id="radio">&nbsp;</p>
     </section>
 
+    <section class="st keep"><h2>Where am I?</h2>
+      <span class="eq"><var>position</var> = <var>what my motion sensors say</var> + <var>K</var> · (<var id="fixN">GPS</var> − <var>that</var>)</span>
+      <div class="nums"><div id="n0">&nbsp;</div><div id="n1">&nbsp;</div></div>
+      <p class="note" id="nn">&nbsp;</p>
+    </section>
+
     <section class="st keep"><h2>How am I flying?</h2>
-      <span class="eq"><var>thrust</var> = <var>k</var> · <var>motor speed</var>²</span>
+      <span class="eq"><var>thrust</var> = <var>k</var> · <var>w</var> · (<var>w</var> − <var>air speed</var> / <var>pitch</var>)</span>
       <div class="mu mot" id="mot"></div>
       <div class="nums" id="lift">&nbsp;</div>
       <span class="eq" style="margin-top:10px"><var>acceleration</var> = (<var>thrust</var> + <var>drag</var>) / <var>mass</var> + <var>gravity</var></span>
@@ -227,14 +237,14 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radiu
     </section>
 
     <section class="st"><h2>Where is it?</h2>
-      <span class="eq"><var>estimate</var> = <var>guess</var> + <var>K</var> · (<var>seen</var> − <var>guess</var>)</span>
-      <div class="nums"><div id="k0">&nbsp;</div><div id="k1">&nbsp;</div><div id="k2">&nbsp;</div></div>
+      <span class="eq"><var>distance</var> = <var>real width</var> · <var>zoom</var> / <var>width in the picture</var></span>
+      <div class="nums"><div id="k0">&nbsp;</div><div id="k1">&nbsp;</div></div>
       <p class="note" id="kn">&nbsp;</p>
     </section>
 
-    <section class="st" id="sMu"><h2>What is it doing?</h2>
-      <span class="eq"><var>chance</var> ∝ <var>how well that motion fits</var> × <var>chance before</var></span>
-      <div class="mu" id="mu"><div><span>Steady</span><s></s><b></b></div><div><span id="muS">Speeding up</span><s></s><b></b></div><div><span>Turning</span><s></s><b></b></div></div>
+    <section class="st" id="sMu"><h2>What is it about to do?</h2>
+      <span class="eq">A quadcopter only pushes along its own up, so it has to roll before it can turn.</span>
+      <div class="mu" id="mu"><div><span>Leaning</span><s></s><b></b></div><div><span>Rolling</span><s></s><b></b></div><div><span>Pushing</span><s></s><b></b></div></div>
       <div class="nums" id="mv">&nbsp;</div>
     </section>
 
@@ -244,13 +254,13 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radiu
     </section>
 
     <section class="st" id="sHit"><h2>Where do we meet?</h2>
-      <span class="eq">first <var>t</var> where <var>fly time</var> ≤ <var>t</var></span>
+      <span class="eq" id="hitE">first <var>t</var> where <var>fly time</var> ≤ <var>t</var></span>
       <canvas id="plot" role="img" aria-label="Fly time against how far ahead it looks. The crossing is the meeting time."></canvas>
       <div class="nums" id="hit">&nbsp;</div>
     </section>
 
     <section class="st"><h2>Who takes which?</h2>
-      <span class="eq"><var>cost</var> = <var>t</var> + 0.25 · <var>age</var> + 0.6 · <var>doubt</var> − <var>stick</var></span>
+      <span class="eq"><var>cost</var> = <var>distance</var> / <var>gain</var> + <var>hidden</var> + <var>doubt</var> − <var>stick</var></span>
       <div class="nums" id="cost">&nbsp;</div>
       <table class="team" id="team" style="margin-top:9px"></table>
       <p class="note" id="tn"></p>
@@ -262,23 +272,27 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radiu
   <div class="sh"><h2 id="setT">Settings</h2><button id="close">Done</button></div>
   <section class="grp"><h3>Game</h3>
     <div class="s" data-k="reds" data-min="1" data-max="24" data-step="1">Red drones</div>
-    <label class="tg">Red drones dodge<input type="checkbox" data-k="dodge"><i></i></label>
+    <label class="tg">Red drones run, dodge and hide<input type="checkbox" data-k="react"><i></i></label>
     <div class="s" data-k="wild" data-min="0.3" data-max="1.6" data-step="0.1" data-u="×">How random the red drones are</div>
     <label class="tg">Obstacles and clouds<input type="checkbox" data-k="obstacles"><i></i></label>
   </section>
   <section class="grp"><h3>Drone physics</h3>
     <div class="s" data-d="lag" data-min="20" data-max="100" data-step="10" data-u=" ms">Motor lag</div>
     <div class="s" data-d="power" data-min="1.6" data-max="10" data-step="0.1" data-u="× weight">Full thrust</div>
-    <div class="s" data-d="tilt" data-min="15" data-max="84" data-step="1" data-u="°">Steepest lean</div>
+    <div class="s" data-d="tilt" data-min="15" data-max="88" data-step="1" data-u="°">Steepest lean</div>
+    <label class="tg">May roll upside down to dive<input type="checkbox" data-d="flip"><i></i></label>
   </section>
   <section class="grp"><h3>Tagger brain</h3>
     <label class="tg">Share what they see by radio<input type="checkbox" data-k="share"><i></i></label>
-    <div class="f"><span>Prediction</span><div class="seg" data-k="algo"><button data-v="imm">3 models</button><button data-v="kalman">1 Kalman</button><button data-v="off">None</button></div></div>
+    <div class="f"><span>Prediction</span><div class="seg" data-k="algo"><button data-v="lean">Path + lean</button><button data-v="path">Path only</button><button data-v="off">None</button></div></div>
+    <div class="s" data-k="gps" data-min="0" data-max="3" data-step="0.5" data-u="×">Error in knowing its own position</div>
   </section>
   <section class="grp"><h3>Tagger cameras</h3>
     <div class="f"><div class="seg" data-k="cam"><button data-v="good">Good</button><button data-v="normal">Normal</button><button data-v="cheap">Cheap</button></div></div>
     <div class="s" data-c="latency" data-min="0" data-max="400" data-step="10" data-u=" ms">Delay</div>
     <div class="s" data-c="fov" data-min="40" data-max="120" data-step="5" data-u="°">View width</div>
+    <div class="s" data-c="zoom" data-min="1" data-max="10" data-step="0.5" data-u="×">Zoom lens</div>
+    <div class="s" data-c="px" data-min="160" data-max="2560" data-step="80" data-u=" px">Picture width</div>
     <div class="s" data-c="noise" data-min="0" data-max="5" data-step="0.5" data-u="×">Noise</div>
   </section>
   <section class="grp"><h3>View</h3>
