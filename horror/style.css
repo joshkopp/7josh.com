@@ -34,8 +34,8 @@ input{-webkit-user-select:text;user-select:text}
 .met u{position:absolute;inset:0;border-radius:2px;background:linear-gradient(#f0d5a0,var(--mc) 45%,#8a6a3c);transform-origin:left;box-shadow:0 1px 3px rgba(0,0,0,.7)}
 .met s::before{content:"";position:absolute;left:-7px;top:-3px;width:14px;height:12px;border-radius:7px 5px 5px 7px;background:radial-gradient(circle at 40% 30%,#d4564a,var(--head) 55%,#5a130f);z-index:1}
 .met.low u{animation:low .5s infinite alternate}@keyframes low{to{opacity:.35}}
-.toast{position:absolute;left:50%;top:30%;transform:translateX(-50%);margin:0;font-size:24px;font-weight:700;text-align:center;width:80vw;animation:toast .35s both}.toast.out{opacity:0;transition:opacity .5s}
-@keyframes toast{from{opacity:0;transform:translate(-50%,10px)}}
+.toasts{position:absolute;left:50%;top:27%;transform:translateX(-50%);width:80vw;display:grid;gap:3px;pointer-events:none}.toast{margin:0;font-size:24px;font-weight:700;text-align:center;animation:toast .35s both}.toast.out{opacity:0;transition:opacity .5s}
+@keyframes toast{from{opacity:0;transform:translateY(10px)}}
 .grab{position:fixed;z-index:3;left:50%;top:62%;transform:translateX(-50%);margin:0;padding:9px 18px;font-size:21px;font-weight:700;color:var(--ink);background:var(--sel);pointer-events:none}
 /* touch */
 .stick{position:absolute;left:0;top:0;width:124px;height:124px;border-radius:50%;background:radial-gradient(circle,rgba(244,232,204,.04) 55%,rgba(244,232,204,.13));box-shadow:inset 0 0 0 1.500px rgba(244,232,204,.3);opacity:0;transition:opacity .15s}
@@ -60,7 +60,7 @@ input{-webkit-user-select:text;user-select:text}
 .night{position:absolute;left:50%;top:44%;width:min(820px,88vw);transform:translate(-50%,-50%);text-align:center;animation:night 1s both;transition:opacity .9s}.night.out{opacity:0}
 .night b{display:block;font-size:22px;font-weight:700}.night h2{margin:2px 0 8px;font:400 clamp(46px,8.500vw,104px)/1 var(--gf),var(--t);color:var(--sel);text-wrap:balance}.night p{margin:0 auto;max-width:30em;font-size:22px;font-weight:600;line-height:1.3;text-wrap:balance}
 @keyframes night{from{opacity:0;clip-path:inset(0 50% 0 50%)}to{opacity:1;clip-path:inset(-10% -10% -10% -10%)}}
-.titled .goal,.titled .hint{animation:none;opacity:0!important}
+.titled .goal,.titled .hint{animation:none;opacity:0!important}.titled .toasts{top:64%}.titled .act{translate:0 15vh}
 /* loose matches in your pocket */
 .found{position:absolute;right:calc(22px + var(--sr));top:50%;display:grid;justify-items:end;gap:7px;transform:translateY(-50%)}.found i,.paid i,.tinb i{display:block;position:relative;width:46px;height:5px;border-radius:2px;background:linear-gradient(#efd6a4,#cda468 55%,#94703e)}.found i::after,.paid i::after,.tinb i::after{content:"";position:absolute;right:-5px;top:-3px;width:12px;height:11px;border-radius:6px;background:radial-gradient(circle at 40% 30%,#dc6354,#a52a22 55%,#4c100c)}
 .found i{opacity:.75}.found i:nth-child(odd){transform:rotate(-3deg)}.found span{position:absolute;right:62px;top:50%;transform:translateY(-50%);white-space:nowrap;font-size:19px;font-weight:650;opacity:0}.found.new span{animation:found 3.400s both}@keyframes found{0%{opacity:0;margin-right:-14px}10%{opacity:1;margin-right:0}75%{opacity:1}100%{opacity:0}}

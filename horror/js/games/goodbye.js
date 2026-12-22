@@ -63,6 +63,8 @@ PPPPPP`, rooms: { P: { floor: mat('planks', { c: ['#3a2012', '#180c06', '#4a2c1a
   handM() { const f = fist({ skin: '#c98d62', sleeve: '#3a2a2e' }), h = this.hand = new T.Group(); const m = f.isObject3D ? f : new T.Mesh(f, flat('#fff', { rough: .8, grime: .1 })); m.traverse(o => o.castShadow = false); h.add(m, loose(l => l.tube(S.cloth('#3a2a2e'), [[.066, -.226, .43], [.15, -.51, .98]], [.054, .058], 12))); G.scene.add(h); }
   spell() { const s = this.S, q = this.set[s.w], me = s.ps === this.me, W = q ? q[1] : ''; const k = [s.w, s.k, s.ph, s.last, s.ps].join(); if (k === this.sk) return; this.sk = k; if (!q || s.ph === 'bye') { this.w.innerHTML = `<p>${me ? 'Don\u2019t let them reach it' : 'Now say it, before it does'}</p><div><b class="now">Goodbye</b></div>`; return; } this.w.innerHTML = `<p>${q[0]}</p><div>${W.split('').map((c, i) => `<b class="${i < s.k ? 'done' : i === s.k ? 'now' : ''}">${c}</b>`).join('')}</div>${me ? `<div class="alt">${q[2].split('').map((c, i) => `<b class="${i === s.k ? 'now' : ''}">${c}</b>`).join('')}</div>` : ''}`; }
   /* ---- the table ---- */
+  /* everyone sees the table from their own chair, so nobody else gets to say where they sit */
+  unpack(m, v, dt) { const { x, y, z, yaw } = m; super.unpack(m, v, dt); Object.assign(m, { x, y, z, yaw }); }
   mine() { const m = this.P2; m.ex = [this.pull[0], this.pull[1], this.surge ? 1 : 0]; }
   target() { const s = this.S; return s.ph === 'bye' ? AT.bye : this.pos(this.set[Math.min(this.set.length - 1, s.w)][1][Math.min(s.k, this.set[Math.min(this.set.length - 1, s.w)][1].length - 1)]); }
   /* where a letter is now. some nights they wander */
