@@ -46,6 +46,10 @@ sh.end = (won, o) => {
 };
 export function pause(on = !G.paused) { if (sh.state !== 'play' || (on && sh.game.over)) return; if (sh.game?.net && !sh.game.net.solo) { if (on) { mode('none'); ui.pause(true); } else { mode(sh.game.input); ui.pause(false); } return; } G.paused = on; A.hush(on); if (on) { clearInput(); mode('none'); ui.pause(true); } else { ui.pause(false); mode(sh.game.input); } }
 
+/* browsers only hand over the mouse after a click */
+const grab = document.createElement('p'); grab.className = 'grab'; grab.textContent = 'Click to look around'; grab.hidden = true; document.body.append(grab);
+G.onFrame.push(() => { const g = sh.game, w = sh.state === 'play' && !G.paused && I.mode === 'fps' && !I.locked && !I.noLock && !G.touch && I.last !== 'touch' && I.last !== 'pad' && !g?.over && !g?.hud.pp; if (grab.hidden === w) grab.hidden = !w; });
+
 /* screens. the menu module can replace these */
 export const ui = { end() { }, pause() { }, open() { } };
 export { sh, build, begin, drop, Session, store, applySet, Q, TEST, GAMES, byId };

@@ -36,6 +36,7 @@ input{-webkit-user-select:text;user-select:text}
 .met.low u{animation:low .5s infinite alternate}@keyframes low{to{opacity:.35}}
 .toast{position:absolute;left:50%;top:30%;transform:translateX(-50%);margin:0;font-size:24px;font-weight:700;text-align:center;width:80vw;animation:toast .35s both}.toast.out{opacity:0;transition:opacity .5s}
 @keyframes toast{from{opacity:0;transform:translate(-50%,10px)}}
+.grab{position:fixed;z-index:3;left:50%;top:62%;transform:translateX(-50%);margin:0;padding:9px 18px;font-size:21px;font-weight:700;color:var(--ink);background:var(--sel);pointer-events:none}
 /* touch */
 .stick{position:absolute;left:0;top:0;width:124px;height:124px;border-radius:50%;background:radial-gradient(circle,rgba(244,232,204,.04) 55%,rgba(244,232,204,.13));box-shadow:inset 0 0 0 1.500px rgba(244,232,204,.3);opacity:0;transition:opacity .15s}
 .stick.on{opacity:1}.stick.fast{box-shadow:inset 0 0 0 2.500px var(--flame)}
@@ -165,3 +166,4 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:34px;heigh
 @media (max-aspect-ratio:95/100){.code{margin:2px -24px 14px}.over{align-items:end;justify-items:center;padding:43vh 0 0}.over.mid{align-items:center;padding:calc(14px + var(--st)) 12px calc(14px + var(--sb))}.slip{width:min(640px,100%);padding:24px 24px 0;animation-name:slipup;font-size:18px}.over:not(.mid) .slip{padding-bottom:var(--sb)}.strike{width:calc(100% + 48px);margin:6px -24px 0}.slip .hook{font-size:20px}.slip h2{font-size:clamp(36px,9vw,58px)}.corner .wd{display:none}}
 @media (max-height:520px){.over{align-items:start}.slip{padding-top:18px;font-size:17px;width:min(480px,52vw)}.slip .hook{font-size:19px}.load{gap:12px}.fuse{margin-top:70px}}
 @media (prefers-reduced-motion:reduce){.slip,.flm{animation:none}.burnup{animation-duration:.3s}}
+.nojs{position:fixed;inset:0;display:grid;place-content:center;margin:0;font-size:22px}

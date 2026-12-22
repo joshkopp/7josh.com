@@ -119,6 +119,9 @@ void main(){vec2 p=v,q=p-.5;float r2=dot(q*vec2(min(uAsp,1.9)/1.6,1.),q*vec2(min
  c+=(h12(gl_FragCoord.xy+.5)-.5)/255.;o=vec4(pow(max(c,0.),vec3(1./2.2)),1.);}`,
   { s: { value: null }, b: { value: null }, a: { value: null }, uNoise: U.uNoise, px: { value: new V2() }, uTime: U.uTime, uAsp: { value: 1 }, uExp: { value: 1 }, uCon: { value: 1 }, uSat: { value: 1 }, uGrain: { value: 0 }, uVig: { value: 0 }, uCA: { value: 0 }, uBloom: { value: 0 }, uHal: { value: 0 }, uDread: { value: 0 }, uBlink: { value: 0 }, uFrost: { value: 0 }, uWater: { value: 0 }, uBurn: { value: 0 }, uBurnIn: { value: 0 }, uFade: { value: 0 }, uFadeC: { value: new V3() }, uNight: { value: 0 }, uFlash: { value: 0 }, uFlashC: { value: new V3(1, 1, 1) }, uWarp: { value: 0 }, uBlur: { value: 0 }, uLift: { value: new V3() }, uGain: { value: new V3(1, 1, 1) } });
 
+/* held upright, a screen would only see a slot. open the view up until it's about as wide as it would be on its side */
+{ const c = G.cam, up = c.updateProjectionMatrix; c.updateProjectionMatrix = function () { const f = this.fov; if (this.aspect < 1.2 && !this.raw) this.fov = Math.min(102, Math.atan(Math.tan(f * Math.PI / 360) * Math.min(1.95, 1.2 / this.aspect)) * 360 / Math.PI); up.call(this); this.fov = f; }; }
+
 /* ---------- start up ---------- */
 export function init(canvas) {
   G.canvas = canvas;
@@ -196,6 +199,7 @@ G.auto = true;
 export function loop(now) {
   requestAnimationFrame(loop);
   if (G.manual) return;
+  /* sixty a second is plenty, and it keeps fast screens cool */ if (now - last < 10.5) return;
   const raw = Math.min(250, now - last); last = now; if (document.hidden) return;
   /* one bad frame shouldn't end the night */ try { step(Math.min(.05, raw / 1000 || .016)); render(); } catch (e) { if (bad++ < 5) console.error(e); }
   /* keep it smooth: trade resolution before frames */

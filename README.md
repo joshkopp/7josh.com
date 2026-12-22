@@ -25,3 +25,17 @@ Plain HTML, CSS and JavaScript with no build step, hosted on GitHub Pages. Fonts
 - Two places, set up in `SIZES` in `tag/geom.js`: a 12 x 8 x 6 m room, and an open sky 400 x 260 x 120 m. The sky uses racing drones (nine times their weight in thrust, slimmer body) that reach 60 m/s. Clouds there block cameras but not drones, only the ground is solid, and passing within 3 m counts as a tag. Blue and red top speeds have their own sliders on screen. A tagged drone bursts in its tagger's color, trails smoke as it falls and leaves a cross where it lands.
 - `node tag/drone-test.mjs` checks the flight physics against hand calculations. `node tag/cheat-test.mjs` moves drones no camera could have reached and confirms the taggers don't react.
 - Add `?seed=123` to the URL to replay a round.
+
+## Twenty Matches
+
+[7josh.com/horror](https://7josh.com/horror/) is a table of twenty matchboxes, and every box is a short horror game. Ten are for one player. Ten are for a room of friends, joined with a four letter code or a link, with bots for the empty seats in most of them. You hold a lit match over the table, pick a box and strike to start. Finishing a game burns one of the twenty matches under the title.
+
+It runs on keyboard and mouse, touch (left thumb walks, right thumb looks) or a gamepad, and lowers its own resolution to stay smooth.
+
+- `horror/js/table.js` is the 3D table. `horror/js/hub.js` is the paper slips, rooms, settings and everything between games. `horror/js/list.js` is the list of games with their rules, fonts and label inks.
+- `horror/js/games/` has one file per game. Each builds its map, its characters and its rules, and only loads when you open its box.
+- `horror/js/engine/` is shared. `core.js` renders (fog, bloom, grain, adaptive resolution), `mats.js` paints every texture on the GPU and bakes the light in each map into a 3D texture, `build.js` builds rooms, `sculpt.js` and `people.js` make the clay puppets, `audio.js` synthesizes every sound, `nav.js` and `hunt.js` are how things find you.
+- `horror/js/engine/net.js` is the rooms. Players find each other through Supabase Realtime, then connect straight to whoever made the room over WebRTC, and fall back to Supabase if they can't. `mp.js` is what the ten group games share. The room's host runs the game and the bots.
+- No downloaded models, sounds or textures. The labels in `horror/labels` are drawn by code and printed one ink at a time, slightly out of line.
+- `horror/js/three.js` is a trimmed build of three.js r188 (MIT License). Font licenses are in `horror/fonts/LICENSES.txt`.
+- Add `?test` to step frames by hand from the console through `__H`, and `?net=local` to try rooms between tabs without the internet.
