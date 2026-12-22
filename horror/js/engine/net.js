@@ -42,7 +42,7 @@ class Peer {
 export class Room {
   /* o: {host, code, name, max, info} */
   constructor(o) {
-    Object.assign(this, { me: rid(), peers: new Map(), on: {}, state: 'open', max: 8, names: new Map(), busy: false }, o); this.names.set(this.me, this.name); const W = LOCAL ? Local : Wire; this.wire = new W(this.code, m => this.got(m), () => this.opened(), () => this.fire('bad', 'net'));
+    Object.assign(this, { me: rid(), peers: new Map(), on: {}, state: 'open', max: 8, names: new Map(), busy: false }, o); this.names.set(this.me, this.name); const W = LOCAL ? Local : Wire; this.wire = new W(this.code, m => this.got(m), () => this.opened(), () => { if (this.state === 'room' && this.peers.size && this.direct) return; this.fire('bad', 'net'); });
     this.iv = setInterval(() => this.pump(), 33); this.bye = () => this.close(); addEventListener('pagehide', this.bye);
   }
   opened() { if (this.host) { this.sig(null, 'who', 0); this.tm = setTimeout(() => { this.state = 'room'; this.fire('ready'); }, LOCAL ? 60 : 650); } else { const say = () => { if (this.state !== 'open' || this.dead) return; if (++this.asked > 7) { this.fire('bad', 'none'); return; } this.sig(null, 'hi', { name: this.name, v: VER }); setTimeout(say, 1100); }; this.asked = 0; say(); } }

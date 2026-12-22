@@ -9,9 +9,9 @@ import { BOTS } from './engine/mp.js';
 
 const $ = s => document.querySelector(s), Q = new URLSearchParams(location.search), TEST = Q.has('test');
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('match20.' + k)) ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('match20.' + k, JSON.stringify(v)); } catch (e) { } } };
-export const set = Object.assign({ sens: 1, vol: .9, q: -1, invert: false, bob: true }, store.get('set', {}));
+export const set = Object.assign({ sens: 1, vol: .9, bright: 1, q: -1, invert: false, bob: true }, store.get('set', {}));
 export const done = store.get('done', {});
-const applySet = () => { I.sens = set.sens; I.invert = set.invert; I.nobob = !set.bob; A.volume(set.vol); };
+const applySet = () => { I.sens = set.sens; I.invert = set.invert; I.nobob = !set.bob; A.volume(set.vol); G.bright = set.bright; };
 
 const sh = {
   uiRoot: $('#ui'), game: null, meta: null, state: 'hub', seed: null, timers: [], net: null,
@@ -39,7 +39,7 @@ export async function playNet(meta, net, onWait) {
   if (sh.building !== g) return null; begin(); return g;
 }
 function begin() { const g = sh.game; if (!g) return; sh.state = 'play'; sh.uiRoot.classList.remove('off'); G.game = g; G.paused = false; fx.burn = 0; A.unlock(); A.hush(false); fx.burnIn = 1; let t = 0; sh.tween = dt => { t += dt / 1.1; fx.burnIn = Math.max(.001, 1 - (1 - Math.min(1, t)) ** 1.6) * 1.25; if (t >= 1) { fx.burnIn = 0; sh.tween = null; } }; $('.pausebtn').classList.add('on'); mode(g.input); pads(g.pads || ['use', 'run', 'crouch', 'light']); g.start?.(); }
-function drop() { if (sh.game) { sh.game.dispose(); sh.game = null; } G.game = null; sh.building = null; fx.burn = fx.burnIn = 0; sh.timers.length = 0; sh.tween = null; A.quiet(); A.space('room'); mode('none'); sh.uiRoot.classList.add('off'); $('.pausebtn').classList.remove('on'); resetFx(); setLook({}); }
+function drop() { sh.state = 'hub'; if (sh.game) { sh.game.dispose(); sh.game = null; } G.game = null; sh.building = null; fx.burn = fx.burnIn = 0; sh.timers.length = 0; sh.tween = null; A.quiet(); A.space('room'); mode('none'); sh.uiRoot.classList.add('off'); $('.pausebtn').classList.remove('on'); resetFx(); setLook({}); }
 sh.end = (won, o) => {
   if (sh.state !== 'play') return; sh.state = 'end'; mode('none'); $('.pausebtn').classList.remove('on'); const m = sh.meta, d = done[m.id] ||= { n: 0, won: 0 }; d.n++; const better = o.score != null ? d.best == null || o.score > d.best : d.best == null || o.time < d.best; if (won) { d.won++; if (better) d.best = o.score ?? o.time; } else if (o.score != null && (d.best == null || o.score > d.best)) d.best = o.score; store.set('done', done);
   let t = 0; A.tension(0); A.A.heartRate = 0; if (!won) A.sfx('puff', { v: .6, ui: true, delay: .3 }); sh.tween = dt => { t += dt / (won ? 1.6 : .9); fx.burn = Math.min(1, t) * 1.1; if (t >= 1) { sh.tween = null; sh.uiRoot.classList.add('off'); ui.end(won, o, won && better); } };
