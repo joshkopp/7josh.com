@@ -4,6 +4,8 @@ import { initInput, mode, pads, clearInput, I, lock } from './engine/input.js';
 import * as A from './engine/audio.js';
 import { clearTextures, blank } from './engine/mats.js';
 import { GAMES, byId } from './list.js';
+import { Session, patch } from './engine/net.js';
+import { BOTS } from './engine/mp.js';
 
 const $ = s => document.querySelector(s), Q = new URLSearchParams(location.search), TEST = Q.has('test');
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('match20.' + k)) ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('match20.' + k, JSON.stringify(v)); } catch (e) { } } };
@@ -24,11 +26,17 @@ export async function font(name) { if (!fonts[name]) { const f = new FontFace(na
 
 async function build(meta, opt = {}) {
   sh.meta = meta; sh.state = 'loading'; sh.seed = opt.seed ?? null; sh.uiRoot.classList.add('off'); G.paused = false; G.t = 0; resetFx(); blank(); clearInput();
-  await font(meta.font); document.documentElement.style.setProperty('--gf', `"${meta.font}"`); const mod = await import(`./games/${meta.id}.js`); const g = new mod.default(sh, meta); sh.building = g; if (opt.net) g.net = opt.net;
+  await Promise.all([font(meta.font), document.fonts.load('700 20px Truculenta')]).catch(() => { }); document.documentElement.style.setProperty('--gf', `"${meta.font}"`); const mod = await import(`./games/${meta.id}.js`); const g = new mod.default(sh, meta); sh.building = g; if (meta.mp) { const n = opt.net || Session.solo(set.name || 'You', opt.bots ?? (meta.fill || 1) - 1, BOTS, opt.opt); if (opt.seed != null && !opt.net) n.seed = opt.seed; g.join(n); }
   setLook(g.look || {}); const p = (v) => new Promise(r => { sh.progress(v); TEST ? r() : requestAnimationFrame(() => setTimeout(r)); }); g.load = p; await p(.06); await g.build(p); if (sh.building !== g) { g.dispose(); return null; } await p(.88);
   G.game = null; sh.game = g; if (A.ctx) await A.warm(['step_wood', 'sting', 'shriek', 'heart', ...(g.warm || [])]);
   /* compile everything now so nothing stutters later */
-  g.prime?.(); G.cam.updateMatrixWorld(); G.r.compile(G.scene, G.cam); if (!TEST) render(); await p(1); return g;
+  g.prime?.(); G.cam.updateMatrixWorld(); G.r.compile(G.scene, G.cam); if (!TEST) render(); await p(1); g.ready?.(); return g;
+}
+/* a room: everyone builds the same thing from the same seed, then starts on the same beat */
+export async function playNet(meta, net, onWait) {
+  const R = net.room, built = new Set(); R.on.built = (d, id) => { built.add(id); }; let goS = null, wake = null; R.on.go = s => { goS = s; wake?.(); }; const g = await build(meta, { net }); if (!g || R.dead) return null;
+  if (net.host) { const t0 = performance.now(), need = () => net.seats.filter(s => !s.bot && s.id !== R.me && R.peers.has(s.id) && !built.has(s.id)); while (need().length && performance.now() - t0 < 60000) { onWait?.(need().map(s => s.name)); await new Promise(r => setTimeout(r, 120)); } R.all('go', g.S); } else { R.up('built', 1); onWait?.(null); if (!goS) await new Promise(r => { wake = r; sh.wake = r; }); sh.wake = null; if (!goS) return null; patch(g.S, goS); g.onState?.(goS); }
+  if (sh.building !== g) return null; begin(); return g;
 }
 function begin() { const g = sh.game; if (!g) return; sh.state = 'play'; sh.uiRoot.classList.remove('off'); G.game = g; G.paused = false; fx.burn = 0; A.unlock(); A.hush(false); fx.burnIn = 1; let t = 0; sh.tween = dt => { t += dt / 1.1; fx.burnIn = Math.max(.001, 1 - (1 - Math.min(1, t)) ** 1.6) * 1.25; if (t >= 1) { fx.burnIn = 0; sh.tween = null; } }; $('.pausebtn').classList.add('on'); mode(g.input); pads(g.pads || ['use', 'run', 'crouch', 'light']); g.start?.(); }
 function drop() { if (sh.game) { sh.game.dispose(); sh.game = null; } G.game = null; sh.building = null; fx.burn = fx.burnIn = 0; sh.timers.length = 0; sh.tween = null; A.quiet(); A.space('room'); mode('none'); sh.uiRoot.classList.add('off'); $('.pausebtn').classList.remove('on'); resetFx(); setLook({}); }
@@ -40,7 +48,7 @@ export function pause(on = !G.paused) { if (sh.state !== 'play' || (on && sh.gam
 
 /* screens. the menu module can replace these */
 export const ui = { end() { }, pause() { }, open() { } };
-export { sh, build, begin, drop, store, applySet, Q, TEST, GAMES, byId };
+export { sh, build, begin, drop, Session, store, applySet, Q, TEST, GAMES, byId };
 
 if (TEST) G.manual = true;
 init($('#gl')); applySet(); initInput($('#gl'), $('#ui'), () => pause(true)); blank(); $('.pausebtn').addEventListener('click', () => pause(true));
@@ -48,6 +56,6 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && sh.
 document.addEventListener('gesturestart', e => e.preventDefault()); document.addEventListener('dblclick', e => e.preventDefault());
 addEventListener('pointerdown', () => A.unlock(), { capture: true }); addEventListener('touchend', () => A.unlock(), { capture: true });
 if (set.q >= 0) setQuality(set.q);
-if (TEST) window.__H = { G, fx, sh, I, A, build, begin, drop, step, render, pause, GAMES, byId, ui, run: async (id, o) => { drop(); await build(byId[id], o); begin(); sh.tween = null; fx.burnIn = 0; return true; }, go(sec, dt = 1 / 30) { for (let i = 0; i < sec / dt; i++) step(dt); }, shot(q = .85) { render(); return G.canvas.toDataURL('image/jpeg', q); } };
+if (TEST) window.__H = { playNet, Session, G, fx, sh, I, A, build, begin, drop, step, render, pause, GAMES, byId, ui, run: async (id, o) => { drop(); await build(byId[id], o); begin(); sh.tween = null; fx.burnIn = 0; return true; }, go(sec, dt = 1 / 30) { for (let i = 0; i < sec / dt; i++) step(dt); }, shot(q = .85) { render(); return G.canvas.toDataURL('image/jpeg', q); } };
 else requestAnimationFrame(loop);
 if (!Q.has('nohub')) import('./hub.js').then(m => m.start?.()).catch(e => console.error('hub', e));
