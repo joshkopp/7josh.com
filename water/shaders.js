@@ -2,7 +2,7 @@
 //   sim      ripples, as a real wave equation
 //   caustic  light bent by the surface and gathered on the floor
 //   ink      the handwriting, written along its own strokes
-//   page     looks down through the surface at all of that, and draws the drops
+//   page     looks down through the surface at all of that, and draws the drop
 const lin = h => [1, 3, 5].map(i => (parseInt(h.slice(i, i + 2), 16) / 255).toFixed(4)).join(',');
 export const HEX = { ink: '#0a0f19', ice: '#a9c6d8', foam: '#e6e9e9' };      // the logo's three colours
 const HEAD = `#version 300 es
@@ -70,8 +70,7 @@ void main(){
 
 export const PAGE = HEAD + SWELL + `
 in vec2 v; out vec4 o;
-uniform sampler2D uH, uCaus, uInk; uniform vec2 uPx, uLight; uniform float uRip, uEdge, uSlosh, uBeam; uniform vec4 uDrop[3], uBend[3]; uniform vec4 uSrc;
-float hash(float n){ return fract(sin(n * 127.1) * 43758.5453); }
+uniform sampler2D uH, uCaus, uInk; uniform vec2 uPx, uLight; uniform float uRip, uEdge, uSlosh; uniform vec4 uDrop, uBend;
 float hash2(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 vec2 rip(vec2 p){ vec2 c = vec2(p.x, uRes.y - p.y) / uRes; return vec2(texture(uH, c + vec2(uPx.x, 0)).r - texture(uH, c - vec2(uPx.x, 0)).r, texture(uH, c - vec2(0, uPx.y)).r - texture(uH, c + vec2(0, uPx.y)).r) * uRip; }
 float level(vec2 p){                                      // where the pale water ends and the deep water starts
@@ -79,11 +78,6 @@ float level(vec2 p){                                      // where the pale wate
   return p.y - uEdge - (9. + uSlosh * .5) * sin(x * .0052 + uT * .55) - (6. + uSlosh * .35) * sin(x * .0113 - uT * .8 + 1.3) - 3. * sin(x * .023 + uT * 1.2) - uSlosh * sin(x / uRes.x * 3.1416) - h * 9.;
 }
 vec4 inkAt(vec2 p){ return texture(uInk, vec2(p.x, uRes.y - p.y) / uRes); }
-float torch(vec2 p){                                      // the light that carries Beam's message
-  vec2 r = p - uSrc.xy; float s = r.x; if (s < 0.) return 0.; float w = 16. + s * .30, c = smoothstep(w, w * .55, abs(r.y - s * uSrc.w)); float q = length(r) / 58. - uT * 5.2, i = floor(q), f = fract(q);
-  float bit = step(.42, hash(i)), was = step(.42, hash(i - 1.)), will = step(.42, hash(i + 1.)); bit *= mix(was, 1., smoothstep(0., .22, f)) * mix(will, 1., smoothstep(1., .78, f));
-  return c * (.16 + .84 * bit) * exp(-s / uRes.x * .55) * smoothstep(0., 40., s);
-}
 // the floor and what is written on it, seen from p
 vec3 below(vec2 p, vec2 off, float deepen){
   float lv = level(p), deep = smoothstep(-.8, .8, lv), near = exp(-abs(lv) / 20.);
@@ -97,12 +91,11 @@ vec3 below(vec2 p, vec2 off, float deepen){
   vec3 hi = FOAM * (.985 * lamp + .046 * web); hi = mix(hi, hi * mix(ICE, vec3(1.), .45), .13 + .16 * smoothstep(0., .8, -web));
   hi *= 1. - .125 * sh; hi *= 1. - .20 * exp(min(lv, 0.) / 30.);
   // deep side
-  float to = uBeam > .001 ? torch(q) * uBeam : 0.;
-  vec3 lo = INK * (.98 + .14 * lamp) + ICE * (.008 + .034 * max(web, 0.)) + ICE * to * (.15 + .10 * max(web, -.4));
+  vec3 lo = INK * (.98 + .14 * lamp) + ICE * (.008 + .034 * max(web, 0.));
   lo += ICE * (.55 * exp(-max(lv, 0.) / 1.5) + .10 * exp(-max(lv, 0.) / 34.));
   // ink: dark on pale, pale on dark. Thick strokes are rounded and catch a little light along one side
   vec3 cov = vec3(kr, k.r, kb); float side = clamp((inkAt(q + uLight * 2.2).b - inkAt(q - uLight * 2.2).b), -1., 1.);
-  vec3 wet = INK + ICE * (.05 + .20 * max(-side, 0.) + .05 * max(web, 0.)) * k.b, dry = mix(FOAM * .97, vec3(1.), clamp(.12 * web + .16 * max(-side, 0.) + to * .8, 0., 1.)); if (uBeam > .001) dry *= mix(1., .80 + .3 * clamp(to * 1.6, 0., 1.), uBeam);
+  vec3 wet = INK + ICE * (.05 + .13 * max(-side, 0.) + .05 * max(web, 0.)) * k.b, dry = mix(FOAM * .97, vec3(1.), clamp(.12 * web + .16 * max(-side, 0.), 0., 1.));
   return mix(mix(hi, wet, cov), mix(lo, dry, cov), deep);
 }
 void main(){
@@ -112,8 +105,8 @@ void main(){
   vec2 n = g * .035 + sw * .006; float cr = dot(n, uLight); float deep = smoothstep(-.8, .8, level(p));
   col += mix(vec3(1.), ICE, deep) * (smoothstep(.10, .55, cr) * mix(.16, .22, deep) + smoothstep(.5, .9, cr) * .35); col *= 1. - smoothstep(.12, .7, -cr) * .10;
 
-  for (int i = 0; i < 3; i++) {
-    vec4 D = uDrop[i], B = uBend[i]; if (D.z < .5) continue; float z = D.w, R = D.z * (1. + z * .75), dark = B.w;
+  vec4 D = uDrop, B = uBend; if (D.z > .5) {
+    float z = D.w, R = D.z * (1. + z * .75);
     vec2 r = p - D.xy; float ang = atan(r.y, r.x);
     vec2 ax = B.xy; float st = length(ax); vec2 dir = st > 1e-3 ? ax / st : vec2(1, 0), pr = vec2(-dir.y, dir.x);
     vec2 q = vec2(dot(r, dir) / (1. + st), dot(r, pr) / (1. - st * .42)) / R; q /= 1. + .035 * sin(ang * 3. + uT * 1.7) * (.35 + abs(B.z)) + B.z * .16 * cos(ang * 2.);
@@ -122,16 +115,15 @@ void main(){
     // shadow, with the light it gathers burning a spot in the middle
     vec2 sp = r - uLight * R * vec2(.42, .42) * (1. + z * 2.4); float sl = length(sp) / R, sr = .34 + z * .5;
     float inShadow = (1. - smoothstep(1. - sr, 1. + sr, sl)) * fall; col = mix(col, col * mix(vec3(.60, .66, .70), vec3(.5), dp), inShadow * .62 / (1. + z * .5));
-    float spot = exp(-dot(sp - uLight * R * .22, sp - uLight * R * .22) / (R * R * .085 * (1. + z))) * (1. - dark); col += mix(vec3(1., 1., .995), ICE, dp) * spot * mix(.34, .55, dp) * fall / (1. + z);
+    float spot = exp(-dot(sp - uLight * R * .22, sp - uLight * R * .22) / (R * R * .085 * (1. + z))) ; col += mix(vec3(1., 1., .995), ICE, dp) * spot * mix(.34, .55, dp) * fall / (1. + z);
     if (l < 1. + aa * 2.) {
       float e = min(l, .999), steep = e / sqrt(1. - e * e * .965); vec2 w = (dir * q.x + pr * q.y), nn = w * (.55 + .45 * e * e);
       vec3 N = normalize(vec3(w / max(e, 1e-3) * steep * .85, 1.)); 
       // a lens: near the rim it shows the world upside down and small
       float lens = .42 * e * e + 1.35 * pow(e, 7.); vec3 inside = below(D.xy + r * (1. - lens) , -w * R * .10, 1.);
       vec3 tint = mix(vec3(1.), ICE * 1.06, .62 + .25 * (1. - e)); inside = mix(inside * tint, inside + ICE * mix(.62, .13, smoothstep(9., 32., D.z)) * (1. - e * .5), dp);
-      if (dark > .5) inside = mix(INK, inside, .10);
       float lit = dot(w, uLight);                          // + is away from the lamp, where the light comes out
-      inside *= 1. - (1. - dark) * mix(.34, .1, dp) * smoothstep(.1, -.95, lit) * e; inside += mix(vec3(1.), ICE, dp) * smoothstep(.15, .95, lit) * e * mix(.24, .42, dp) * mix(1., .45, dark);
+      inside *= 1. - mix(.34, .1, dp) * smoothstep(.1, -.95, lit) * e; inside += mix(vec3(1.), ICE, dp) * smoothstep(.15, .95, lit) * e * mix(.24, .42, dp);
       float rim = smoothstep(.80, 1., e); inside *= 1. - rim * mix(.42, .15, dp) * (1. - .7 * smoothstep(-.2, .9, lit)); inside += ICE * rim * smoothstep(.35, 1., lit) * .35;
       vec2 hp = (w + uLight * .50) * mat2(.86, .5, -.5, .86); float win = smoothstep(.26, .19, abs(hp.x) * 1.25) * smoothstep(.17, .10, abs(hp.y + hp.x * hp.x * .5)); inside += win * .92; 
       inside += pow(max(dot(N, normalize(vec3(uLight * .8, .55))), 0.), 34.) * .30;

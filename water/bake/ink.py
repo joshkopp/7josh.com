@@ -15,15 +15,15 @@ os.chdir(os.path.dirname(os.path.abspath(__file__)))
 SPREAD = .045                                    # reach of the distance field, in em
 # name: (text, px per em, {letter index: extra space in em}, letters whose dot is left out for the drop)
 WORDS = {
-    'hey': ('hey,', 400, {}, []),
-    'josh': ("i'm josh", 400, {1: -.045, 2: -.10, 4: -.02}, [4]),
-    'now': ('currently working on', 120, {9: .02, 17: .02}, []),
-    'tag': ('Autonomous Tag', 210, {11: -.07}, []),
-    'beam': ('Beam', 260, {}, []),
-    'whatsapp': ('WhatsApp', 180, {}, []), 'linkedin': ('LinkedIn', 180, {}, []), 'github': ('GitHub', 180, {}, []), 'email': ('Email', 180, {}, []), 'portfolio': ('Portfolio', 180, {}, []),
-    'sign': ('Josh Koppanalil', 210, {5: .0}, [13]),
+    'hey': ('hey,', 330, {}, []),
+    'josh': ("i'm josh", 330, {4: -.20}, [4]),
+    'now': ('currently working on', 130, {10: -.08, 18: -.08}, []),
+    'tag': ('Autonomous Tag', 170, {11: -.08}, []),
+    'beam': ('Beam', 170, {}, []),
+    'whatsapp': ('WhatsApp', 160, {}, []), 'linkedin': ('LinkedIn', 160, {4: -.09}, []), 'github': ('GitHub', 160, {}, []), 'email': ('Email', 160, {}, []), 'portfolio': ('Portfolio', 160, {}, []),
+    'sign': ('Josh Koppanalil', 180, {5: -.10}, [13]),
 }
-f = TTFont('../../fonts/mrs-saint-delafield.woff2'); f.flavor = None; _b = io.BytesIO(); f.save(_b); hf = hb.Font(hb.Face(_b.getvalue())); GS, UPM, ORDER = f.getGlyphSet(), f['head'].unitsPerEm, f.getGlyphOrder()
+f = TTFont('../../fonts/nothing-you-could-do.woff2'); f.flavor = None; _b = io.BytesIO(); f.save(_b); hf = hb.Font(hb.Face(_b.getvalue())); GS, UPM, ORDER = f.getGlyphSet(), f['head'].unitsPerEm, f.getGlyphOrder()
 
 def contours(name):
     pen = DecomposingRecordingPen(GS); GS[name].draw(pen); out, cur = [], []

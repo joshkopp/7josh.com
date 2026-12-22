@@ -2,14 +2,9 @@
 
 All my links in one place: [7josh.com](https://7josh.com).
 
-The logo is a 7 with a dot, which makes it a j. The home page is ink under shallow water. "hey, i'm josh" writes itself in handwriting, and the dot of the j is a real drop of water that falls in last. Scroll and the drop comes along:
+The logo is a 7 with a dot, which makes it a j. The home page is ink under shallow water. "hey, i'm josh" writes itself in handwriting, and the dot of the j is a real drop of water that falls in last. Your pointer leaves ripples that bend the letters. Below it are the two current projects, by name with a line about each. Then pale water gives way to deep water for the links, and at the very end the drop dots the i in the signature.
 
-- **Autonomous Tag:** it runs from two drops of ink, the way the reds run from the taggers.
-- **Beam:** the pale water gives way to deep water, and the drop sends pulses of light across the word.
-- **Links:** it waits beside the one you're pointing at.
-- **The end:** it dots the i in the signature.
-
-Every colour is one of the logo's three (navy `#0a0f19`, ice `#a9c6d8`, foam `#e6e9e9`) or a shade between them. The handwriting is Mrs Saint Delafield, the plain text is Familjen Grotesk, and Martian Mono is there for the other pages. All are SIL Open Font License and self-hosted in `/fonts`.
+Every colour is one of the logo's three (navy `#0a0f19`, ice `#a9c6d8`, foam `#e6e9e9`) or a shade between them. The handwriting is Nothing You Could Do, the plain text is Familjen Grotesk, and Martian Mono is there for the other pages. All are SIL Open Font License and self-hosted in `/fonts`. The link icons are Bootstrap Icons (MIT License).
 
 Plain HTML, CSS and JavaScript with no build step and no libraries, hosted on GitHub Pages. In `water/`:
 

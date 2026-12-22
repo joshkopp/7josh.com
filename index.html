@@ -15,11 +15,11 @@
 <meta property="og:title" content="7josh">
 <meta property="og:site_name" content="7josh">
 <meta property="og:description" content="Hey, I'm Josh (Joshua Koppanalil). All my links and what I'm building, in one place.">
-<meta property="og:image" content="https://7josh.com/og.jpg?v=4">
+<meta property="og:image" content="https://7josh.com/og.jpg?v=5">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preload" href="/fonts/mrs-saint-delafield.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/nothing-you-could-do.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/familjen-grotesk.woff2" as="font" type="font/woff2" crossorigin>
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://7josh.com/#site","name":"7josh","url":"https://7josh.com/","about":{"@id":"https://7josh.com/#josh"}},{"@type":"ProfilePage","url":"https://7josh.com/","name":"7josh","isPartOf":{"@id":"https://7josh.com/#site"},"mainEntity":{"@id":"https://7josh.com/#josh"}},{"@type":"Person","@id":"https://7josh.com/#josh","name":"Joshua Koppanalil","alternateName":["Josh Koppanalil","7josh"],"url":"https://7josh.com/","sameAs":["https://joshkoppanalil.com/","https://github.com/joshkopp","https://www.linkedin.com/in/joshkoppanalil"]}]}</script>
 <script>window.goatcounter={path:function(p){return location.host+p}}</script>
@@ -30,10 +30,10 @@
 if(ok){c.remove("flat");c.add("gl")}})();
 </script>
 <style>
-@font-face{font-family:"Mrs Saint Delafield";src:url("/fonts/mrs-saint-delafield.woff2") format("woff2");font-weight:400;font-display:block}
+@font-face{font-family:"Nothing You Could Do";src:url("/fonts/nothing-you-could-do.woff2") format("woff2");font-weight:400;font-display:block}
 @font-face{font-family:"Familjen Grotesk";src:url("/fonts/familjen-grotesk.woff2") format("woff2");font-weight:400 700;font-display:swap}
 /* the logo's three colours: ink on pale water, then pale ink on deep water */
-:root{--ink:#0a0f19;--ice:#a9c6d8;--foam:#e6e9e9;--hand:"Mrs Saint Delafield",cursive;--g:clamp(24px,5vw,92px);--ease:cubic-bezier(.2,.75,.15,1);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+:root{--ink:#0a0f19;--ice:#a9c6d8;--foam:#e6e9e9;--hand:"Nothing You Could Do",cursive;--g:clamp(24px,5vw,92px);--ease:cubic-bezier(.2,.75,.15,1);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
 *,*::before,*::after{box-sizing:border-box}
 html{background:var(--foam);-webkit-text-size-adjust:100%}
 body{margin:0;color:var(--ink);font:400 18px/1.5 "Familjen Grotesk",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip;-webkit-tap-highlight-color:transparent}
@@ -48,104 +48,91 @@ main{position:relative;overflow-x:clip}
 .gl .w{color:transparent}.gl .w::selection{color:transparent;background:rgba(169,198,216,.35)}
 .t{font-size:clamp(17px,1.42vw,23px);line-height:1.5}
 
-.logo,.jump{position:fixed;z-index:9;color:var(--ink);transition:color .5s,opacity 1.2s}
-.logo{left:calc(var(--g) - 10px);top:calc(20px + var(--st));padding:10px}.logo svg{display:block;width:42px;height:42px;overflow:visible}
+.logo{position:fixed;z-index:9;left:calc(var(--g) - 10px);top:calc(20px + var(--st));padding:10px;color:var(--ink);transition:color .5s,opacity 1.2s}
+.logo svg{display:block;width:42px;height:42px;overflow:visible}
 .logo path{fill:none;stroke:currentColor;stroke-width:10}.logo circle{fill:#7fa3ba;transition:fill .5s}
-.jump{right:calc(var(--g) - 14px);top:calc(12px + var(--st));padding:14px 14px 6px;font:400 50px/1 var(--hand);-webkit-text-stroke:.35px currentColor}
-.dark .logo,.dark .jump{color:var(--foam)}.dark .logo circle{fill:var(--ice)}
-.gl:not(.landed) :is(.jump,.logo,.intro){opacity:0}
+.dark .logo{color:var(--foam)}.dark .logo circle{fill:var(--ice)}
+.gl:not(.landed) :is(.logo,.intro){opacity:0}
 .intro{transition:opacity 1.6s .25s}
 
-.hero{position:relative;height:100vh;height:100svh;min-height:560px}
-.hero h1{--e:min(33vw,57svh);font-size:var(--e)}
-.hero .w{position:absolute;font-size:var(--e)}
-.hero .a{left:calc(var(--g) + 1vw);top:calc(53svh - var(--e)*.78);font-size:calc(var(--e)*.62)}
-.hero .b{left:calc(50vw - var(--e)*.62);top:calc(53svh - var(--e)*.46)}
-.intro{position:absolute;left:var(--g);bottom:calc(clamp(34px,7svh,76px) + var(--sb));max-width:21em}
+.hero{position:relative;height:100vh;height:100svh;min-height:540px}
+.hero h1{--e:min(22.5vw,35svh);font-size:var(--e)}
+.hero .w{position:absolute}
+.hero .a{left:calc(var(--g) + 2vw);top:calc(49svh - var(--e)*1.18)}
+.hero .b{right:calc(var(--g) + 1vw);top:calc(49svh - var(--e)*.20)}
+.intro{position:absolute;left:var(--g);bottom:calc(clamp(30px,6svh,64px) + var(--sb));max-width:21em}
 .intro b{font-weight:600;font-variant-numeric:tabular-nums}
 
-.now{position:relative;height:118vh;height:118svh;min-height:680px}
-.now h2{position:absolute;left:calc(var(--g) + 5vw);top:12svh;font-size:clamp(58px,6.2vw,104px);line-height:1}
-.now .job{position:absolute;right:calc(var(--g) + 2vw);top:31svh;display:block;font-size:min(17.4vw,33svh)}
-.now .t{position:absolute;left:calc(98vw - var(--g) - min(17.4vw,33svh)*4.25);top:calc(31svh + min(17.4vw,33svh)*1.10)}
-#pond{position:absolute;left:8vw;right:12vw;bottom:9svh;height:38svh;pointer-events:none}
+.now{padding:14svh var(--g) 20svh}
+.now h2{font-size:clamp(28px,2.9vw,46px);margin-left:2vw}
+.job{margin-top:10svh}
+.job+.job{margin-left:34vw;margin-top:9svh}
+.job a{display:inline-block;font-size:min(7vw,15svh);margin-left:2vw}
+.job p{max-width:25em;margin:.9em 0 0 calc(2vw + 4px)}
 
 #deep{color:var(--foam)}
-.beam{position:relative;height:104vh;height:104svh;min-height:600px}
-.beam .job{position:absolute;left:clamp(96px,20vw,360px);top:calc(50% - min(31vw,56svh)*.60);display:block;font-size:min(31vw,56svh)}
-.beam .t{position:absolute;left:clamp(96px,24vw,430px);top:calc(50% + min(31vw,56svh)*.52)}
-.links{position:relative;padding:12svh 0 0}
-.links li{display:flex;align-items:center;gap:clamp(16px,2.4vw,44px);height:.96em;font-size:clamp(84px,min(11.2vw,16.6svh),200px);padding-left:var(--in)}
-.links a{display:inline-flex;align-items:center;gap:clamp(18px,2.6vw,48px)}
-.links small{font:400 clamp(16px,1.3vw,21px)/1 "Familjen Grotesk",system-ui,sans-serif;color:var(--ice);transition:opacity .5s,transform .8s var(--ease);padding-top:.6em}
-.sign{position:relative;height:88svh;min-height:480px}
-.sign .w{position:absolute;right:calc(var(--g) + 3vw);bottom:calc(19svh + var(--sb));font-size:min(13.4vw,34svh)}
+.links{padding:17svh var(--g) 0 calc(var(--g) + 10vw)}
+.links li{font-size:clamp(50px,min(6.4vw,11svh),112px);line-height:1}
+.links a{display:inline-flex;align-items:center;gap:.46em;height:1.36em}
+.ic{flex:none;width:.50em;height:.50em;color:var(--ice);transition:color .35s,transform .7s var(--ease)}
+.links small{white-space:nowrap;font:400 clamp(16px,1.3vw,21px)/1 "Familjen Grotesk",system-ui,sans-serif;color:var(--ice);transition:opacity .5s,transform .8s var(--ease);padding-top:.5em}
+.sign{position:relative;height:64svh;min-height:380px}
+.sign .w{position:absolute;right:calc(var(--g) + 1vw);bottom:calc(15svh + var(--sb));font-size:min(5.8vw,13svh)}
 .sign small{position:absolute;left:var(--g);bottom:calc(34px + var(--sb));font-size:16px;line-height:1;color:var(--ice)}
-@media (hover:hover){.links small{opacity:0;transform:translateX(-12px)}.links a:hover small,.links a:focus-visible small{opacity:1;transform:none}}
+@media (hover:hover){.links small{opacity:0;transform:translateX(-12px)}.links a:hover small,.links a:focus-visible small{opacity:1;transform:none}.links a:hover .ic,.links a:focus-visible .ic{color:var(--foam);transform:scale(1.1)}}
 
 @media (max-aspect-ratio:9/10){
-  .hero h1{--e:min(41.5vw,44svh)}
-  .hero .a{left:calc(var(--g) - 4px);top:24svh;font-size:calc(var(--e)*.80)}
-  .hero .b{left:auto;right:calc(var(--g)*1.5);top:calc(24svh + var(--e)*.80)}
+  .logo{position:absolute}
+  .hero h1{--e:min(26.2vw,24svh)}
+  .hero .a{left:calc(var(--g) - 2px);top:25svh}
+  .hero .b{right:auto;left:calc(var(--g) - 2px);top:calc(25svh + var(--e)*1.22)}
   .intro{right:var(--g);max-width:19em}
-  .now{height:104svh}
-  .now h2{top:8svh;font-size:clamp(58px,15vw,120px)}
-  .now .job{right:auto;left:calc(var(--g)*.7);top:21svh;font-size:min(20.4vw,24svh)}
-  .now .t{right:auto;left:var(--g);top:calc(21svh + min(20.4vw,24svh)*1.12)}
-  #pond{left:9vw;right:9vw;bottom:9svh;height:42svh}
-  .beam{height:88svh}
-    .beam .job{left:26vw;font-size:min(35vw,36svh);top:calc(46% - min(35vw,36svh)*.6)}
-  .beam .t{left:28vw;top:calc(46% + min(35vw,36svh)*.62)}
-  .links{padding-top:6svh}
-  .links li{font-size:min(18.4vw,12svh);height:1.02em;padding-left:calc(var(--g) + (var(--in) - var(--g))*.12)}
-  .links li a{width:calc(100vw - var(--g)*2 - 10px);justify-content:space-between;gap:10px}
-  .links small{font-size:clamp(14px,3.8vw,20px)}
-  .sign{height:62svh;min-height:380px}.sign .w{right:auto;left:calc(var(--g)*1.1);font-size:min(17.8vw,30svh);bottom:20svh}
+  .now{padding:12svh var(--g) 17svh}
+  .now h2{font-size:min(7.6vw,52px);margin-left:0}
+  .job{margin-top:7svh}.job+.job{margin:8svh 0 0}
+  .job a{font-size:min(11.2vw,96px);margin-left:0}.job p{margin-left:2px}
+  .links{padding:13svh var(--g) 0}
+  .links li{font-size:min(11.2vw,100px)}
+  .links a{display:flex;height:1.55em;gap:.42em}.links small{margin-left:auto;font-size:clamp(13px,3.6vw,20px);padding-top:.7em}
+  .sign{height:46svh;min-height:300px}.sign .w{right:auto;left:var(--g);font-size:min(11vw,96px);bottom:15svh}
 }
-@media (max-width:760px){.t{font-size:clamp(17px,4.5vw,21px)}.jump{font-size:46px}}
+@media (max-width:760px){.t{font-size:clamp(17px,4.5vw,21px)}}
 
-.ld{display:none}
 .out{position:fixed;inset:0;z-index:70;background:var(--ice);clip-path:circle(0 at var(--ox,50%) var(--oy,50%));visibility:hidden}
 .leave .out{visibility:visible;clip-path:circle(150vmax at var(--ox,50%) var(--oy,50%));transition:clip-path .62s cubic-bezier(.6,0,.3,1)}
 
 /* the dry version */
 .flat #deep{background:var(--ink)}.flat .hero{background:url("/water/still.webp") 50% 50%/cover}
-.flat .now{height:auto;min-height:0;padding:0 0 12svh}.flat #pond{display:none}.flat .now h2,.flat .now .job,.flat .now .t{position:static;margin:0 var(--g)}.flat .now h2{margin-bottom:.3em}.flat .now .t,.flat .beam .t{margin-top:1.4em}
-.flat .beam{height:auto;min-height:0;padding:14svh 0 4svh}.flat .beam .job,.flat .beam .t{position:static;margin-left:var(--g)}
-.flat .links small{opacity:1;transform:none}.flat .logo,.flat .jump{position:absolute}.flat .out{display:none}
-.flat .hero .b i{margin:0 -.10em 0 -.045em}.w i{font-style:normal}
+.flat .links small{opacity:1;transform:none}.flat .logo{position:absolute}.flat .out{display:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <canvas id="water" aria-hidden="true"></canvas>
 <a class="logo" href="#top" aria-label="7josh, back to the top"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M36 22H80L56.5 63C50.5 73.4 40 89 23 80"/><circle cx="22" cy="22" r="7"/></svg></a>
-<a class="jump" href="#links">links</a>
 
 <main id="top">
   <section class="hero">
-    <h1><span class="w a" data-ink="hey" data-when="load" data-wait=".55" data-speed="4.6">hey,</span> <span class="w b" data-ink="josh" data-when="load" data-wait="1.5" data-speed="4.9">i<i>'</i>m josh</span></h1>
+    <h1><span class="w a" data-ink="hey" data-when="load" data-wait=".55" data-speed="4.6">hey,</span> <span class="w b" data-ink="josh" data-when="load" data-wait="1.5" data-speed="4.9">i'm josh</span></h1>
     <p class="intro t">I build ML stuff, web tools and robot code. Used by <b id="reach">3,525+</b> people.</p>
   </section>
 
   <section class="now" aria-label="Currently working on">
     <h2><span class="w" data-ink="now" data-speed="13">currently working on</span></h2>
-    <a class="job" href="/tag/"><h3><span class="w" data-ink="tag" data-wait=".35" data-speed="9">Autonomous Tag</span></h3></a>
-    <p class="t">Two robots hunt in 3D</p>
-    <div id="pond" aria-hidden="true"></div>
+    <div class="job"><h3><a href="/tag/"><span class="w" data-ink="tag" data-wait=".3" data-speed="11">Autonomous Tag</span></a></h3>
+      <p class="t">Two drones team up to hunt others in 3D, using only what their own cameras can see.</p></div>
+    <div class="job"><h3><a href="https://joshkoppanalil.com/beam/"><span class="w" data-ink="beam" data-speed="7">Beam</span></a></h3>
+      <p class="t">Send a file from a screen to a phone with light. The screen flashes codes, the phone's camera reads them.</p></div>
   </section>
 
   <div id="deep">
-    <section class="beam" aria-label="Beam">
-      <a class="job" href="https://joshkoppanalil.com/beam/"><h3><span class="w" data-ink="beam" data-speed="6">Beam</span></h3></a>
-      <p class="t">Send files with light</p>
-    </section>
+    <!-- icons: Bootstrap Icons, MIT License -->
     <nav class="links" id="links" aria-label="Links"><ul>
-      <li style="--in:9vw"><a href="https://wa.me/" data-n="92880247371"><span class="w" data-ink="whatsapp" data-wait="0.00" data-speed="9">WhatsApp</span><small>message me</small></a></li>
-      <li style="--in:27vw"><a href="https://www.linkedin.com/in/joshkoppanalil"><span class="w" data-ink="linkedin" data-wait="0.12" data-speed="9">LinkedIn</span><small>joshkoppanalil</small></a></li>
-      <li style="--in:15vw"><a href="https://github.com/joshkopp"><span class="w" data-ink="github" data-wait="0.24" data-speed="9">GitHub</span><small>joshkopp</small></a></li>
-      <li style="--in:36vw"><a href="mailto:josh@7josh.com"><span class="w" data-ink="email" data-wait="0.36" data-speed="9">Email</span><small>josh@7josh.com</small></a></li>
-      <li style="--in:20vw"><a href="https://joshkoppanalil.com/"><span class="w" data-ink="portfolio" data-wait="0.48" data-speed="9">Portfolio</span><small>joshkoppanalil.com</small></a></li>
+      <li><a href="https://wa.me/" data-n="92880247371"><svg class="ic" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M13.601 2.326A7.85 7.85 0 0 0 7.994 0C3.627 0 .068 3.558.064 7.926c0 1.399.366 2.76 1.057 3.965L0 16l4.204-1.102a7.9 7.9 0 0 0 3.79.965h.004c4.368 0 7.926-3.558 7.93-7.93A7.9 7.9 0 0 0 13.6 2.326zM7.994 14.521a6.6 6.6 0 0 1-3.356-.92l-.24-.144-2.494.654.666-2.433-.156-.251a6.56 6.56 0 0 1-1.007-3.505c0-3.626 2.957-6.584 6.591-6.584a6.56 6.56 0 0 1 4.66 1.931 6.56 6.56 0 0 1 1.928 4.66c-.004 3.639-2.961 6.592-6.592 6.592m3.615-4.934c-.197-.099-1.17-.578-1.353-.646-.182-.065-.315-.099-.445.099-.133.197-.513.646-.627.775-.114.133-.232.148-.43.05-.197-.1-.836-.308-1.592-.985-.59-.525-.985-1.175-1.103-1.372-.114-.198-.011-.304.088-.403.087-.088.197-.232.296-.346.1-.114.133-.198.198-.33.065-.134.034-.248-.015-.347-.05-.099-.445-1.076-.612-1.47-.16-.389-.323-.335-.445-.34-.114-.007-.247-.007-.38-.007a.73.73 0 0 0-.529.247c-.182.198-.691.677-.691 1.654s.71 1.916.81 2.049c.098.133 1.394 2.132 3.383 2.992.47.205.84.326 1.129.418.475.152.904.129 1.246.08.38-.058 1.171-.48 1.338-.943.164-.464.164-.86.114-.943-.049-.084-.182-.133-.38-.232"/></svg><span class="w" data-ink="whatsapp" data-wait="0.00" data-speed="9">WhatsApp</span><small>message me</small></a></li>
+      <li><a href="https://www.linkedin.com/in/joshkoppanalil"><svg class="ic" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M0 1.146C0 .513.526 0 1.175 0h13.65C15.474 0 16 .513 16 1.146v13.708c0 .633-.526 1.146-1.175 1.146H1.175C.526 16 0 15.487 0 14.854zm4.943 12.248V6.169H2.542v7.225zm-1.2-8.212c.837 0 1.358-.554 1.358-1.248-.015-.709-.52-1.248-1.342-1.248S2.4 3.226 2.4 3.934c0 .694.521 1.248 1.327 1.248zm4.908 8.212V9.359c0-.216.016-.432.08-.586.173-.431.568-.878 1.232-.878.869 0 1.216.662 1.216 1.634v3.865h2.401V9.25c0-2.22-1.184-3.252-2.764-3.252-1.274 0-1.845.7-2.165 1.193v.025h-.016l.016-.025V6.169h-2.4c.03.678 0 7.225 0 7.225z"/></svg><span class="w" data-ink="linkedin" data-wait="0.12" data-speed="9">LinkedIn</span><small>joshkoppanalil</small></a></li>
+      <li><a href="https://github.com/joshkopp"><svg class="ic" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"/></svg><span class="w" data-ink="github" data-wait="0.24" data-speed="9">GitHub</span><small>joshkopp</small></a></li>
+      <li><a href="mailto:josh@7josh.com"><svg class="ic" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M0 4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2zm2-1a1 1 0 0 0-1 1v.217l7 4.2 7-4.2V4a1 1 0 0 0-1-1zm13 2.383-4.708 2.825L15 11.105zm-.034 6.876-5.64-3.471L8 9.583l-1.326-.795-5.64 3.47A1 1 0 0 0 2 13h12a1 1 0 0 0 .966-.741M1 11.105l4.708-2.897L1 5.383z"/></svg><span class="w" data-ink="email" data-wait="0.36" data-speed="9">Email</span><small>josh@7josh.com</small></a></li>
+      <li><a href="https://joshkoppanalil.com/"><svg class="ic" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8m7.5-6.923c-.67.204-1.335.82-1.887 1.855q-.215.403-.395.872c.705.157 1.472.257 2.282.287zM4.249 3.539q.214-.577.481-1.078a7 7 0 0 1 .597-.933A7 7 0 0 0 3.051 3.05q.544.277 1.198.49zM3.509 7.5c.036-1.07.188-2.087.436-3.008a9 9 0 0 1-1.565-.667A6.96 6.96 0 0 0 1.018 7.5zm1.4-2.741a12.3 12.3 0 0 0-.4 2.741H7.5V5.091c-.91-.03-1.783-.145-2.591-.332M8.5 5.09V7.5h2.99a12.3 12.3 0 0 0-.399-2.741c-.808.187-1.681.301-2.591.332zM4.51 8.5c.035.987.176 1.914.399 2.741A13.6 13.6 0 0 1 7.5 10.91V8.5zm3.99 0v2.409c.91.03 1.783.145 2.591.332.223-.827.364-1.754.4-2.741zm-3.282 3.696q.18.469.395.872c.552 1.035 1.218 1.65 1.887 1.855V11.91c-.81.03-1.577.13-2.282.287zm.11 2.276a7 7 0 0 1-.598-.933 9 9 0 0 1-.481-1.079 8.4 8.4 0 0 0-1.198.49 7 7 0 0 0 2.276 1.522zm-1.383-2.964A13.4 13.4 0 0 1 3.508 8.5h-2.49a6.96 6.96 0 0 0 1.362 3.675c.47-.258.995-.482 1.565-.667m6.728 2.964a7 7 0 0 0 2.275-1.521 8.4 8.4 0 0 0-1.197-.49 9 9 0 0 1-.481 1.078 7 7 0 0 1-.597.933M8.5 11.909v3.014c.67-.204 1.335-.82 1.887-1.855q.216-.403.395-.872A12.6 12.6 0 0 0 8.5 11.91zm3.555-.401c.57.185 1.095.409 1.565.667A6.96 6.96 0 0 0 14.982 8.5h-2.49a13.4 13.4 0 0 1-.437 3.008M14.982 7.5a6.96 6.96 0 0 0-1.362-3.675c-.47.258-.995.482-1.565.667.248.92.4 1.938.437 3.008zM11.27 2.461q.266.502.482 1.078a8.4 8.4 0 0 0 1.196-.49 7 7 0 0 0-2.275-1.52c.218.283.418.597.597.932m-.488 1.343a8 8 0 0 0-.395-.872C9.835 1.897 9.17 1.282 8.5 1.077V4.09c.81-.03 1.577-.13 2.282-.287z"/></svg><span class="w" data-ink="portfolio" data-wait="0.48" data-speed="9">Portfolio</span><small>joshkoppanalil.com</small></a></li>
     </ul></nav>
     <footer class="sign"><small>© 2026 Josh Koppanalil</small><span class="w" data-ink="sign" data-speed="8" aria-hidden="true">Josh Koppanalil</span></footer>
   </div>
