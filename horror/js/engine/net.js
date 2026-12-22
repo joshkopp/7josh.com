@@ -2,7 +2,7 @@
 const SB = 'nvfxdzxdlizznrknmunl.supabase.co', KEY = 'sb_publishable_exrSq3la18u98vwYxoddFQ_YDQoYBnC';
 const LOCAL = new URLSearchParams(location.search).get('net') === 'local', NORTC = new URLSearchParams(location.search).has('nortc');
 const ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }], AZ = 'BCDFGHJKLMNPQRSTVWXZ';
-export const VER = 1, newCode = () => Array.from({ length: 4 }, () => AZ[Math.floor(Math.random() * AZ.length)]).join(''), cleanCode = s => (s || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
+export const VER = 2, newCode = () => Array.from({ length: 4 }, () => AZ[Math.floor(Math.random() * AZ.length)]).join(''), cleanCode = s => (s || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
 const rid = () => Math.random().toString(36).slice(2, 10), now = () => performance.now() / 1000;
 
 /* both of these just shout to everyone on the same topic */

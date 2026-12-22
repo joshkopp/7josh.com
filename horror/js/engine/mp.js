@@ -36,7 +36,7 @@ export class MP extends Game {
   hostGone(why) { const L = this.sh.state === 'loading'; this.sh.lost?.(why); if (L || this.over || this.gone) return; this.over = 'lose'; this.P && (this.P.freeze = true); this.hud.say('The connection to the host dropped.', 4); this.sh.after(1800, () => this.sh.end(false, { time: this.time, text: 'The host left, so the room closed.', plain: true })); }
   /* finish for everyone. won: true, false or a list of seats */
   finish(won, o = {}) { if (!this.host || this.fin) return; this.fin = true; this.ev('end', won, o); }
-  ev_end(won, o) { if (this.over) return; const w = Array.isArray(won) ? won.includes(this.me) : !!won, t = Array.isArray(o.text) ? o.text[w ? 0 : 1] : o.text, rows = o.rows; if (w) this.win({ text: t, rows, score: o.score?.[this.me] }); else this.lose({ text: t, rows, score: o.score?.[this.me], by: o.by && !this.P2?.out ? this.npcs[o.by]?.pup : null, sound: o.by ? undefined : null, ...o.scare }); }
+  ev_end(won, o) { if (this.over) return; const w = Array.isArray(won) ? won.includes(this.me) : !!won, t = Array.isArray(o.text) ? o.text[w ? 0 : 1] : o.text, rows = o.rows, x = o.more || {}; if (w) this.win({ text: t, rows, score: o.score?.[this.me], ...x }); else this.lose({ text: t, rows, score: o.score?.[this.me], tip: o.tip, ...x, by: o.by && !this.P2?.out ? this.npcs[o.by]?.pup : null, sound: o.by ? undefined : null, ...o.scare }); }
 
   /* ---- other people ---- */
   avatars(o = {}) {

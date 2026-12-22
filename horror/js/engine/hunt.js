@@ -4,8 +4,10 @@ import { Walker } from './nav.js';
 import { sfx } from './audio.js';
 export class Stalker extends Walker {
   constructor(game, nav, pup, o = {}) {
-    super(game.L, nav, { max: 1.4, turn: 5, r: .28, openTime: .55 }); this.game = game; this.pup = pup; this.sm = { walk: 1.35, search: 2, hunt: 3.5, ...o.speed }; this.st = 'patrol'; this.aware = 0; this.fov = 1.15; this.range = 11; this.hears = 13; this.reachD = .95; this.patience = 3; this.think = 0; this.pause = 0; this.lost = 0; this.stepD = 0; this.stepS = 'step_wood'; this.stepV = .5; this.stepLen = .75; this.spots = []; this.targets = () => [game.P]; Object.assign(this, o); this.speed = undefined; this.sync(0);
+    super(game.L, nav, { max: 1.4, turn: 5, r: .28, openTime: .55 }); this.game = game; this.pup = pup; this.sm = { walk: 1.35, search: 2, hunt: 3.5, ...o.speed }; this.st = 'patrol'; this.aware = 0; this.fov = 1.15; this.range = 11; this.hears = 13; this.reachD = .95; this.patience = 3; this.think = 0; this.pause = 0; this.lost = 0; this.stepD = 0; this.stepS = 'step_wood'; this.stepV = .5; this.stepLen = .75; this.spots = []; this.targets = () => [game.P]; Object.assign(this, o); this.speed = undefined; if (game.pace > 1) for (const k in this.sm) this.sm[k] *= game.pace; (game.hunters ||= []).push(this); this.sync(0);
   }
+  /* put it back at the far end of the map, having forgotten all about you */
+  banish(P) { let b = null, bd = -1; for (let i = 0; i < 14; i++) { const q = this.nav.random(); if (!q) break; const d = Math.hypot(q[0] - P.x, q[1] - P.z) + Math.abs((q[2] || 0) - (P.y || 0)) * 3; if (d > bd) { bd = d; b = q; } } if (b) { this.x = b[0]; this.z = b[1]; this.y = b[2] || 0; } this.aware = 0; this.prey = null; this.lost = 9; this.stop(); this.stun = 1.5; this.set('patrol'); this.sync(0); }
   sync(dt) { const p = this.pup; if (!p) return; p.g.position.set(this.x, this.y, this.z); p.g.rotation.y = this.yaw; p.sp = this.sp; }
   set(st) { if (this.st === st) return; const w = this.st; this.st = st; this.think = 0; this.onState?.(st, w); }
   /* something made a noise. loud is 0..1 */
