@@ -16,10 +16,11 @@ Plain HTML, CSS and JavaScript with no build step, hosted on GitHub Pages. Fonts
 
 ## Autonomous Tag
 
-[7josh.com/tag](https://7josh.com/tag/) is tag in a 3D room. Red dots fly random paths, up and down too, with speeds that keep changing along curves. Two flying taggers hunt them using only their own cameras and a radio. The arena and both camera views are on screen together (tap one to make it big), with the selected tagger's math running live.
+[7josh.com/tag](https://7josh.com/tag/) is tag between quadcopters in a 3D room. Red drones wander on random paths. Two tagger drones hunt them using only their own cameras and a radio. The arena and both camera views are on screen together (tap one to make it big), with the selected tagger's math running live.
 
-- `tag/brain.js` is a whole tagger. It is handed only its own position, the room map, its camera's late and noisy sightings, radio messages and a bump when it touches a dot, never the real dots. Three Kalman filters per dot (steady, changing speed, turning) are blended by how well each fits, rolled forward off walls and obstacles, and searched for the first point it can reach in time. It flies there with 3D A*.
-- The taggers radio each other every sighting. Late ones are slotted into the right moment by rewinding and replaying. They split the dots with the Hungarian algorithm and search different places.
-- `tag/engine.js` is the world: real dots, physics, cameras and radio delay. `tag/geom.js` is the shared geometry. `tag/app.js` draws it all and shares `dr/three.min.js`.
-- `node tag/cheat-test.mjs` checks for cheating by moving dots no camera could have reached and confirming the taggers don't react.
+- `tag/drone.js` is one quadcopter as a rigid body: four motors with lag, thrust `kf * w^2` along its own up, yaw torque `km * w^2` against each motor's spin, drag, gravity and `I^-1 (torque - w x Iw)`, stepped 480 times a second. A flight controller turns a wanted velocity into lean, torque and motor speeds, so a drone has to tilt to move and tilt back to stop. Every drone uses the same body. No wind.
+- `tag/brain.js` is a whole tagger. It is handed only its own position, the room map, its camera's late and noisy sightings, radio messages and a bump when it touches a drone, never the real positions. Three Kalman filters per drone (steady, changing speed, turning) are blended by how well each fits, rolled forward with braking at walls and obstacles, and searched for the first point it can reach in time. It flies there with 3D A*. The camera is on a gimbal, so it can look one way and fly another.
+- The taggers radio each other every sighting. Late ones are slotted into the right moment by rewinding and replaying. They split the drones with the Hungarian algorithm and search different places.
+- `tag/engine.js` is the world: the drones, collisions, cameras and radio delay. A tagged drone's motors cut out and it falls. `tag/geom.js` is the shared geometry. `tag/app.js` draws it all and shares `dr/three.min.js`.
+- `node tag/drone-test.mjs` checks the flight physics against hand calculations. `node tag/cheat-test.mjs` moves drones no camera could have reached and confirms the taggers don't react.
 - Add `?seed=123` to the URL to replay a round.

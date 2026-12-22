@@ -10,7 +10,7 @@ import * as G from './geom.js';
 const { clamp, dot, len, sub, dist, cross, unit, rotate, DEG, R, ROOM } = G;
 
 export const ROLL_DT = 0.05, HORIZON = 3;
-export const TUNE = { ta: 0.44, tw: 0.67, ts: 2.1, q0: 0.42, q1: 4.4, q2: 4, stay: 0.65, aGain: 1.18, wGain: 1.2, qk: 2.4 };
+export const TUNE = { ta: 0.44, tw: 0.67, ts: 2.1, q0: 0.42, q1: 4.4, q2: 4, stay: 0.65, aGain: 1.18, wGain: 1.2, qk: 2.4, lead: 0.8 };
 
 // how far off a sighting is likely to be, m: distance is much harder to judge than direction
 export const depthErr = (cam, d) => cam.noise * (0.01 + 0.008 * d);
@@ -139,7 +139,7 @@ export class Brain {
       }
       const s = tr.s, p = [0, 0, 0], v = [0, 0, 0];
       for (let i = 0; i < 3; i++) { propagate(s, at(m, i), dt, qv, qa); p[i] = s[at(m, i)]; v[i] = s[at(m, i) + 1]; }
-      const hit = G.bounce(p, v, this.map.obs);
+      const hit = G.brake(p, v, this.map.obs);
       for (let i = 0; i < 3; i++) { const o = at(m, i); s[o] = p[i]; s[o + 1] = v[i]; if (hit) s[o + 2] = 0; }
     }
     blend(tr); tr.t = t1;
@@ -231,7 +231,7 @@ export class Brain {
         const fw = Math.exp(-h / T.tw); c.acc *= Math.exp(-h / T.ta); c.w = [c.w[0] * fw, c.w[1] * fw, c.w[2] * fw];
       }
       for (let i = 0; i < 3; i++) c.p[i] += c.v[i] * h;
-      G.bounce(c.p, c.v, this.map.obs);
+      G.brake(c.p, c.v, this.map.obs);
       left -= h; if (out && k < out.length) out[k++] = c.p.slice();
     }
     return c;
@@ -312,7 +312,8 @@ export class Brain {
     let go = this.aim; this.pathI = 0;
     if (this.path) for (let i = this.path.length - 1; i >= 0; i--) if (i === 0 || !G.blocked(obs, pos, this.path[i], R + 0.03)) { go = this.path[i]; this.pathI = i; break; }
     const e = sub(go, pos), d = len(e) || 1e-6, v = this.mode === 'search' ? Math.min(speed, d * 2) : speed;
-    const vel = e.map((x) => (x / d) * v), tr = this.target;
+    // it carries momentum: ask for extra against whatever part of its current velocity points the wrong way
+    const vel = e.map((x, i) => { const w = (x / d) * v; return w + TUNE.lead * (w - this.self.vel[i]); }), tr = this.target;
     if (this.mode === 'chase' && tr) {
       const at2 = unit(sub(this.algo === 'off' && tr.fix ? tr.fix.z : this.peek(tr, now).p, pos));
       if (now < this.glanceEnd) return { vel, look: this.look };

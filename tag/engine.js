@@ -2,9 +2,11 @@
 // No DOM, so the page and the tests run the same code. brain.js never sees anything in here.
 import * as G from './geom.js';
 import { Brain, depthErr, sideErr } from './brain.js';
+import { Drone, DRONE, SUB } from './drone.js';
 const { clamp, dot, len, sub, dist, unit, rotate, cross, gauss, R, ROOM, TAU, DEG } = G;
 export * from './geom.js';
 export { ROLL_DT, TUNE } from './brain.js';
+export { DRONE, BODY, HOVER, g } from './drone.js';
 
 export const DT = 1 / 120, MAX_T = 180;
 // horizontal view deg, range m, pictures per second, delay ms, noise x, missed %, false sightings per second
@@ -21,27 +23,31 @@ const freeze = (o) => { if (o && typeof o === 'object' && !Object.isFrozen(o)) {
 
 export class Sim {
   constructor(o = {}) {
-    this.o = o = Object.assign({ seed: 1, reds: 12, wild: 1, dodge: false, arena: 'blocks', algo: 'imm', share: true, speed: 2.6, cam: CAMS.normal }, o);
+    this.o = o = Object.assign({ seed: 1, reds: 12, wild: 1, dodge: false, arena: 'blocks', algo: 'imm', share: true, speed: 3.2, flock: true, cam: CAMS.normal, drone: DRONE }, o);
+    this.set = Object.assign({}, o.drone); // shared by every drone: nobody gets better motors
     this.wild = o.wild; this.dodge = o.dodge;
     this.rng = G.mulberry32((o.seed * 2654435761) >>> 0); this.eye = G.mulberry32((o.seed * 40503 + 7) >>> 0);
     this.obs = G.ARENAS[o.arena]; const map = freeze({ obs: structuredClone(this.obs), grid: Array.from(G.makeGrid(this.obs)) });
-    this.spec = { speed: o.speed, accel: 7, camRate: 300 * DEG, cam: Object.assign({}, o.cam) }; // what a tagger knows about itself
-    this.t = 0; this.tick = 0; this.done = false; this.cleared = false; this.balls = []; this.air = []; this.hist = []; this.checks = [];
+    this.spec = { speed: o.speed, accel: 5, camRate: 300 * DEG, cam: Object.assign({}, o.cam) }; // what a tagger knows about itself
+    this.t = 0; this.tick = 0; this.done = false; this.extra = 0; this.cleared = false; this.balls = []; this.air = []; this.hist = []; this.checks = [];
     this.stats = { miss: [], tags: [0, 0] };
     for (let i = 0; i < 2; i++) {
-      const b = { id: i, kind: 'tagger', p: [0.9, 2.4 + 3.2 * i, 3], v: [0, 0, 0], dir: [1, 0, 0], cmd: { vel: [0, 0, 0], look: [1, 0, 0] }, next: i * 0.4 / this.spec.cam.fps, n: 0, film: [], bumps: [], past: [] };
+      const b = { id: i, kind: 'tagger', dir: [1, 0, 0], cmd: { vel: [0, 0, 0], look: [1, 0, 0] }, next: i * 0.4 / this.spec.cam.fps, n: 0, film: [], bumps: [], past: [] }; this.fly(b, [0.9, 2.4 + 3.2 * i, 3], 0);
       b.brain = new Brain({ id: i, map, spec: this.spec, algo: o.algo, share: o.share }); this.balls.push(b);
     }
     const r = this.rng;
     for (let i = 0; i < o.reds; i++) {
       let p; for (let k = 0; k < 300; k++) { p = [3 + r() * (ROOM[0] - 3.6), 0.5 + r() * (ROOM[1] - 1), 0.5 + r() * (ROOM[2] - 1)]; if (G.free(this.obs, p, R + 0.15) && this.balls.every((b) => dist(b.p, p) > 1)) break; }
-      const b = { id: i + 2, kind: 'red', p, h: unit([gauss(r), gauss(r), gauss(r) * 0.8]), w: [0, 0, 0], wT: [0, 0, 0], sb: 0.5 + r() * 1.4, tagT: null };
-      b.v = b.h.map((x) => x * b.sb); this.newTurn(b); this.newSpeed(b); this.balls.push(b);
+      const b = { id: i + 2, kind: 'red', h: unit([gauss(r), gauss(r), gauss(r) * 0.8]), om: [0, 0, 0], wT: [0, 0, 0], sb: 0.5 + r() * 1.4, tagT: null };
+      this.fly(b, p, r() * TAU); this.newTurn(b); this.newSpeed(b); this.balls.push(b);
     }
   }
+  // p and v belong to the drone's rigid body: the game only ever reads them
+  fly(b, p, yaw) { b.drone = new Drone(p, yaw, this.set); b.p = b.drone.p; b.v = b.drone.v; b.want = [0, 0, 0]; }
   get redsLeft() { return this.balls.filter((b) => b.kind === 'red').length; }
 
-  // Red dots fly random paths. Turning (about a random axis) and speed run on separate random clocks.
+  // A red drone's pilot wants to wander: turning (about a random axis) and speed run on separate random
+  // clocks. That's only what it asks its flight controller for. What it gets is up to the physics.
   newTurn(b) {
     const r = this.rng, w = this.wild, juke = r() < 0.1 * w, ax = unit([gauss(r), gauss(r), gauss(r)]);
     const rate = juke ? 2.5 + r() * 2 : Math.min(2.4, Math.abs(gauss(r)) * 1.3 * w);
@@ -51,6 +57,38 @@ export class Sim {
     const r = this.rng, w = this.wild; b.sa = b.sb;
     b.sb = r() < 0.15 * w ? 0.15 + r() * 0.3 : clamp(1.3 + (r() * 2 - 1) * 1.2 * w, 0.3, 2.7); // now and then it almost stops
     b.st = 0; b.sT = 0.9 + r() * 1.7; b.ease = EASES[Math.floor(r() * EASES.length)];
+  }
+
+  // hand the wish to the flight controller and let the rigid body do whatever it does
+  move(b, dt) {
+    const d = b.drone;
+    if (d.on) { // body slowly turns to face where it's going; brakes in time for walls
+      if (Math.hypot(b.want[0], b.want[1]) > 0.5) { const e = Math.atan2(b.want[1], b.want[0]) - d.yaw; const m = Math.min(2.5, d.quick * 0.2) * dt; d.yaw += clamp(Math.atan2(Math.sin(e), Math.cos(e)), -m, m); }
+      G.brake(b.p.slice(), b.want, this.obs, 0.06, d.react);
+    }
+    for (let k = 0; k < SUB; k++) { if (d.on) d.control(b.want, d.yaw); d.physics(dt / SUB); }
+    G.surfaces(b.p, this.obs, 0, (x, y, z, gap) => { b.p[0] -= x * gap; b.p[1] -= y * gap; b.p[2] -= z * gap; d.bump([x, y, z], R); });
+    if (!d.on && b.p[2] < R + 0.02) { const k = Math.exp(-6 * dt); b.v[0] *= k; b.v[1] *= k; for (let i = 0; i < 3; i++) d.w[i] *= k; } // lying on the floor
+  }
+  // after the last tag: the winners stop and hover while the last drone finishes falling. The clock stays put.
+  coda() { this.extra += DT; for (const b of this.balls) { b.want = [0, 0, 0]; this.move(b, DT); } }
+  pilot(b, dt) {
+    if ((b.turnT -= dt) <= 0) this.newTurn(b);
+    if ((b.st += dt) >= b.sT) this.newSpeed(b);
+    let sp = Math.max(0.1, b.sa + (b.sb - b.sa) * b.ease(b.st / b.sT));
+    for (let i = 0; i < 3; i++) b.om[i] += clamp(b.wT[i] - b.om[i], -9 * dt, 9 * dt);
+    let h = rotate(b.h, [b.om[0] * dt, b.om[1] * dt, b.om[2] * dt]);
+    const away = [0, 0, 0]; let near = 0;
+    if (this.dodge) for (const c of this.balls) { // a tagger it noticed 0.25 s ago
+      if (c.kind !== 'tagger') continue; const e = sub(b.p, c.past[0] || c.p), d = len(e); if (d < 2.6) { near = 1; for (let i = 0; i < 3; i++) away[i] += (e[i] / d) * (1 - d / 2.6) * 5; }
+    }
+    if (this.o.flock) for (const c of this.balls) { // give other reds room
+      if (c === b || c.kind !== 'red') continue; const e = sub(b.p, c.p), d = len(e); if (d < 1.1) for (let i = 0; i < 3; i++) away[i] += (e[i] / d) * (1 - d / 1.1) * 5;
+    }
+    const v = b.v, stop = 0.35 + dot(v, v) / (2 * G.BRAKE) + len(v) * b.drone.react; // steer off walls while there's still room to
+    G.surfaces(b.p, this.obs, stop, (x, y, z, gap) => { if (h[0] * x + h[1] * y + h[2] * z < 0.25) { const k = 5 * (1 - gap / stop); away[0] += x * k; away[1] += y * k; away[2] += z * k; } });
+    h = b.h = unit(h.map((x, i) => x + away[i] * dt)); if (near) sp = Math.min(3, sp * 1.3);
+    b.want = [h[0] * sp, h[1] * sp, clamp(h[2] * sp, -1.3, 1.8)]; // drones come down slower than they go up
   }
 
   // take one picture: only dots in frame, in range and not hidden, each a bit off, some missed, some made up
@@ -86,38 +124,27 @@ export class Sim {
       for (const m of cmd.send) this.air.push({ at: now + RADIO, to: 1 - b.id, msg: freeze(structuredClone(Object.assign({}, m, { from: b.id }))) });
     }
     for (const b of B) {
-      if (b.kind === 'red') {
-        if ((b.turnT -= dt) <= 0) this.newTurn(b);
-        if ((b.st += dt) >= b.sT) this.newSpeed(b);
-        let sp = Math.max(0.1, b.sa + (b.sb - b.sa) * b.ease(b.st / b.sT));
-        for (let i = 0; i < 3; i++) b.w[i] += clamp(b.wT[i] - b.w[i], -9 * dt, 9 * dt);
-        b.h = unit(rotate(b.h, [b.w[0] * dt, b.w[1] * dt, b.w[2] * dt]));
-        if (this.dodge) { // turns away from a tagger it noticed 0.25 s ago
-          const away = [0, 0, 0]; for (const c of B) { if (c.kind !== 'tagger') continue; const q = c.past[0] || c.p, e = sub(b.p, q), d = len(e); if (d < 2.4) for (let i = 0; i < 3; i++) away[i] += (e[i] / d) * (1 - d / 2.4); }
-          if (len(away) > 0.01) { const u = unit(away), an = Math.acos(clamp(dot(u, b.h), -1, 1)), x = cross(b.h, u); if (len(x) > 1e-6) b.h = unit(rotate(b.h, unit(x).map((v) => v * Math.min(an, 3 * dt)))); sp *= 1.25; }
-        }
-        const k = Math.min(1, dt / 0.05); for (let i = 0; i < 3; i++) b.v[i] += (b.h[i] * sp - b.v[i]) * k;
-      } else if (b.kind === 'tagger') {
-        let a = sub(b.cmd.vel, b.v).map((x) => x / 0.08); const n = len(a); if (n > this.spec.accel) a = a.map((x) => (x * this.spec.accel) / n);
-        for (let i = 0; i < 3; i++) b.v[i] += a[i] * dt;
-        const s = len(b.v); if (s > this.spec.speed) b.v = b.v.map((x) => (x * this.spec.speed) / s);
-        // the camera swings at a limited rate and can't tip past 80 degrees
+      if (b.kind === 'red') this.pilot(b, dt);
+      else if (b.kind === 'tagger') {
+        b.want = b.cmd.vel.slice(); const s = len(b.want); if (s > this.spec.speed) b.want = b.want.map((x) => (x * this.spec.speed) / s);
+        // the camera hangs on a gimbal: it stays level and turns on its own, at a limited rate, whatever the body does
         let look = unit(b.cmd.look); const an = Math.acos(clamp(dot(look, b.dir), -1, 1)); if (an > 1e-6) { let x = cross(b.dir, look); if (len(x) < 1e-6) x = [0, 0, 1]; look = rotate(b.dir, unit(x).map((v) => v * Math.min(an, this.spec.camRate * dt))); }
         const z = clamp(look[2], -0.985, 0.985), h = Math.hypot(look[0], look[1]) || 1e-6, g = Math.sqrt(1 - z * z) / h; b.dir = [look[0] * g, look[1] * g, z];
         b.past.push(b.p.slice()); if (b.past.length > 30) b.past.shift();
-      }
+      } else if (now - b.tagT > 3) continue;
+      this.move(b, dt);
     }
-    for (const b of B) { if (b.kind === 'out') continue; for (let i = 0; i < 3; i++) b.p[i] += b.v[i] * dt; if (G.bounce(b.p, b.v, this.obs) && b.kind === 'red') b.h = unit(b.v); }
     for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) {
       const a = B[i], b = B[j]; if (a.kind === 'out' || b.kind === 'out') continue;
       const e = sub(b.p, a.p), d = len(e); if (d >= 2 * R + 0.01) continue;
-      if (a.kind === 'tagger' && b.kind === 'red') { b.kind = 'out'; b.tagT = now; a.bumps.push(b.p.slice()); this.stats.tags[a.id]++; if (!this.redsLeft) this.done = this.cleared = true; continue; }
       const n = d > 1e-6 ? e.map((x) => x / d) : [0, 0, 1], push = Math.max(0, 2 * R - d) / 2, vr = dot(sub(b.v, a.v), n);
-      for (let k = 0; k < 3; k++) { a.p[k] -= n[k] * push; b.p[k] += n[k] * push; if (vr < 0) { a.v[k] += 0.92 * vr * n[k]; b.v[k] -= 0.92 * vr * n[k]; } }
-      if (a.kind === 'red' && vr < 0) a.h = unit(a.v); if (b.kind === 'red' && vr < 0) b.h = unit(b.v);
+      for (let k = 0; k < 3; k++) { a.p[k] -= n[k] * push; b.p[k] += n[k] * push; if (vr < 0) { a.v[k] += 0.65 * vr * n[k]; b.v[k] -= 0.65 * vr * n[k]; } }
+      if (a.kind === 'tagger' && b.kind === 'red') { // tagged: its motors cut out and it drops
+        b.kind = 'out'; b.tagT = now; b.drone.on = false; a.bumps.push(b.p.slice()); this.stats.tags[a.id]++; if (!this.redsLeft) this.done = this.cleared = true;
+      }
     }
     // a short recording, only for drawing "what the tagger sees" with the right delay
-    if (this.tick % 2 === 0) { this.hist.push({ t: now, p: B.map((b) => b.p.slice()) }); if (this.hist.length > 60) this.hist.shift(); }
+    if (this.tick % 2 === 0) { this.hist.push({ t: now, p: B.map((b) => b.p.slice()), q: B.map((b) => b.drone.q.slice()), dir: [B[0].dir, B[1].dir] }); if (this.hist.length > 60) this.hist.shift(); }
     if (this.tick % 60 === 0) this.check();
     if (now >= MAX_T) this.done = true;
   }

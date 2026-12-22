@@ -1,7 +1,7 @@
 // Shared 3D geometry: the room, the obstacles and basic math. z is up, metres.
 export const ROOM = [12, 8, 6];
-export const R = 0.22; // every dot
-export const BOUNCE = 0.9;
+export const R = 0.22; // every drone, out to its prop guards
+export const BRAKE = 3.2; // m/s^2 a drone can count on for stopping, once it has tilted back
 export const TAU = Math.PI * 2, DEG = Math.PI / 180;
 export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -82,32 +82,37 @@ export function free(obs, p, pad) {
   }
   return true;
 }
-// keep a dot (or a predicted dot) in the room and out of obstacles; changes p and v, true if it bounced
-export function bounce(p, v, obs) {
-  let hit = false;
+// every surface within `reach` of a drone at p: calls f(nx, ny, nz, gap), gap measured from its prop guards
+export function surfaces(p, obs, reach, f) {
   for (let i = 0; i < 3; i++) {
-    if (p[i] < R) { p[i] = R; if (v[i] < 0) { v[i] *= -BOUNCE; hit = true; } }
-    if (p[i] > ROOM[i] - R) { p[i] = ROOM[i] - R; if (v[i] > 0) { v[i] *= -BOUNCE; hit = true; } }
+    const a = p[i] - R, b = ROOM[i] - R - p[i];
+    if (a < reach) f(i === 0 ? 1 : 0, i === 1 ? 1 : 0, i === 2 ? 1 : 0, a);
+    if (b < reach) f(i === 0 ? -1 : 0, i === 1 ? -1 : 0, i === 2 ? -1 : 0, b);
   }
   for (const o of obs) {
-    let n, q;
     if (o.r) {
-      const d = sub(p, o.c), l = len(d);
-      if (l >= o.r + R) continue;
-      n = l < 1e-9 ? [0, 0, 1] : [d[0] / l, d[1] / l, d[2] / l]; q = o.c.map((c, i) => c + n[i] * (o.r + R));
+      const x = p[0] - o.c[0], y = p[1] - o.c[1], z = p[2] - o.c[2], l = Math.sqrt(x * x + y * y + z * z) || 1e-9;
+      if (l - o.r - R < reach) f(x / l, y / l, z / l, l - o.r - R);
     } else {
-      const c = p.map((x, i) => clamp(x, o.lo[i], o.hi[i])), d = sub(p, c), l = len(d);
-      if (l >= R) continue;
-      if (l < 1e-9) { // centre is inside: leave by the nearest face
-        let bi = 0, bs = 1, bd = Infinity;
-        for (let i = 0; i < 3; i++) { if (p[i] - o.lo[i] < bd) { bd = p[i] - o.lo[i]; bi = i; bs = -1; } if (o.hi[i] - p[i] < bd) { bd = o.hi[i] - p[i]; bi = i; bs = 1; } }
-        n = [0, 0, 0]; n[bi] = bs; q = p.slice(); q[bi] = bs < 0 ? o.lo[bi] - R : o.hi[bi] + R;
-      } else { n = [d[0] / l, d[1] / l, d[2] / l]; q = c.map((x, i) => x + n[i] * R); }
+      const x = p[0] - clamp(p[0], o.lo[0], o.hi[0]), y = p[1] - clamp(p[1], o.lo[1], o.hi[1]), z = p[2] - clamp(p[2], o.lo[2], o.hi[2]), l = Math.sqrt(x * x + y * y + z * z);
+      if (l - R >= reach) continue;
+      if (l > 1e-9) { f(x / l, y / l, z / l, l - R); continue; }
+      let bi = 0, bs = 1, bd = Infinity; // centre is inside: leave by the nearest face
+      for (let i = 0; i < 3; i++) { if (p[i] - o.lo[i] < bd) { bd = p[i] - o.lo[i]; bi = i; bs = -1; } if (o.hi[i] - p[i] < bd) { bd = o.hi[i] - p[i]; bi = i; bs = 1; } }
+      f(bi === 0 ? bs : 0, bi === 1 ? bs : 0, bi === 2 ? bs : 0, -bd - R);
     }
-    p[0] = q[0]; p[1] = q[1]; p[2] = q[2];
-    const vn = dot(v, n);
-    if (vn < 0) { for (let i = 0; i < 3; i++) v[i] -= (1 + BOUNCE) * vn * n[i]; hit = true; }
   }
+}
+// Drones brake before they hit things. Limit v so it can still stop in the gap that's left; also keeps
+// a predicted position out of the walls. Changes p and v, true if it had to step in.
+// `react` is how long it takes to lean the other way before any braking happens.
+export function brake(p, v, obs, spare = 0.1, react = 0.1) {
+  let hit = false; const lost = BRAKE * react;
+  surfaces(p, obs, 1.4 + 3 * react, (x, y, z, gap) => {
+    if (gap < 0) { p[0] -= x * gap; p[1] -= y * gap; p[2] -= z * gap; }
+    const vn = v[0] * x + v[1] * y + v[2] * z, most = Math.sqrt(lost * lost + 2 * BRAKE * Math.max(0, gap - spare)) - lost;
+    if (-vn > most) { const k = -vn - most; v[0] += x * k; v[1] += y * k; v[2] += z * k; hit = true; }
+  });
   return hit;
 }
 

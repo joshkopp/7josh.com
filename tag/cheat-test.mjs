@@ -8,11 +8,11 @@ const cmds = (s) => JSON.stringify(s.balls.slice(0, 2).map((b) => b.cmd));
 const cam = Object.assign({}, E.CAMS.normal, { ghosts: 0, miss: 0 });
 let worlds = 0, same = 0;
 for (let seed = 1; seed <= 40; seed++) {
-  const a = new E.Sim({ seed, cam }), b = new E.Sim({ seed, cam });
+  const a = new E.Sim({ seed, cam, flock: false }), b = new E.Sim({ seed, cam, flock: false });
   for (let i = 0; i < 60; i++) { a.step(); b.step(); }
   const far = b.balls.filter((d) => d.kind === 'red' && b.balls.slice(0, 2).every((t) => E.dist(t.p, d.p) > cam.range + 1.5));
   if (!far.length) continue;
-  for (const d of far) d.p = [11.6, 8 - d.p[1], 6 - d.p[2]].map((v, i) => E.clamp(v, 0.3, E.ROOM[i] - 0.3));
+  for (const d of far) [11.6, 8 - d.p[1], 6 - d.p[2]].forEach((v, i) => { d.p[i] = E.clamp(v, 0.3, E.ROOM[i] - 0.3); });
   let ok = true;
   for (let i = 0; i < 20; i++) { a.step(); b.step(); if (cmds(a) !== cmds(b)) ok = false; }
   worlds++; if (ok) same++;

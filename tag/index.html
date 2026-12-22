@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Autonomous Tag | 7josh</title>
-<meta name="description" content="An advanced tag simulation. Two flying robots hunt red dots through a 3D room using only their own cameras and a radio. See through their eyes, with the math live on screen.">
+<meta name="description" content="An advanced tag simulation. Two drones hunt red ones through a 3D room with real quadcopter physics, using only their own cameras and a radio. See through their eyes, with the math live on screen.">
 <link rel="canonical" href="https://7josh.com/tag/">
 <meta name="theme-color" content="#0a0f19">
 <meta name="color-scheme" content="dark">
@@ -14,7 +14,7 @@
 <meta property="og:url" content="https://7josh.com/tag/">
 <meta property="og:title" content="Autonomous Tag">
 <meta property="og:site_name" content="7josh">
-<meta property="og:description" content="Two robots, two cameras, one radio. See what they see.">
+<meta property="og:description" content="Two drones, two cameras, one radio, real flight physics. See what they see.">
 <meta property="og:image" content="https://7josh.com/tag/og.jpg?v=2">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -25,6 +25,7 @@
 <link rel="modulepreload" href="./engine.js">
 <link rel="modulepreload" href="./brain.js">
 <link rel="modulepreload" href="./geom.js">
+<link rel="modulepreload" href="./drone.js">
 <script>window.goatcounter={path:function(p){return location.host+p}}</script>
 <script data-goatcounter="https://joshkopp.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 <style>
@@ -102,6 +103,10 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
 .mu s{height:8px;border-radius:8px;background:var(--ink3);overflow:hidden}
 .mu s::after{content:"";display:block;height:100%;border-radius:8px;background:var(--bone2);transform-origin:left;transform:scaleX(var(--w,0));transition:transform .12s linear}
 .mu b{text-align:right;font-weight:600}
+.mot{gap:5px}
+.mot div{grid-template-columns:78px 1fr 78px}
+.mot s::after{background:var(--me)}
+.mot b{white-space:nowrap}
 .mu .on{color:var(--bone)}
 .mu .on s::after{background:var(--me)}
 table{width:100%;border-collapse:collapse;font-size:14px;line-height:1.3}
@@ -189,8 +194,17 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radiu
     <div class="who"><h1 id="who">Searching</h1><div class="ab" role="group" aria-label="Whose math"><button data-i="0" aria-pressed="true" aria-label="Tagger A">A</button><button data-i="1" aria-pressed="false" aria-label="Tagger B">B</button></div></div>
 
     <section class="st keep"><h2>What do we know?</h2>
-      <table id="know"><thead><tr><th>dot</th><th class="fromme">I saw it</th><th class="frommate" id="hm">B saw it</th><th>sure to</th></tr></thead><tbody></tbody></table>
+      <table id="know"><thead><tr><th>drone</th><th class="fromme">I saw it</th><th class="frommate" id="hm">B saw it</th><th>sure to</th></tr></thead><tbody></tbody></table>
       <p class="note" id="radio">&nbsp;</p>
+    </section>
+
+    <section class="st keep"><h2>How am I flying?</h2>
+      <span class="eq"><var>thrust</var> = <var>k</var> · <var>motor speed</var>²</span>
+      <div class="mu mot" id="mot"></div>
+      <div class="nums" id="lift">&nbsp;</div>
+      <span class="eq" style="margin-top:10px"><var>acceleration</var> = (<var>thrust</var> + <var>drag</var>) / <var>mass</var> + <var>gravity</var></span>
+      <div class="nums"><div id="ax">&nbsp;</div><div id="ay">&nbsp;</div><div id="az">&nbsp;</div></div>
+      <p class="note" id="fl">&nbsp;</p>
     </section>
 
     <section class="st"><h2>Where is it?</h2>
@@ -228,11 +242,16 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radiu
 <dialog id="set" aria-labelledby="setT">
   <div class="sh"><h2 id="setT">Settings</h2><button id="close">Done</button></div>
   <section class="grp"><h3>Game</h3>
-    <div class="s" data-k="reds" data-min="1" data-max="24" data-step="1">Red dots</div>
-    <label class="tg">Red dots dodge<input type="checkbox" data-k="dodge"><i></i></label>
-    <div class="s" data-k="wild" data-min="0.3" data-max="1.6" data-step="0.1" data-u="×">How random the red dots are</div>
+    <div class="s" data-k="reds" data-min="1" data-max="24" data-step="1">Red drones</div>
+    <label class="tg">Red drones dodge<input type="checkbox" data-k="dodge"><i></i></label>
+    <div class="s" data-k="wild" data-min="0.3" data-max="1.6" data-step="0.1" data-u="×">How random the red drones are</div>
     <div class="s" data-k="speed" data-min="1.5" data-max="5" data-step="0.1" data-u=" m/s">Tagger top speed</div>
     <div class="f"><span>Arena</span><div class="seg" data-k="arena"><button data-v="blocks">Obstacles</button><button data-v="open">Open</button></div></div>
+  </section>
+  <section class="grp"><h3>Drone physics</h3>
+    <div class="s" data-d="lag" data-min="20" data-max="100" data-step="10" data-u=" ms">Motor lag</div>
+    <div class="s" data-d="power" data-min="1.6" data-max="4" data-step="0.1" data-u="× weight">Full thrust</div>
+    <div class="s" data-d="tilt" data-min="15" data-max="55" data-step="1" data-u="°">Steepest lean</div>
   </section>
   <section class="grp"><h3>Tagger brain</h3>
     <label class="tg">Share what they see by radio<input type="checkbox" data-k="share"><i></i></label>
@@ -246,7 +265,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radiu
   </section>
   <section class="grp"><h3>View</h3>
     <div class="f"><span>Speed</span><div class="seg" data-k="tscale"><button data-v="0.25">¼×</button><button data-v="0.5">½×</button><button data-v="1">1×</button><button data-v="2">2×</button></div></div>
-    <label class="tg">Hide the real dots, show only what they know<input type="checkbox" data-k="hide"><i></i></label>
+    <label class="tg">Hide the real drones, show only what they know<input type="checkbox" data-k="hide"><i></i></label>
     <label class="tg">Live math<input type="checkbox" data-k="math"><i></i></label>
     <label class="tg">Predictions in the arena<input type="checkbox" data-k="mind"><i></i></label>
   </section>
