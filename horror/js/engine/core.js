@@ -191,13 +191,13 @@ export function step(dt) {
   for (const f of G.onFrame) f(dt);
   if (G.game && !G.paused) G.game.tick(dt);
 }
-let last = 0, acc = 0, n = 0, cool = 3;
+let last = 0, acc = 0, n = 0, cool = 3, bad = 0;
 G.auto = true;
 export function loop(now) {
   requestAnimationFrame(loop);
   if (G.manual) return;
   const raw = Math.min(250, now - last); last = now; if (document.hidden) return;
-  step(Math.min(.05, raw / 1000 || .016)); render();
+  /* one bad frame shouldn't end the night */ try { step(Math.min(.05, raw / 1000 || .016)); render(); } catch (e) { if (bad++ < 5) console.error(e); }
   /* keep it smooth: trade resolution before frames */
   if (raw < 200) { acc += raw; n++; }
   if (n >= 45) {
@@ -213,7 +213,7 @@ export function loop(now) {
 export function wipe(root = G.scene) {
   const seen = new Set();
   root.traverse(o => { if (o.geometry && !o.geometry.keep) seen.add(o.geometry); const m = o.material; if (m) for (const x of Array.isArray(m) ? m : [m]) if (!x.keep) seen.add(x); if (o.isInstancedMesh || o.skeleton) seen.add(o.skeleton || o); });
-  root.clear(); seen.forEach(x => x.dispose?.());
+  root.clear(); seen.forEach(x => { for (const k of ['map', 'emissiveMap']) { const t = x[k]; if (t?.isCanvasTexture && !t.keep) t.dispose(); } x.dispose?.(); });
 }
 export const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, lerp = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
 export const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));

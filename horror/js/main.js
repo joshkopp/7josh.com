@@ -25,7 +25,7 @@ const fonts = {};
 export async function font(name) { if (!fonts[name]) { const f = new FontFace(name, `url(fonts/${name}.woff2)`); fonts[name] = f.load().then(x => { document.fonts.add(x); }).catch(() => { }); } return fonts[name]; }
 
 async function build(meta, opt = {}) {
-  sh.meta = meta; sh.state = 'loading'; sh.seed = opt.seed ?? null; sh.uiRoot.classList.add('off'); G.paused = false; G.t = 0; resetFx(); blank(); clearInput();
+  sh.meta = meta; sh.state = 'loading'; sh.seed = opt.seed ?? null; sh.uiRoot.classList.add('off'); G.paused = false; G.t = 0; resetFx(); clearTextures(); blank(); clearInput();
   await Promise.all([font(meta.font), document.fonts.load('700 20px Truculenta')]).catch(() => { }); document.documentElement.style.setProperty('--gf', `"${meta.font}"`); const mod = await import(`./games/${meta.id}.js`); const g = new mod.default(sh, meta); sh.building = g; if (meta.mp) { const n = opt.net || Session.solo(set.name || 'You', opt.bots ?? (meta.fill || 1) - 1, BOTS, opt.opt); if (opt.seed != null && !opt.net) n.seed = opt.seed; g.join(n); }
   setLook(g.look || {}); const p = (v) => new Promise(r => { sh.progress(v); TEST ? r() : requestAnimationFrame(() => setTimeout(r)); }); g.load = p; await p(.06); await g.build(p); if (sh.building !== g) { g.dispose(); return null; } setLook(g.look || {}); await p(.88);
   G.game = null; sh.game = g; if (A.ctx) await A.warm(['step_wood', 'sting', 'shriek', 'heart', ...(g.warm || [])]);
