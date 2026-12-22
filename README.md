@@ -43,13 +43,15 @@ Average time to catch 12 reds, everything at its default (60 rounds each, 40 and
 
 ## Twenty Matches
 
-[7josh.com/horror](https://7josh.com/horror/) is a table of twenty matchboxes, and every box is a short horror game. Ten are for one player. Ten are for a room of friends, joined with a four letter code or a link, with bots for the empty seats in most of them. You hold a lit match over the table, pick a box and strike to start. Finishing a game burns one of the twenty matches under the title.
+[7josh.com/horror](https://7josh.com/horror/) is a table of twenty matchboxes, and every box is a short horror game. Ten are for one player. Ten are for a room of friends, joined with a four letter code or a link, with bots for the empty seats in most of them. You hold a lit match over the table, pick a box and strike to start.
+
+Every box has five nights. Each one brings in something the last one didn't have (a second monster, a new rule, a power cut), and beating a night opens the next. Losing the same night three times opens it too. After the fifth there's an endless night with a record to beat. Loose matches are hidden around every map, and the tin on the table trades them for charms, up to two at a time. The tin also has curses, which make a night harder and pay better.
 
 It runs on keyboard and mouse, touch (left thumb walks, right thumb looks) or a gamepad, and lowers its own resolution to stay smooth.
 
 - `horror/js/table.js` is the 3D table. `horror/js/hub.js` is the paper slips, rooms, settings and everything between games. `horror/js/list.js` is the list of games with their rules, fonts and label inks.
-- `horror/js/games/` has one file per game. Each builds its map, its characters and its rules, and only loads when you open its box.
-- `horror/js/engine/` is shared. `core.js` renders (fog, bloom, grain, adaptive resolution), `mats.js` paints every texture on the GPU and bakes the light in each map into a 3D texture, `build.js` builds rooms, `sculpt.js` and `people.js` make the clay puppets, `audio.js` synthesizes every sound, `nav.js` and `hunt.js` are how things find you.
+- `horror/js/games/` has one file per game. Each builds its map, its characters and its rules, and only loads when you open its box. The `nights` and `long` tables at the top of each class are the five nights and the endless one.
+- `horror/js/engine/` is shared. `core.js` renders (fog, bloom, grain, adaptive resolution), `mats.js` paints every texture on the GPU and bakes the light in each map into a 3D texture, `build.js` builds rooms, `sculpt.js` and `people.js` make the clay puppets, `audio.js` synthesizes every sound, `nav.js` and `hunt.js` are how things find you, and `run.js` is what carries over between nights: matches, charms, curses and which nights are open.
 - `horror/js/engine/net.js` is the rooms. Players find each other through Supabase Realtime, then connect straight to whoever made the room over WebRTC, and fall back to Supabase if they can't. `mp.js` is what the ten group games share. The room's host runs the game and the bots.
 - No downloaded models, sounds or textures. The labels in `horror/labels` are drawn by code and printed one ink at a time, slightly out of line.
 - `horror/js/three.js` is a trimmed build of three.js r188 (MIT License). Font licenses are in `horror/fonts/LICENSES.txt`.

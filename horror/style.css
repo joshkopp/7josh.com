@@ -196,3 +196,5 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:34px;heigh
 .touch .exq button{min-height:48px;font-size:19px}.touch .exq{width:min(720px,calc(100vw - 220px))}
 .strikes i{display:inline-block;width:22px;height:22px;margin-left:6px;border-radius:3px;box-shadow:inset 0 0 0 2px rgba(244,232,204,.5)}.strikes .out{background:#c8362c;box-shadow:none}
 @media (max-width:700px){.exq p{font-size:20px}.touch .exq{top:calc(66px + var(--st));width:92vw}}
+/* on the endless night the bots take the other side, so there's nobody to choose */
+:has(>.nights input[value="6"]:checked)>fieldset.pickrow{display:none}
