@@ -128,6 +128,7 @@ export class Puppet {
       case 'sit': leg(1, 1.5, 1.5, .08); leg(0, 1.5, 1.5, .08); arm(1, .55, .1, .95); arm(0, .55, .1, .95); by = -(.46 * legs - .0); s.set('spine', .03 + br + a.lean, 0, 0); s.set('head', 0, S(t * .4) * .1, 0); break;
       case 'type': leg(1, 1.5, 1.5, .08); leg(0, 1.5, 1.5, .08); arm(1, .8 + S(t * 13) * .03, .05, 1); arm(0, .8 + S(t * 11) * .03, .05, 1); by = -.46 * legs; s.set('spine', .2, 0, 0); s.set('head', .3, 0, 0); break;
       case 'reach': arm(1, 1.5 + S(t * 3) * .06, .02, .12); arm(0, 1.45 + S(t * 2.6) * .06, .02, .12); s.fcurl = .15; gait(.3, .5, 0, 0, .02, .1); arm(1, 1.5 + S(t * 3) * .08, .02, .12); arm(0, 1.4 + S(t * 2.6) * .08, .02, .12); s.set('head', .1, 0, S(t * 5) * .08); break;
+      case 'push': gait(.42, .72, 0, 0, .02, .04); arm(1, .82, .05, .72); arm(0, .82, .05, .72); s.set('spine', .13 + br, 0, 0); s.set('head', -.08, 0, 0); break;
       case 'attack': { const k = a.k ?? 1; arm(1, 1.9 * k, .25, .5); arm(0, 1.9 * k, .25, .5); s.set('spine', .35 * k, 0, 0); s.set('head', -.35 * k, 0, 0); leg(1, .3 * k, .4); leg(0, -.2, .3); s.mouth = Math.max(s.mouth, k); s.fcurl = .1; break; }
       case 'hands': arm(1, .85, .02, .75); arm(0, .85, .02, .75); s.set('spine', br, 0, 0); leg(1, .02, .04, .03); leg(0, -.02, .04, .03); break;
       case 'counter': arm(1, .65, .16, .95); arm(0, .65, .16, .95); s.set('spine', .1 + br, 0, 0); leg(1, .03, .04, .04); leg(0, -.03, .04, .04); s.set('head', 0, S(t * .5) * .12, 0); break;
