@@ -5,6 +5,8 @@ import { G, U, draw, pass } from './core.js';
 const V3 = T.Vector3, V4 = T.Vector4;
 const lin = c => { const k = new T.Color(c); return new V3(k.r, k.g, k.b); };
 U.uLv = { value: new Array(8).fill(1) };
+/* a torch held a foot from a wall shouldn't burn a hole in the picture */
+T.ShaderChunk.lights_pars_begin = T.ShaderChunk.lights_pars_begin.replace('getDistanceAttenuation( lightDistance, spotLight.distance, spotLight.decay )', '(getDistanceAttenuation(lightDistance,spotLight.distance,spotLight.decay)*min(1.,pow(lightDistance*.417,1.3)))');
 
 /* ---------- painted textures ---------- */
 const LIB = `uniform vec3 c1,c2,c3;uniform vec4 P;uniform float seed,wear;
@@ -19,7 +21,7 @@ float grain(vec2 p,vec2 n){float a=fbm(p,n),b=fbm(p,n*vec2(4.,1.));return a*.6+b
 /* p is 0..1 over one tile. write a albedo (linear), r roughness, h height, k occlusion */
 const KIND = {
   plain: `h=fbm(p,vec2(24.));a=c1*(.93+h*.14);r=P.x;`,
-  plaster: `float n=fbm(p,vec2(4.)),m=fbm(p,vec2(40.));h=n*.3+m*.12;a=c1*(.82+n*.3);float s=smoothstep(.62-wear*.25,.7-wear*.2,fbm(p+.3,vec2(5.)));a=mix(a,c2*(.8+m*.4),s);h-=s*.22;float k1=crk(p,5.,.045)*smoothstep(.45,.62,n+wear*.12);a*=1.-k1*.7;h-=k1*.5;r=.86-s*.1;a*=.86+.14*smoothstep(.2,.6,fbm(p+.7,vec2(3.)));`,
+  plaster: `float n=fbm(p,vec2(4.)),m=fbm(p,vec2(40.));h=n*.3+m*.12;a=c1*(.82+n*.3);float s=smoothstep(.62-wear*.25,.7-wear*.2,fbm(p+.3,vec2(5.)))*(1.-P.x);a=mix(a,c2*(.8+m*.4),s);h-=s*.22;float k1=crk(p,5.,.045)*smoothstep(.45,.62,n+wear*.12)*(1.-P.x);a*=1.-k1*.7;h-=k1*.5;r=.86-s*.1;a*=.86+.14*smoothstep(.2,.6,fbm(p+.7,vec2(3.)));`,
   paper: `vec2 n=P.xy;vec2 q=p*n;q.y+=mod(floor(q.x),2.)*.5*step(.5,P.z);vec2 i=floor(q),f=q-i-.5;f.x=abs(f.x);float m=0.,rr=length(f*vec2(1.25,1.)),an=atan(f.x,f.y);
  if(P.z<.5){m=smoothstep(.02,.0,abs(f.x-.3)-.1)*.7+smoothstep(.01,.0,abs(f.x-.08)-.02);}
  else if(P.z<1.5){float d=rr-.30*(.72+.28*cos(an*4.));m=smoothstep(.02,0.,d)-smoothstep(.02,0.,d+.05)+smoothstep(.02,0.,d+.09)*.8;float l=length((f-vec2(.27,.27))*vec2(1.,.6))-.1;m+=smoothstep(.02,0.,l)*.8;l=length((f-vec2(.25,-.25))*vec2(.6,1.))-.09;m+=smoothstep(.02,0.,l)*.7;m+=smoothstep(.012,0.,abs(f.x-.02-.05*sin(f.y*12.))-.008)*step(.22,abs(f.y));}
@@ -252,7 +254,7 @@ export function canvasTex(w, h, fn, o = {}) {
 export class Vol {
   /* storeys share one height; walls and slabs block light, doorways let it through */
   constructor(o) {
-    this.min = o.min; this.max = o.max; this.cell = o.cell || [.4, .65, .4]; this.lights = []; this.sh = o.storey || 99; this.y0 = o.y0 || 0;
+    this.o = o; this.min = o.min; this.max = o.max; this.cell = o.cell || [.4, .65, .4]; this.lights = []; this.sh = o.storey || 99; this.y0 = o.y0 || 0;
     this.lv = new Array(8).fill(1); this.col = Array.from({ length: 8 }, () => new V3(1, .8, .55)); this.mode = new Array(8).fill('on'); this.tm = new Array(8).fill(0); this.want = new Array(8).fill(1);
     this.n = [0, 1, 2].map(i => Math.max(2, Math.ceil((this.max[i] - this.min[i]) / this.cell[i])));
     this.b = .25; this.bw = Math.ceil((this.max[0] - this.min[0]) / this.b); this.bd = Math.ceil((this.max[2] - this.min[2]) / this.b); this.ns = Math.max(1, Math.min(4, Math.ceil((this.max[1] - this.y0) / this.sh)));
@@ -308,6 +310,7 @@ export class Vol {
     this.scale = 6; const I = new Uint8Array(N * 4), J = new Uint8Array(N * 4), DD = new Uint8Array(N * 4), q = v => Math.min(255, Math.sqrt(v / this.scale) * 255);
     for (let i = 0; i < N; i++) { for (let g = 0; g < 4; g++) { I[i * 4 + g] = q(E[i * 8 + g]); J[i * 4 + g] = q(E[i * 8 + 4 + g]); } const w = D[i * 4 + 3] || 1, k = .85; DD[i * 4] = (D[i * 4] / w * k * .5 + .5) * 255; DD[i * 4 + 1] = (D[i * 4 + 1] / w * k * .5 + .5) * 255; DD[i * 4 + 2] = (D[i * 4 + 2] / w * k * .5 + .5) * 255; DD[i * 4 + 3] = Math.min(255, open[i] / 6 * 255); }
     const tex = d => { const t = new T.Data3DTexture(d, nx, ny, nz); t.format = T.RGBAFormat; t.type = T.UnsignedByteType; t.minFilter = t.magFilter = T.LinearFilter; t.wrapS = t.wrapT = t.wrapR = T.ClampToEdgeWrapping; t.unpackAlignment = 1; t.needsUpdate = true; return t; };
+    /* nothing past the edge of the box is lit by what's inside it */ if (this.o?.edge === 0) for (let z = 0, k = 0; z < nz; z++) for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++, k += 4) if (!x || !z || !y || x === nx - 1 || z === nz - 1 || y === ny - 1) for (let c = 0; c < 4; c++) I[k + c] = J[k + c] = 0;
     this.tex = [tex(I), tex(J), tex(DD)]; this.E = E; this.use(); return this;
   }
   use() {

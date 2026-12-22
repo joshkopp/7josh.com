@@ -59,3 +59,6 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .peekui{position:absolute;left:50%;bottom:calc(26px + var(--sb));transform:translateX(-50%)}
 .doorpick{position:absolute;left:0;top:0;width:0;height:0;opacity:0}.doorpick::after{content:"Hold shut";position:absolute;left:0;top:-34px;transform:translateX(-50%);white-space:nowrap;font-weight:700;font-size:18px}.doorpick.shut::after{content:"Let go"}.doorpick::before{content:"";position:absolute;left:-15px;top:-15px;width:30px;height:30px;border-radius:50%;box-shadow:0 0 0 2.500px var(--flame)}
 .slits{position:absolute;inset:0;display:grid;grid-template-rows:repeat(9,1fr);pointer-events:none}.slits i{background:linear-gradient(#0a0604 0,#1c110a 34%,rgba(8,5,3,.0) 52%,rgba(8,5,3,0) 78%,#0a0604)}
+.hand .sheet{font-size:21px;font-weight:600}.hand .sheet h3{color:#1f3f8a}.hand .sheet>p{color:#1f3f8a}
+.shop{position:absolute;right:calc(22px + var(--sr));top:calc(18px + var(--st));margin:0;padding:0;list-style:none;text-align:right;font-size:18px;font-weight:600;line-height:1.36}.shop li{list-style:none}.shop .got{opacity:.42;text-decoration:line-through}
+.touch .shop{right:calc(74px + var(--sr))}

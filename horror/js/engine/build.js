@@ -135,7 +135,7 @@ export class Level {
   light(x, y, z, o = {}) { const p = this.world(x, y, z); this.lights.push([p.x, p.y, p.z, { ...o }]); return this; }
   bake(o = {}) {
     let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9, y1 = 0; for (const f of this.floors) { x0 = Math.min(x0, f.x0); x1 = Math.max(x1, f.x1); z0 = Math.min(z0, f.z0); z1 = Math.max(z1, f.z1); y1 = Math.max(y1, f.y + (f.h || 3)); }
-    const p = o.pad ?? .6, v = this.vol = new Vol({ min: o.min || [x0 - p, o.y0 ?? 0, z0 - p], max: o.max || [x1 + p, o.top ?? y1, z1 + p], storey: o.storey, y0: o.y0 ?? 0, cell: o.cell });
+    const p = o.pad ?? .6, v = this.vol = new Vol({ min: o.min || [x0 - p, o.y0 ?? 0, z0 - p], max: o.max || [x1 + p, o.top ?? y1, z1 + p], storey: o.storey, y0: o.y0 ?? 0, cell: o.cell, edge: o.edge });
     for (const b of this.blk) v.block(...b); for (const s of this.solids) if (s.on && s.y1 - s.y0 > .6 && !s.see && s.flat && !s.tag?.piv && Math.min(s.ex, s.ez) > .12) v.block(s.x0, s.z0, s.x1, s.z1, s.y0, s.y1); for (const h of this.holes) v.open(...h);
     for (const l of this.lights) v.light(...l); for (const [g, c, k, mode] of o.groups || []) { v.color(g, c, k); if (mode) v.set(g, mode); } v.bake(); const h = v.glow(); if (h) this.group.add(h); return v;
   }
