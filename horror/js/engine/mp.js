@@ -26,13 +26,13 @@ export class MP extends Game {
   join(net) {
     this.net = net; this.me = net.me; this.host = net.host; this.solo = net.solo; this.seed = net.seed; this.r = mulberry(net.seed); this.S = {}; this.npcs = {}; this.sent = 0; this.st = 0; this.bots = []; this.mates = net.seats.map((s, i) => ({ i, name: s.name, bot: !!s.bot, me: i === net.me, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, sp: 0, cr: 0, lit: true, fl: 0, ex: [], buf: new Smooth([3]), out: false })); this.N = this.mates.length; const R = net.room; if (!R) return;
     R.on.act = (d, id) => { const s = net.seatOf(id); if (s >= 0 && !this.gone) this['do_' + d[0]]?.(s, ...d.slice(1)); }; R.on.ev = d => { this['ev_' + d[0]]?.(...d.slice(1)); }; R.on.st = p => { patch(this.S, p); this.onState?.(p); }; R.on.pos = (d, id) => { const m = this.mates[net.seatOf(id)]; if (m) m.buf.push(d[0], d[1]); }; R.on.snap = d => { for (const k in d.m) this.mates[k]?.buf.push(d.t, d.m[k]); for (const k in d.n) { const n = this.npcs[k]; n?.buf.push(d.t, d.n[k]); } };
-    R.on.say = (d, id) => { if (this.host) { const s = net.seatOf(id); R.all('say', [s, d]); this.heard(s, d); } else this.heard(d[0], d[1]); }; R.on.left = id => { const s = net.seatOf(id); if (s >= 0) { this.ev('left', s); this.onLeft?.(s); } }; R.on.bad = why => this.hostGone(why);
+    R.on.say = (d, id) => { if (this.host) { const s = net.seatOf(id); R.all('say', [s, d]); this.heard(s, d); } else this.heard(d[0], d[1]); }; /* somebody left. a bot takes the chair if the game has one to spare */ R.on.left = id => { const s = net.seatOf(id); if (s < 0) return; const m = this.mates[s], b = !this.over && !m.gone && !m.out && !!this.takeSeat?.(m); if (b) m.bot = true; this.ev('left', s, b); this.onLeft?.(s); }; R.on.bad = why => this.hostGone(why);
   }
   get P2() { return this.mates[this.me]; }
   /* ask the host for something / tell everyone something */
   act(n, ...a) { if (this.host) this['do_' + n]?.(this.me, ...a); else this.net.room.up('act', [n, ...a]); }
   ev(n, ...a) { if (!this.host) return; this.net.room?.all('ev', [n, ...a]); this['ev_' + n]?.(...a); }
-  ev_left(s) { const m = this.mates[s]; if (!m || m.gone) return; m.gone = m.out = true; if (m.pup) m.pup.g.visible = false; this.hud.toast(m.name + ' left'); this.onGone?.(s); }
+  ev_left(s, bot) { const m = this.mates[s]; if (!m || m.gone) return; if (bot) { m.bot = true; this.hud.toast(`${m.name} left. A bot has their seat`); return; } m.gone = m.out = true; if (m.pup) m.pup.g.visible = false; this.hud.toast(m.name + ' left'); this.onGone?.(s); }
   hostGone(why) { const L = this.sh.state === 'loading'; this.sh.lost?.(why); if (L || this.over || this.gone) return; this.over = 'lose'; this.P && (this.P.freeze = true); this.hud.say('The connection to the host dropped.', 4); this.sh.after(1800, () => this.sh.end(false, { time: this.time, text: 'The host left, so the room closed.', plain: true })); }
   /* finish for everyone. won: true, false or a list of seats */
   finish(won, o = {}) { if (!this.host || this.fin) return; this.fin = true; this.ev('end', won, o); }

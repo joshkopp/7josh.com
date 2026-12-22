@@ -58,6 +58,11 @@ if (TEST) G.manual = true;
 try { init($('#gl')); } catch (e) { document.body.insertAdjacentHTML('beforeend', '<main class="nojs"><h1>Twenty Matches</h1><p>This browser can\u2019t draw in 3D right now, so there\u2019s nothing to light. Turn on hardware acceleration in its settings, or open this page in Safari, Chrome or Edge on a Mac, iPad, phone or PC.</p><p><a href="/">Back to 7josh</a></p></main>'); throw e; }
 applySet(); initInput($('#gl'), $('#ui'), () => pause(true)); blank(); $('.pausebtn').addEventListener('click', () => pause(true));
 document.addEventListener('visibilitychange', () => { if (document.hidden && sh.state === 'play' && !(sh.game?.net && !sh.game.net.solo)) pause(true); });
+/* if whoever made the room looks at another tab, the night carries on for everyone else */
+let away = null; document.addEventListener('visibilitychange', () => {
+  const n = sh.game?.net, need = document.hidden && sh.state === 'play' && n && !n.solo && n.host; if (!need) { away?.terminate(); away = null; return; } if (away) return;
+  let last = performance.now(); try { away = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),50)']))); } catch (e) { return; } away.onmessage = () => { const t = performance.now(); let d = Math.min(.3, (t - last) / 1000); last = t; try { for (; d > .001; d -= .05) step(Math.min(.05, d)); n.room.pump(); } catch (e) { } };
+});
 document.addEventListener('gesturestart', e => e.preventDefault()); document.addEventListener('dblclick', e => e.preventDefault());
 addEventListener('pointerdown', () => A.unlock(), { capture: true }); addEventListener('touchend', () => A.unlock(), { capture: true });
 if (set.q >= 0) setQuality(set.q);
