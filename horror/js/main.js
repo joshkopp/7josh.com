@@ -1,0 +1,65 @@
+/* the matchbox: menu, loading, pausing, endings. games plug into this */
+import { G, fx, init, loop, step, render, resetFx, setQuality, setLook, damp, wipe } from './engine/core.js';
+import { initInput, mode, pads, clearInput, I, lock } from './engine/input.js';
+import * as A from './engine/audio.js';
+import { clearTextures, blank } from './engine/mats.js';
+import { GAMES, byId } from './list.js';
+import { Session, patch } from './engine/net.js';
+import { BOTS } from './engine/mp.js';
+
+const $ = s => document.querySelector(s), Q = new URLSearchParams(location.search), TEST = Q.has('test');
+const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('match20.' + k)) ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('match20.' + k, JSON.stringify(v)); } catch (e) { } } };
+export const set = Object.assign({ sens: 1, vol: .9, bright: 1, q: -1, invert: false, bob: true }, store.get('set', {}));
+export const done = store.get('done', {});
+const applySet = () => { I.sens = set.sens; I.invert = set.invert; I.nobob = !set.bob; A.volume(set.vol); G.bright = set.bright; };
+
+const sh = {
+  uiRoot: $('#ui'), game: null, meta: null, state: 'hub', seed: null, timers: [], net: null,
+  after(ms, fn) { const t = { t: ms / 1000, fn }; this.timers.push(t); return t; },
+  progress(p) { this.onProgress?.(p); }
+};
+G.onFrame.push(dt => { for (let i = sh.timers.length - 1; i >= 0; i--) { const k = sh.timers[i]; if ((k.t -= dt) <= 0) { sh.timers.splice(i, 1); k.fn(); } } sh.tween?.(dt); });
+
+/* a named font is only fetched when its game is opened */
+const fonts = {};
+export async function font(name) { if (!fonts[name]) { const f = new FontFace(name, `url(fonts/${name}.woff2)`); fonts[name] = f.load().then(x => { document.fonts.add(x); }).catch(() => { }); } return fonts[name]; }
+
+async function build(meta, opt = {}) {
+  sh.meta = meta; sh.state = 'loading'; sh.seed = opt.seed ?? null; sh.uiRoot.classList.add('off'); G.paused = false; G.t = 0; resetFx(); clearTextures(); blank(); clearInput();
+  await Promise.all([font(meta.font), document.fonts.load('700 20px Truculenta')]).catch(() => { }); document.documentElement.style.setProperty('--gf', `"${meta.font}"`); const mod = await import(`./games/${meta.id}.js`); const g = new mod.default(sh, meta); sh.building = g; if (meta.mp) { const n = opt.net || Session.solo(set.name || 'You', opt.bots ?? (meta.fill || 1) - 1, BOTS, opt.opt); if (opt.seed != null && !opt.net) n.seed = opt.seed; g.join(n); }
+  setLook(g.look || {}); const p = (v) => new Promise(r => { sh.progress(v); TEST ? r() : requestAnimationFrame(() => setTimeout(r)); }); g.load = p; await p(.06); await g.build(p); if (sh.building !== g) { g.dispose(); return null; } setLook(g.look || {}); await p(.88);
+  G.game = null; sh.game = g; if (A.ctx) await A.warm(['step_wood', 'sting', 'shriek', 'heart', ...(g.warm || [])]);
+  /* compile everything now so nothing stutters later */
+  g.prime?.(); G.cam.updateMatrixWorld(); G.r.compile(G.scene, G.cam); if (!TEST) render(); await p(1); g.ready?.(); return g;
+}
+/* a room: everyone builds the same thing from the same seed, then starts on the same beat */
+export async function playNet(meta, net, onWait) {
+  const R = net.room, built = new Set(); R.on.built = (d, id) => { built.add(id); }; let goS = null, wake = null; R.on.go = s => { goS = s; wake?.(); }; const g = await build(meta, { net }); if (!g || R.dead) return null;
+  if (net.host) { const t0 = performance.now(), need = () => net.seats.filter(s => !s.bot && s.id !== R.me && R.peers.has(s.id) && !built.has(s.id)); while (need().length && performance.now() - t0 < 60000) { onWait?.(need().map(s => s.name)); await new Promise(r => setTimeout(r, 120)); } R.all('go', g.S); } else { R.up('built', 1); onWait?.(null); if (!goS) await new Promise(r => { wake = r; sh.wake = r; }); sh.wake = null; if (!goS) return null; patch(g.S, goS); g.onState?.(goS); }
+  if (sh.building !== g) return null; begin(); return g;
+}
+function begin() { const g = sh.game; if (!g) return; sh.state = 'play'; sh.uiRoot.classList.remove('off'); G.game = g; G.paused = false; fx.burn = 0; A.unlock(); A.hush(false); fx.burnIn = 1; let t = 0; sh.tween = dt => { t += dt / 1.1; fx.burnIn = Math.max(.001, 1 - (1 - Math.min(1, t)) ** 1.6) * 1.25; if (t >= 1) { fx.burnIn = 0; sh.tween = null; } }; $('.pausebtn').classList.add('on'); mode(g.input); pads(g.pads || ['use', 'run', 'crouch', 'light']); g.start?.(); }
+function drop() { sh.state = 'hub'; if (sh.game) { sh.game.dispose(); sh.game = null; } G.game = null; sh.building = null; fx.burn = fx.burnIn = 0; sh.timers.length = 0; sh.tween = null; A.quiet(); A.space('room'); mode('none'); sh.uiRoot.classList.add('off'); $('.pausebtn').classList.remove('on'); resetFx(); setLook({}); }
+sh.end = (won, o) => {
+  if (sh.state !== 'play') return; sh.state = 'end'; mode('none'); $('.pausebtn').classList.remove('on'); const m = sh.meta, d = done[m.id] ||= { n: 0, won: 0 }; d.n++; const better = o.score != null ? d.best == null || o.score > d.best : d.best == null || o.time < d.best; if (won) { d.won++; if (better) d.best = o.score ?? o.time; } else if (o.score != null && (d.best == null || o.score > d.best)) d.best = o.score; store.set('done', done);
+  let t = 0; A.tension(0); A.A.heartRate = 0; if (!won) A.sfx('puff', { v: .6, ui: true, delay: .3 }); sh.tween = dt => { t += dt / (won ? 1.6 : .9); fx.burn = Math.min(1, t) * 1.1; if (t >= 1) { sh.tween = null; sh.uiRoot.classList.add('off'); ui.end(won, o, won && better); } };
+};
+export function pause(on = !G.paused) { if (sh.state !== 'play' || (on && sh.game.over)) return; if (sh.game?.net && !sh.game.net.solo) { if (on) { mode('none'); ui.pause(true); } else { mode(sh.game.input); ui.pause(false); } return; } G.paused = on; A.hush(on); if (on) { clearInput(); mode('none'); ui.pause(true); } else { ui.pause(false); mode(sh.game.input); } }
+
+/* browsers only hand over the mouse after a click */
+const grab = document.createElement('p'); grab.className = 'grab'; grab.textContent = 'Click to look around'; grab.hidden = true; document.body.append(grab);
+G.onFrame.push(() => { const g = sh.game, w = sh.state === 'play' && !G.paused && I.mode === 'fps' && !I.locked && !I.noLock && !G.touch && I.last !== 'touch' && I.last !== 'pad' && !g?.over && !g?.hud.pp; if (grab.hidden === w) grab.hidden = !w; });
+
+/* screens. the menu module can replace these */
+export const ui = { end() { }, pause() { }, open() { } };
+export { sh, build, begin, drop, Session, store, applySet, Q, TEST, GAMES, byId };
+
+if (TEST) G.manual = true;
+init($('#gl')); applySet(); initInput($('#gl'), $('#ui'), () => pause(true)); blank(); $('.pausebtn').addEventListener('click', () => pause(true));
+document.addEventListener('visibilitychange', () => { if (document.hidden && sh.state === 'play' && !(sh.game?.net && !sh.game.net.solo)) pause(true); });
+document.addEventListener('gesturestart', e => e.preventDefault()); document.addEventListener('dblclick', e => e.preventDefault());
+addEventListener('pointerdown', () => A.unlock(), { capture: true }); addEventListener('touchend', () => A.unlock(), { capture: true });
+if (set.q >= 0) setQuality(set.q);
+if (TEST) window.__H = { playNet, Session, G, fx, sh, I, A, build, begin, drop, step, render, pause, GAMES, byId, ui, run: async (id, o) => { drop(); await build(byId[id], o); begin(); sh.tween = null; fx.burnIn = 0; return true; }, go(sec, dt = 1 / 30) { for (let i = 0; i < sec / dt; i++) step(dt); }, shot(q = .85) { render(); return G.canvas.toDataURL('image/jpeg', q); } };
+else requestAnimationFrame(loop);
+if (!Q.has('nohub')) import('./hub.js').then(m => m.start?.()).catch(e => console.error('hub', e));
