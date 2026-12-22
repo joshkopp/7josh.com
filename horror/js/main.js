@@ -1,8 +1,9 @@
 /* the matchbox: menu, loading, pausing, endings. games plug into this */
-import { G, fx, init, loop, step, render, resetFx, setQuality, setLook, damp, wipe } from './engine/core.js';
+import { G, fx, init, loop, step, render, resetFx, setQuality, setLook, damp, wipe, settle } from './engine/core.js';
 import { initInput, mode, pads, clearInput, I, lock } from './engine/input.js';
 import * as A from './engine/audio.js';
-import { clearTextures, blank } from './engine/mats.js';
+import { clearTextures, blank, repaint } from './engine/mats.js';
+import { tidy } from './engine/build.js';
 import { GAMES, byId } from './list.js';
 import { Session, patch } from './engine/net.js';
 import { BOTS } from './engine/mp.js';
@@ -27,7 +28,7 @@ export async function font(name) { if (!fonts[name]) { const f = new FontFace(na
 async function build(meta, opt = {}) {
   sh.meta = meta; sh.state = 'loading'; sh.seed = opt.seed ?? null; sh.uiRoot.classList.add('off'); G.paused = false; G.t = 0; resetFx(); clearTextures(); blank(); clearInput();
   await Promise.all([font(meta.font), document.fonts.load('700 20px Truculenta')]).catch(() => { }); document.documentElement.style.setProperty('--gf', `"${meta.font}"`); const mod = await import(`./games/${meta.id}.js`); const g = new mod.default(sh, meta); sh.building = g; if (meta.mp) { const n = opt.net || Session.solo(set.name || 'You', opt.bots ?? (meta.fill || 1) - 1, BOTS, opt.opt); if (opt.seed != null && !opt.net) n.seed = opt.seed; g.join(n); }
-  setLook(g.look || {}); const p = (v) => new Promise(r => { sh.progress(v); TEST ? r() : requestAnimationFrame(() => setTimeout(r)); }); g.load = p; await p(.06); await g.build(p); if (sh.building !== g) { g.dispose(); return null; } setLook(g.look || {}); await p(.88);
+  setLook(g.look || {}); const p = (v) => new Promise(r => { sh.progress(v); TEST ? r() : requestAnimationFrame(() => setTimeout(r)); }); g.load = p; await p(.06); await g.build(p); if (sh.building !== g) { g.dispose(); return null; } tidy(G.scene); setLook(g.look || {}); await p(.88);
   G.game = null; sh.game = g; if (A.ctx) await A.warm(['step_wood', 'sting', 'shriek', 'heart', ...(g.warm || [])]);
   /* compile everything now so nothing stutters later */
   g.prime?.(); G.cam.updateMatrixWorld(); if (TEST) G.r.compile(G.scene, G.cam); else await Promise.race([G.r.compileAsync(G.scene, G.cam), new Promise(r => setTimeout(r, 25000))]).catch(() => { }); if (!TEST) render(); await p(1); g.ready?.(); return g;
@@ -38,7 +39,7 @@ export async function playNet(meta, net, onWait) {
   if (net.host) { const t0 = performance.now(), need = () => net.seats.filter(s => !s.bot && s.id !== R.me && R.peers.has(s.id) && !built.has(s.id)); while (need().length && performance.now() - t0 < 60000) { onWait?.(need().map(s => s.name)); await new Promise(r => setTimeout(r, 120)); } R.all('go', g.S); } else { R.up('built', 1); onWait?.(null); if (!goS) await new Promise(r => { wake = r; sh.wake = r; }); sh.wake = null; if (!goS) return null; patch(g.S, goS); g.onState?.(goS); }
   if (sh.building !== g) return null; begin(); return g;
 }
-function begin() { const g = sh.game; if (!g) return; sh.state = 'play'; sh.uiRoot.classList.remove('off'); G.game = g; G.paused = false; fx.burn = 0; A.unlock(); A.hush(false); fx.burnIn = 1; let t = 0; sh.tween = dt => { t += dt / 1.1; fx.burnIn = Math.max(.001, 1 - (1 - Math.min(1, t)) ** 1.6) * 1.25; if (t >= 1) { fx.burnIn = 0; sh.tween = null; } }; $('.pausebtn').classList.add('on'); mode(g.input); pads(g.pads || ['use', 'run', 'crouch', 'light']); g.start?.(); }
+function begin() { const g = sh.game; if (!g) return; settle(); sh.state = 'play'; sh.uiRoot.classList.remove('off'); G.game = g; G.paused = false; fx.burn = 0; A.unlock(); A.hush(false); fx.burnIn = 1; let t = 0; sh.tween = dt => { t += dt / 1.1; fx.burnIn = Math.max(.001, 1 - (1 - Math.min(1, t)) ** 1.6) * 1.25; if (t >= 1) { fx.burnIn = 0; sh.tween = null; } }; $('.pausebtn').classList.add('on'); mode(g.input); pads(g.pads || ['use', 'run', 'crouch', 'light']); g.start?.(); }
 function drop() { sh.state = 'hub'; if (sh.game) { sh.game.dispose(); sh.game = null; } G.game = null; sh.building = null; fx.burn = fx.burnIn = 0; sh.timers.length = 0; sh.tween = null; A.quiet(); A.space('room'); mode('none'); sh.uiRoot.classList.add('off'); $('.pausebtn').classList.remove('on'); resetFx(); setLook({}); }
 sh.end = (won, o) => {
   if (sh.state !== 'play') return; sh.state = 'end'; mode('none'); $('.pausebtn').classList.remove('on'); const m = sh.meta, d = done[m.id] ||= { n: 0, won: 0 }; d.n++; const better = o.score != null ? d.best == null || o.score > d.best : d.best == null || o.time < d.best; if (won) { d.won++; if (better) d.best = o.score ?? o.time; } else if (o.score != null && (d.best == null || o.score > d.best)) d.best = o.score; store.set('done', done);
@@ -56,6 +57,8 @@ export { sh, build, begin, drop, Session, store, applySet, Q, TEST, GAMES, byId 
 
 if (TEST) G.manual = true;
 try { init($('#gl')); } catch (e) { document.body.insertAdjacentHTML('beforeend', '<main class="nojs"><h1>Twenty Matches</h1><p>This browser can\u2019t draw in 3D right now, so there\u2019s nothing to light. Turn on hardware acceleration in its settings, or open this page in Safari, Chrome or Edge on a Mac, iPad, phone or PC.</p><p><a href="/">Back to 7josh</a></p></main>'); throw e; }
+/* the graphics card can drop everything when a device runs short. hold the game, then paint it all again */
+G.onLost = gone => { if (gone) { if (sh.state === 'play' && !(sh.game?.net && !sh.game.net.solo)) pause(true); } else { try { repaint(); sh.game?.repaint?.(); settle(3); } catch (e) { console.error(e); } } };
 applySet(); initInput($('#gl'), $('#ui'), () => pause(true)); blank(); $('.pausebtn').addEventListener('click', () => pause(true));
 document.addEventListener('visibilitychange', () => { if (document.hidden && sh.state === 'play' && !(sh.game?.net && !sh.game.net.solo)) pause(true); });
 /* if whoever made the room looks at another tab, the night carries on for everyone else */

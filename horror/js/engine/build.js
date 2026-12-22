@@ -8,6 +8,7 @@ class Bag { constructor() { this.p = []; this.n = []; this.u = []; this.c = []; 
 const tmpV = new V3(), tmpN = new V3(), nm = new T.Matrix3();
 const tintOf = t => { if (t == null) return [1, 1, 1]; if (typeof t === 'number') return [t, t, t]; const c = new T.Color(t); return [c.r, c.g, c.b]; };
 
+const LAP = .006;
 export class Level {
   constructor(o = {}) {
     this.group = new T.Group(); this.bags = new Map(); this.solids = []; this.floors = []; this.ramps = []; this.doors = []; this.items = []; this.rooms = {}; this.maps = []; this.blk = []; this.holes = [];
@@ -20,9 +21,18 @@ export class Level {
   bag(mat, x, z) { let k = mat.uuid + (this.layer || ''); if (this.chunk) { tmpV.set(x, 0, z).applyMatrix4(this.m); k += '|' + Math.floor(tmpV.x / this.chunk) + '|' + Math.floor(tmpV.z / this.chunk); } let b = this.bags.get(k); if (!b) { b = new Bag(); b.mat = mat; b.layer = this.layer; this.bags.set(k, b); } return b; }
   push(b, m, x, y, z, nx, ny, nz, u, v, t) { tmpV.set(x, y, z).applyMatrix4(m); tmpN.set(nx, ny, nz).applyMatrix3(nm); tmpN.normalize(); b.p.push(tmpV.x, tmpV.y, tmpV.z); b.n.push(tmpN.x, tmpN.y, tmpN.z); b.u.push(u, v); b.c.push(t[0], t[1], t[2]); return b.p.length / 3 - 1; }
   local(o, x, y, z) { let m = this.m; if (o.ry || o.rx || o.rz) { m = this.m.clone().multiply(new M4().makeRotationFromEuler(new T.Euler(o.rx || 0, o.ry || 0, o.rz || 0, 'YXZ')).setPosition(x, y, z)); } else if (x || y || z) m = this.m.clone().multiply(new M4().makeTranslation(x, y, z)); nm.getNormalMatrix(m); return m; }
+  /* two faces in exactly the same place flicker on a real screen, so the newer one is lifted 2 mm clear.
+     every flat, square-on face is remembered: which way it looks, where it is, and what it covers */
+  lift(ax, sg, pos, a0, a1, c0, c1, add = true) {
+    if (a1 - a0 < .012 || c1 - c0 < .012) return 0; const F = this.faces ||= new Map(); let d = 0;
+    for (let n = 0; n < 8; n++) { let hit = false; const at = pos + sg * d, k0 = Math.round(at / .004); for (let k = k0 - 1; k <= k0 + 1 && !hit; k++) for (const f of F.get(ax * 2 + (sg > 0 ? 1 : 0) + '|' + k) || []) if (Math.abs(f[0] - at) < .0018 && Math.min(a1, f[2]) - Math.max(a0, f[1]) > .013 && Math.min(c1, f[4]) - Math.max(c0, f[3]) > .013) { hit = true; break; } if (!hit) break; d += .0022; }
+    if (add) { const at = pos + sg * d, k = ax * 2 + (sg > 0 ? 1 : 0) + '|' + Math.round(at / .004); let l = F.get(k); if (!l) F.set(k, l = []); l.push([at, a0, a1, c0, c1]); } return d;
+  }
   /* ---- shapes. x,z are the middle, y is the bottom ---- */
   box(mat, x, y, z, w, h, d, o = {}) {
-    const b = this.bag(mat, x, z), m = this.local(o, x, y, z), t = tintOf(o.tint), t2 = o.ao ? t.map(v => v * o.ao) : t, v = Math.min(o.bev ?? .012, w * .3, h * .3, d * .3), X = w / 2, Z = d / 2, ou = o.uv ?? (this.r() * 7), ov = o.uv ?? (this.r() * 7), sk = o.skip || '', s = o.us || 1, rot = o.rot;
+    const W0 = w, H0 = h, D0 = d, b = this.bag(mat, x, z); let m = this.local(o, x, y, z);
+    if (!mat.transparent && !o.nolift) { const e = m.elements, ax = [0, 4, 8].map(k => Math.abs(e[k]) > .9999 ? 0 : Math.abs(e[k + 1]) > .9999 ? 1 : Math.abs(e[k + 2]) > .9999 ? 2 : -1); if (!ax.includes(-1)) { const sz = [w, h, d], mid = [0, h / 2, 0], lo = [], hi = []; for (let i = 0; i < 3; i++) { const c = e[12 + i] + e[i] * mid[0] + e[4 + i] * mid[1] + e[8 + i] * mid[2], r = sz[ax.indexOf(i)] / 2; lo[i] = c - r; hi[i] = c + r; } const g = [0, 0, 0], q = [0, 0, 0]; for (let i = 0; i < 3; i++) for (const s of [-1, 1]) { const wa = ax[i], ws = s * Math.sign(e[i * 4 + wa]), u = (wa + 1) % 3, v = (wa + 2) % 3; if (i === 1 && s < 0) continue; const l = this.lift(wa, ws, ws > 0 ? hi[wa] : lo[wa], lo[u], hi[u], lo[v], hi[v]); if (l) { g[i] += l; q[i] += s * l / 2; } } if (g[0] || g[1] || g[2]) { w += g[0]; h += g[1]; d += g[2]; if (q[0] || q[2]) { m = m.clone().multiply(new M4().makeTranslation(q[0], 0, q[2])); nm.getNormalMatrix(m); } } } else if (Math.abs(e[5]) > .9999) { /* turned to an odd angle, but still lying flat */ const rx = (Math.abs(e[0]) * w + Math.abs(e[8]) * d) / 2, rz = (Math.abs(e[2]) * w + Math.abs(e[10]) * d) / 2, s = Math.sign(e[5]); h += this.lift(1, s, e[13] + e[5] * h, e[14] - rz, e[14] + rz, e[12] - rx, e[12] + rx); } }
+    const t = tintOf(o.tint), t2 = o.ao ? t.map(v => v * o.ao) : t, v = Math.min(o.bev ?? .012, w * .3, h * .3, d * .3), X = w / 2, Z = d / 2, ou = o.uv ?? (this.r() * 7), ov = o.uv ?? (this.r() * 7), sk = o.skip || '', s = o.us || 1, rot = o.rot;
     const F = {}; /* each face gets four corners, inset by the bevel */
     const face = (n, nx, ny, nz, f) => { if (sk.includes(n)) return; F[n] = f.map(([px, py, pz, u, vv]) => this.push(b, m, px, py, pz, nx, ny, nz, (rot ? vv : u) * s + ou, (rot ? u : vv) * s + ov, py < h * .5 ? t2 : t)); const q = F[n]; b.i.push(q[0], q[1], q[2], q[0], q[2], q[3]); };
     const a = v;
@@ -38,8 +48,8 @@ export class Level {
       if (T1) { if (f) q4(f[3], f[2], T1[1], T1[0]); if (r) q4(r[3], r[2], T1[2], T1[1]); if (k) q4(k[3], k[2], T1[3], T1[2]); if (l) q4(l[3], l[2], T1[0], T1[3]); if (f && r) q3(f[2], r[3], T1[1]); if (r && k) q3(r[2], k[3], T1[2]); if (k && l) q3(k[2], l[3], T1[3]); if (l && f) q3(l[2], f[3], T1[0]); }
       if (B1) { if (f) q4(B1[3], B1[2], f[1], f[0]); if (r) q4(B1[2], B1[1], r[1], r[0]); if (k) q4(B1[1], B1[0], k[1], k[0]); if (l) q4(B1[0], B1[3], l[1], l[0]); if (f && r) q3(f[1], B1[2], r[0]); if (r && k) q3(r[1], B1[1], k[0]); if (k && l) q3(k[1], B1[0], l[0]); if (l && f) q3(l[1], B1[3], f[0]); }
     }
-    if (o.solid) this.solid(x, z, w, d, { ry: o.ry, y0: y, y1: y + h, ...(typeof o.solid === 'object' ? o.solid : {}) });
-    if (o.shade) this.shade(x, y, z, w, d, o.ry, o.shade === true ? .5 : o.shade);
+    if (o.solid) this.solid(x, z, W0, D0, { ry: o.ry, y0: y, y1: y + H0, ...(typeof o.solid === 'object' ? o.solid : {}) });
+    if (o.shade) this.shade(x, y, z, W0, D0, o.ry, o.shade === true ? .5 : o.shade);
     return this;
   }
   /* turned shape: profile is [[radius, height], ...] */
@@ -47,7 +57,7 @@ export class Level {
     const b = this.bag(mat, x, z), m = this.local(o, x, y, z), t = tintOf(o.tint), n = prof.length, base = b.p.length / 3, sw = o.sweep ?? Math.PI * 2, s0 = o.from ?? 0; let vv = 0;
     for (let j = 0; j < n; j++) {
       const [r, h] = prof[j], a = prof[Math.max(0, j - 1)], c = prof[Math.min(n - 1, j + 1)]; if (j) vv += Math.hypot(r - prof[j - 1][0], h - prof[j - 1][1]);
-      let nr = c[1] - a[1], ny = -(c[0] - a[0]); const l = Math.hypot(nr, ny) || 1; nr /= l; ny /= l;
+      let nr = c[1] - a[1], ny = -(c[0] - a[0]); const l = Math.hypot(nr, ny); if (l < 1e-6) { nr = 0; ny = j < n / 2 ? -1 : 1; } else { nr /= l; ny /= l; }
       for (let i = 0; i <= seg; i++) { const an = s0 + i / seg * sw, cs = Math.sin(an), sn = Math.cos(an); this.push(b, m, cs * r, h, sn * r, cs * nr, ny, sn * nr, i / seg * sw * Math.max(.05, o.ur ?? prof[Math.floor(n / 2)][0]), vv, t); }
     }
     for (let j = 0; j < n - 1; j++) for (let i = 0; i < seg; i++) { const p = base + j * (seg + 1) + i, q = p + seg + 1; b.i.push(p, p + 1, q + 1, p, q + 1, q); }
@@ -62,15 +72,19 @@ export class Level {
   tube(mat, pts, r, seg = 6, o = {}) {
     const b = this.bag(mat, pts[0][0], pts[0][2]), m = this.local({}, 0, 0, 0), t = tintOf(o.tint), P = pts.map(p => new V3(...p)), base = b.p.length / 3; let N = new V3(0, 1, 0), len = 0;
     P.forEach((p, j) => { const d = (P[Math.min(P.length - 1, j + 1)].clone().sub(P[Math.max(0, j - 1)])).normalize(); if (Math.abs(d.dot(N)) > .97) N.set(1, 0, 0); const B = d.clone().cross(N).normalize(); N = B.clone().cross(d).normalize(); if (j) len += p.distanceTo(P[j - 1]); const R = Array.isArray(r) ? r[j] : r; for (let i = 0; i <= seg; i++) { const a = i / seg * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), nx = N.x * c + B.x * s, ny = N.y * c + B.y * s, nz = N.z * c + B.z * s; this.push(b, m, p.x + nx * R, p.y + ny * R, p.z + nz * R, nx, ny, nz, i / seg * R * 6, len, t); } });
-    for (let j = 0; j < P.length - 1; j++) for (let i = 0; i < seg; i++) { const p = base + j * (seg + 1) + i, q = p + seg + 1; b.i.push(p, q + 1, p + 1, p, q, q + 1); } return this;
+    for (let j = 0; j < P.length - 1; j++) for (let i = 0; i < seg; i++) { const p = base + j * (seg + 1) + i, q = p + seg + 1; b.i.push(p, q + 1, p + 1, p, q, q + 1); }
+    const F = P[0], E2 = P[P.length - 1]; if (o.cap !== false && F.distanceTo(E2) > .001) for (const hi of [0, 1]) { const R = Array.isArray(r) ? r[hi ? r.length - 1 : 0] : r; if (R < .011) continue; const c = hi ? E2 : F, d = hi ? c.clone().sub(P[P.length - 2]).normalize() : c.clone().sub(P[1]).normalize(), row = (base + (hi ? P.length - 1 : 0) * (seg + 1)) * 3, k = this.push(b, m, c.x, c.y, c.z, d.x, d.y, d.z, 0, 0, t), nn = b.n.slice(-3); for (let i = 0; i <= seg; i++) { b.p.push(b.p[row + i * 3], b.p[row + i * 3 + 1], b.p[row + i * 3 + 2]); b.n.push(...nn); b.u.push(Math.cos(i / seg * 6.283) * R, Math.sin(i / seg * 6.283) * R); b.c.push(t[0], t[1], t[2]); if (i) b.i.push(k, k + i, k + i + 1); } }
+    return this;
   }
   /* four corners, counter clockwise from the front */
   quad(mat, a, b, c, d, o = {}) {
+    if (!o.two && !o.nolift && !mat.transparent) { const p = [a, b, c, d].map(q => tmpV.set(...q).applyMatrix4(this.m).toArray()); for (let i = 0; i < 3; i++) if (Math.max(...p.map(q => q[i])) - Math.min(...p.map(q => q[i])) < 2e-4) { const u = (i + 1) % 3, w = (i + 2) % 3, U = p.map(q => q[u]), W = p.map(q => q[w]), n = (p[2][u] - p[0][u]) * (p[3][w] - p[1][w]) - (p[2][w] - p[0][w]) * (p[3][u] - p[1][u]), sq = [0, 1, 2, 3].every(k => Math.abs(U[k] - U[(k + 1) % 4]) < 1e-3 || Math.abs(W[k] - W[(k + 1) % 4]) < 1e-3); if ((!sq && i !== 1) || Math.abs(n) < 1e-6) break; const l = this.lift(i, Math.sign(n), p[0][i], Math.min(...U), Math.max(...U), Math.min(...W), Math.max(...W)); if (l) { const v = [0, 0, 0]; v[i] = Math.sign(n) * l; const e = this.m.elements, q = [0, 4, 8].map(k => e[k] * v[0] + e[k + 1] * v[1] + e[k + 2] * v[2]); [a, b, c, d] = [a, b, c, d].map(z => [z[0] + q[0], z[1] + q[1], z[2] + q[2]]); } break; } }
+    if (o.two) { const { two, ...q } = o; this.quad(mat, b, a, d, c, q); return this.quad(mat, a, b, c, d, q); }
     const g = this.bag(mat, a[0], a[2]), m = this.local({}, 0, 0, 0), t = tintOf(o.tint), A = new V3(...a), n = new V3(...c).sub(A).cross(new V3(...d).sub(new V3(...b))).normalize(); const uv = o.uvs || (o.fit ? [[0, 0], [1, 0], [1, 1], [0, 1]] : (() => { const w = new V3(...b).distanceTo(A), h = new V3(...d).distanceTo(A); return [[0, 0], [w, 0], [w, h], [0, h]]; })());
     const q = [a, b, c, d].map((p, i) => this.push(g, m, p[0], p[1], p[2], n.x, n.y, n.z, uv[i][0] + (o.u || 0), uv[i][1] + (o.v || 0), t)); g.i.push(q[0], q[1], q[2], q[0], q[2], q[3]); return this;
   }
-  floor(mat, x0, z0, x1, z1, y = 0, o = {}) { return this.quad(mat, [x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], { uvs: [[x0, -z1], [x1, -z1], [x1, -z0], [x0, -z0]], ...o }); }
-  ceil(mat, x0, z0, x1, z1, y, o = {}) { return this.quad(mat, [x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1], { uvs: [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], ...o }); }
+  floor(mat, x0, z0, x1, z1, y = 0, o = {}) { if (!o.uvs) { const k = Math.min(LAP, (x1 - x0) * .1, (z1 - z0) * .1); x0 -= k; z0 -= k; x1 += k; z1 += k; } return this.quad(mat, [x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], { uvs: [[x0, -z1], [x1, -z1], [x1, -z0], [x0, -z0]], ...o }); }
+  ceil(mat, x0, z0, x1, z1, y, o = {}) { if (!o.uvs) { const k = Math.min(LAP, (x1 - x0) * .1, (z1 - z0) * .1); x0 -= k; z0 -= k; x1 += k; z1 += k; } return this.quad(mat, [x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1], { uvs: [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], ...o }); }
   /* any three.js geometry */
   geo(mat, g, x, y, z, o = {}) {
     const m = this.local({ ry: 1e-9, ...o }, x, y, z), b = this.bag(mat, x, z), t = tintOf(o.tint), P = g.attributes.position, N = g.attributes.normal, UV = g.attributes.uv, C = g.attributes.color, base = b.p.length / 3, s = o.scale || 1, S = Array.isArray(s) ? s : [s, s, s];
@@ -151,6 +165,9 @@ export class Level {
     /* runs of wall between two different letters. axis 0 runs along x, 1 along z */
     for (let z = 0; z <= H; z++) for (let x = 0; x < W;) { const a = id(x, z - 1), b = id(x, z); let e = x + 1; if (skipW(a, b)) { x++; continue; } while (e < W && id(e, z - 1) === a && id(e, z) === b) e++; P.runs.push({ ax: 0, a, b, s: ox + x * cs, e: ox + e * cs, k: oz + z * cs, op: [] }); x = e; }
     for (let x = 0; x <= W; x++) for (let z = 0; z < H;) { const a = id(x - 1, z), b = id(x, z); let e = z + 1; if (skipW(a, b)) { z++; continue; } while (e < H && id(x - 1, e) === a && id(x, e) === b) e++; P.runs.push({ ax: 1, a, b, s: oz + z * cs, e: oz + e * cs, k: ox + x * cs, op: [] }); z = e; }
+    /* does a wall stand on this edge of the grid? used to close corners and loose ends */
+    const eH = (x, z) => !skipW(id(x, z - 1), id(x, z)), eV = (x, z) => !skipW(id(x - 1, z), id(x, z));
+    for (const r of P.runs) { const g = v => Math.round((v - (r.ax ? oz : ox)) / cs), k = Math.round((r.k - (r.ax ? ox : oz)) / cs); r.end = [g(r.s), g(r.e)].map((q, hi) => { const on = r.ax ? eV(k, hi ? q : q - 1) : eH(hi ? q : q - 1, k), lo = r.ax ? eH(k - 1, q) : eV(q, k - 1), up = r.ax ? eH(k, q) : eV(q, k); return { lo: !on && !lo, up: !on && !up }; }); }
     for (const d of o.doors || []) {
       const c = P.runs.filter(r => (r.a === d.a && r.b === d.b) || (r.a === d.b && r.b === d.a)); const r = d.side ? c.filter(q => ({ n: q.ax === 0 && q.b === d.a, s: q.ax === 0 && q.a === d.a, w: q.ax === 1 && q.b === d.a, e: q.ax === 1 && q.a === d.a })[d.side])[d.n || 0] : c[d.n || 0]; if (!r) { console.warn('no wall between', d.a, d.b, d.side); continue; }
       const w = d.w || 1, at = d.at == null ? (r.s + r.e) / 2 : r.s + d.at; const op = { s: at - w / 2, e: at + w / 2, y0: d.y0 || 0, y1: d.h || 2.1, d, r }; r.op.push(op); d.x = r.ax ? r.k : at; d.z = r.ax ? at : r.k; d.ry = r.ax ? Math.PI / 2 : 0; d.y = y;
@@ -162,15 +179,19 @@ export class Level {
   wallRun(r, y, h, t, A, B, hA, hB, o) {
     const pt = (s, yy, off) => r.ax ? [r.k + off, yy, s] : [s, yy, r.k + off]; const rects = []; let c = r.s; for (const p of r.op) { if (p.s > c) rects.push([c, p.s, 0, h]); if (p.y0 > 0) rects.push([p.s, p.e, 0, p.y0]); if (p.y1 < h) rects.push([p.s, p.e, p.y1, h]); c = p.e; } if (c < r.e) rects.push([c, r.e, 0, h]);
     const e = t / 2; const side = (D, sg, hh) => { /* sg -1 faces the lower side, +1 the higher */
-      if (!D || !D.wall) return; const flip = (sg > 0) !== !!r.ax; const w = D.wains; const f = (m, s0, s1, y0, y1) => { if (y1 - y0 < .001) return; const off = sg * e, a = pt(s0, y + y0, off), b = pt(s1, y + y0, off), c2 = pt(s1, y + y1, off), d2 = pt(s0, y + y1, off); const uv = [[s0, y0], [s1, y0], [s1, y1], [s0, y1]]; flip ? this.quad(m, a, b, c2, d2, { uvs: uv }) : this.quad(m, b, a, d2, c2, { uvs: [[-s1, y0], [-s0, y0], [-s0, y1], [-s1, y1]] }); };
-      for (const [s0, s1, y0, y1] of rects) { const S0 = s0 === r.s ? s0 - e * 0 : s0, S1 = s1, Y1 = Math.min(y1, hh); if (w) { if (y0 < w.h) f(w.mat, S0, S1, y0, Math.min(Y1, w.h)); if (Y1 > w.h) f(D.wall, S0, S1, Math.max(y0, w.h), Y1); } else f(D.wall, S0, S1, y0, Y1); }
-      const bar = (m, yy, bh, dp, isDoorCut) => { for (const [s0, s1, y0, y1] of rects) { if (yy < y0 - .001 || yy + bh > Math.min(y1, hh) + .01) continue; const len = s1 - s0, mid = (s0 + s1) / 2, off = sg * (e + dp / 2); const [px, , pz] = pt(mid, 0, off); this.box(m, px, y + yy, pz, r.ax ? dp : len, bh, r.ax ? len : dp, { bev: .006, uv: 0 }); } };
+      if (!D || !D.wall) return; const flip = (sg > 0) !== !!r.ax; const w = D.wains, X0 = r.end[0][sg < 0 ? 'lo' : 'up'], X1 = r.end[1][sg < 0 ? 'lo' : 'up'], xs = (s, k) => s === r.s && X0 ? s - k : s, xe = (s, k) => s === r.e && X1 ? s + k : s; const f = (m, s0, s1, y0, y1) => { if (y1 - y0 < .001) return; const off = sg * e, a = pt(s0, y + y0, off), b = pt(s1, y + y0, off), c2 = pt(s1, y + y1, off), d2 = pt(s0, y + y1, off); const uv = [[s0, y0], [s1, y0], [s1, y1], [s0, y1]]; flip ? this.quad(m, a, b, c2, d2, { uvs: uv }) : this.quad(m, b, a, d2, c2, { uvs: [[-s1, y0], [-s0, y0], [-s0, y1], [-s1, y1]] }); };
+      for (const [s0, s1, y0, y1] of rects) { const S0 = xs(s0, e), S1 = xe(s1, e), Y1 = Math.min(y1, hh); if (w) { if (y0 < w.h) f(w.mat, S0, S1, y0, Math.min(Y1, w.h)); if (Y1 > w.h) f(D.wall, S0, S1, Math.max(y0, w.h), Y1); } else f(D.wall, S0, S1, y0, Y1); }
+      const bar = (m, yy, bh, dp, isDoorCut) => { for (const [s0, s1, y0, y1] of rects) { if (yy < y0 - .001 || yy + bh > Math.min(y1, hh) + .01) continue; const q0 = xs(s0, e + dp), q1 = xe(s1, e + dp), len = q1 - q0, mid = (q0 + q1) / 2, off = sg * (e + dp / 2); const [px, , pz] = pt(mid, 0, off); this.box(m, px, y + yy, pz, r.ax ? dp : len, bh, r.ax ? len : dp, { bev: .006, uv: 0 }); } };
       if (D.base) bar(D.base, 0, D.baseH || .14, .024); if (w?.cap) bar(w.cap, w.h - .02, .05, .035); if (D.crown) bar(D.crown, hh - .1, .1, .05); if (D.rail) bar(D.rail.mat, D.rail.y, D.rail.h || .09, .03);
       for (const p of r.op) { if (p.d.bare) continue; const m = D.trim || D.base || o.trim; if (!m) continue; const tw = p.d.tw ?? .085, off = sg * (e + .012), tb = (s, yy, sw, sh) => { const [px, , pz] = pt(s, 0, off); this.box(m, px, y + yy, pz, r.ax ? .045 : sw, sh, r.ax ? sw : .045, { bev: .008 }); }; const b0 = p.y0 > 0 ? p.y0 - tw : 0; tb(p.s - tw / 2 + .012, b0, tw, p.y1 - b0 + tw); tb(p.e + tw / 2 - .012, b0, tw, p.y1 - b0 + tw); tb((p.s + p.e) / 2, p.y1 - .012, p.e - p.s, tw); if (p.y0 > 0) tb((p.s + p.e) / 2, p.y0 - tw + .012, p.e - p.s, tw); }
     };
     side(A, -1, hA); side(B, 1, hB);
+    /* a wall that just stops gets a proper end */
+    for (const hi of [0, 1]) if (r.end[hi].lo && r.end[hi].up) { const D = A?.wall ? A : B, hh = Math.max(A?.wall ? hA : 0, B?.wall ? hB : 0); if (!D?.wall) continue; const s = hi ? r.e + e : r.s - e, w = D.wains, cap = (m, y0, y1, k = 0) => { const q = s + (hi ? k : -k), a = pt(q, y + y0, -e - k), b = pt(q, y + y0, e + k), c2 = pt(q, y + y1, e + k), d2 = pt(q, y + y1, -e - k); (!!hi !== !!r.ax) ? this.quad(m, b, a, d2, c2) : this.quad(m, a, b, c2, d2); }; if (w) cap(w.mat, 0, w.h); cap(D.wall, w ? w.h : 0, hh); if (D.base) { const [px, , pz] = pt(s + (hi ? .012 : -.012), 0, 0); this.box(D.base, px, y, pz, r.ax ? t + .048 : .024, D.baseH || .14, r.ax ? .024 : t + .048, { bev: .006, uv: 0 }); } if (w?.cap) { const [px, , pz] = pt(s + (hi ? .0175 : -.0175), 0, 0); this.box(w.cap, px, y + w.h - .02, pz, r.ax ? t + .07 : .035, .05, r.ax ? .035 : t + .07, { bev: .006, uv: 0 }); } if (D.crown) { const [px, , pz] = pt(s + (hi ? .025 : -.025), 0, 0); this.box(D.crown, px, y + hh - .1, pz, r.ax ? t + .1 : .05, .1, r.ax ? .05 : t + .1, { bev: .006, uv: 0 }); } }
+    /* doors shut against a stop, so there's no crack to see through */
+    for (const p of r.op) if ((p.d.kind || 'door') === 'door') { const m = o.trim || A?.trim || B?.trim || A?.base || B?.base; if (!m) continue; for (const s of [p.s + .016, p.e - .016]) { const [px, , pz] = pt(s, 0, 0); this.box(m, px, y + p.y0, pz, r.ax ? .03 : .034, p.y1 - p.y0, r.ax ? .034 : .03, { bev: 0, uv: 0 }); } const [px, , pz] = pt((p.s + p.e) / 2, 0, 0); this.box(m, px, y + p.y1 - .033, pz, r.ax ? .03 : p.e - p.s, .034, r.ax ? p.e - p.s : .03, { bev: 0, uv: 0 }); }
     /* the thickness you see in doorways */
-    for (const p of r.op) { const m = p.d.reveal || o.trim || A?.trim || B?.trim || A?.base || B?.base || A?.wall || B?.wall, j = (s, dir) => { const a = pt(s, y + p.y0, -e), b = pt(s, y + p.y0, e), c2 = pt(s, y + p.y1, e), d2 = pt(s, y + p.y1, -e); ((dir > 0) !== !!r.ax) ? this.quad(m, a, b, c2, d2) : this.quad(m, b, a, d2, c2); }; j(p.s, -1 * -1); j(p.e, -1); const a = pt(p.s, y + p.y1, -e), b = pt(p.e, y + p.y1, -e), c2 = pt(p.e, y + p.y1, e), d2 = pt(p.s, y + p.y1, e); r.ax ? this.quad(m, d2, c2, b, a) : this.quad(m, a, b, c2, d2); if (p.y0 > 0) { const a = pt(p.s, y + p.y0, -e), b = pt(p.e, y + p.y0, -e), c3 = pt(p.e, y + p.y0, e), d3 = pt(p.s, y + p.y0, e); r.ax ? this.quad(m, a, b, c3, d3) : this.quad(m, d3, c3, b, a); } }
+    for (const p of r.op) { const m = p.d.reveal || o.trim || A?.trim || B?.trim || A?.base || B?.base || A?.wall || B?.wall, j = (s, dir) => { const a = pt(s, y + p.y0, -e), b = pt(s, y + p.y0, e), c2 = pt(s, y + p.y1, e), d2 = pt(s, y + p.y1, -e); ((dir > 0) === !!r.ax) ? this.quad(m, a, b, c2, d2) : this.quad(m, b, a, d2, c2); }; j(p.s, -1 * -1); j(p.e, -1); const a = pt(p.s, y + p.y1, -e), b = pt(p.e, y + p.y1, -e), c2 = pt(p.e, y + p.y1, e), d2 = pt(p.s, y + p.y1, e); r.ax ? this.quad(m, d2, c2, b, a) : this.quad(m, a, b, c2, d2); if (p.y0 > 0) { const a = pt(p.s, y + p.y0, -e), b = pt(p.e, y + p.y0, -e), c3 = pt(p.e, y + p.y0, e), d3 = pt(p.s, y + p.y0, e); r.ax ? this.quad(m, a, b, c3, d3) : this.quad(m, d3, c3, b, a); } }
     for (const [s0, s1, y0, y1] of rects) { const g0 = s0 === r.s ? e : 0, g1 = s1 === r.e ? e : 0, mid = (s0 - g0 + s1 + g1) / 2, len = s1 - s0 + g0 + g1; if (y0 < 1.9) this.solid(r.ax ? r.k : mid, r.ax ? mid : r.k, r.ax ? t : len, r.ax ? len : t, { y0: y + y0, y1: y + y1, tag: 'wall' }); else this.blk.push(r.ax ? [r.k - e, s0, r.k + e, s1, y + y0, y + y1] : [s0, r.k - e, s1, r.k + e, y + y0, y + y1]); }
   }
   /* a straight flight of stairs. runs along +x (axis 0) or +z (axis 1) from s to e, rising y0 to y1. e < s climbs the other way */
@@ -185,7 +206,16 @@ export class Level {
   roomAt(x, z, y = 0) { for (const m of this.maps) if (Math.abs(m.y - y) < 1.6) { const k = m.id(x, z); if (k !== ' ') return k; } return ' '; }
   dispose() { this.vol?.dispose(); this.group.removeFromParent(); this.group.traverse(o => { o.geometry?.dispose(); }); }
 }
-export function bagGeo(b) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(b.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(b.n, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(b.u, 2)); g.setAttribute('color', new T.Float32BufferAttribute(b.c, 3)); g.setIndex(b.p.length / 3 > 65535 ? new T.Uint32BufferAttribute(b.i, 1) : new T.Uint16BufferAttribute(b.i, 1)); g.computeBoundingSphere(); return g; }
+/* turn round any triangle whose outside is facing in, and give every point a usable direction */
+export function face(p, n, i) {
+  for (let k = 0; k < n.length; k += 3) { const l = n[k] * n[k] + n[k + 1] * n[k + 1] + n[k + 2] * n[k + 2]; if (!(l > .01)) { n[k] = 0; n[k + 1] = 1; n[k + 2] = 0; } }
+  for (let k = 0; k < i.length; k += 3) { const a = i[k] * 3, b = i[k + 1] * 3, c = i[k + 2] * 3, ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2], vx = p[c] - p[a], vy = p[c + 1] - p[a + 1], vz = p[c + 2] - p[a + 2]; if ((uy * vz - uz * vy) * (n[a] + n[b] + n[c]) + (uz * vx - ux * vz) * (n[a + 1] + n[b + 1] + n[c + 1]) + (ux * vy - uy * vx) * (n[a + 2] + n[b + 2] + n[c + 2]) < 0) { const t = i[k + 1]; i[k + 1] = i[k + 2]; i[k + 2] = t; } }
+}
+/* anything that was built by hand: no blank colours, no broken normals */
+export function tidy(root) {
+  root.traverse(o => { const g = o.geometry; if (!o.isMesh || !g?.attributes.position) return; const m = Array.isArray(o.material) ? o.material[0] : o.material, n = g.attributes.normal, N = g.attributes.position.count; if (m?.vertexColors && !g.attributes.color) { const c = new Uint8Array(N * 3).fill(255); g.setAttribute('color', new T.BufferAttribute(c, 3, true)); } if (n && !g.userData.ok) { g.userData.ok = true; const a = n.array; let bad = false; if (a instanceof Float32Array) for (let k = 0; k < a.length; k += 3) if (!(a[k] * a[k] + a[k + 1] * a[k + 1] + a[k + 2] * a[k + 2] > .01)) { a[k] = 0; a[k + 1] = 1; a[k + 2] = 0; bad = true; } if (bad) n.needsUpdate = true; } });
+}
+export function bagGeo(b) { face(b.p, b.n, b.i); const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(b.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(b.n, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(b.u, 2)); g.setAttribute('color', new T.Float32BufferAttribute(b.c, 3)); g.setIndex(b.p.length / 3 > 65535 ? new T.Uint32BufferAttribute(b.i, 1) : new T.Uint16BufferAttribute(b.i, 1)); g.computeBoundingSphere(); return g; }
 /* something that moves on its own: same tools, but you get a group back */
 Level.Loose = class extends Level {
   constructor() { super(); this.group.removeFromParent(); }

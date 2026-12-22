@@ -9,7 +9,7 @@ export const U = {
   uVolI: { value: null }, uVolJ: { value: null }, uVolD: { value: null },
   uVolMin: { value: new V3() }, uVolInv: { value: new V3(1, 1, 1) }, uVolBias: { value: .3 },
   uVG: { value: Array.from({ length: 8 }, () => new V3()) },
-  uAmb: { value: new V3(.02, .02, .025) }, uSky: { value: new V3() },
+  uAmb: { value: new V3(.02, .02, .025) }, uNear: { value: new T.Vector4(0, 0, 0, .04) }, uSky: { value: new V3() },
   uFogC: { value: new V3() }, uFog: { value: new V4(.03, 1.2, .5, 0) }, /* density, power, how much light tints it, height falloff */
   uWind: { value: new V4(1, 0, .4, 0) }, uPush: { value: Array.from({ length: 6 }, () => new V4(0, 0, 0, 0)) },
   uEye: { value: new V3() }
@@ -30,7 +30,7 @@ export const look = { ...LOOK };
 export const fx = { dread: 0, blink: 0, frost: 0, water: 0, burn: 0, burnIn: 0, fade: 0, fadeC: [0, 0, 0], night: 0, flash: 0, flashC: [1, .95, .85], warp: 0, blur: 0, tilt: 0 };
 export function setLook(o = {}) {
   Object.assign(look, LOOK, o);
-  U.uFog.value.set(...look.fog); U.uFogC.value.set(...look.fogColor); U.uAmb.value.set(...look.amb);
+  U.uFog.value.set(...look.fog); U.uFogC.value.set(...look.fogColor); U.uAmb.value.set(...look.amb); { const n = look.near || 0; U.uNear.value.set(n, n, n * 1.05, .04); }
   G.cam.fov = look.fov; G.cam.updateProjectionMatrix();
   G.scene.background = new C().setRGB(...look.fogColor);
 }
@@ -68,7 +68,8 @@ function targets() {
 /* ---------- shaders ---------- */
 const NOISE2 = 'float h12(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}\n';
 const down = pass(`uniform sampler2D s;uniform vec2 px;uniform float at;
-void main(){vec3 c=texture(s,v).rgb*4.;c+=texture(s,v+px*vec2(-1,-1)).rgb+texture(s,v+px*vec2(1,-1)).rgb+texture(s,v+px*vec2(-1,1)).rgb+texture(s,v+px*vec2(1,1)).rgb;c/=8.;
+vec3 ok(vec3 c){return c.r>=0.&&c.g>=0.&&c.b>=0.?min(c,vec3(400.)):vec3(0.);}
+void main(){vec3 c=texture(s,v).rgb*4.;c+=texture(s,v+px*vec2(-1,-1)).rgb+texture(s,v+px*vec2(1,-1)).rgb+texture(s,v+px*vec2(-1,1)).rgb+texture(s,v+px*vec2(1,1)).rgb;c=ok(c/8.);
 if(at>0.){c=min(c,vec3(24.));float l=max(c.r,max(c.g,c.b));c*=smoothstep(at*.6,at*2.2,l);}o=vec4(c,1.);}`, { s: { value: null }, px: { value: new V2() }, at: { value: 0 } });
 const up = pass(`uniform sampler2D s;uniform vec2 px;uniform float k;
 void main(){vec3 c=texture(s,v+px*vec2(-1,0)).rgb+texture(s,v+px*vec2(1,0)).rgb+texture(s,v+px*vec2(0,-1)).rgb+texture(s,v+px*vec2(0,1)).rgb;c*=2.;
@@ -79,22 +80,22 @@ c+=texture(s,v+px*vec2(-1,-1)).rgb+texture(s,v+px*vec2(1,-1)).rgb+texture(s,v+px
 const volP = pass(`precision highp sampler3D;
 uniform sampler2D uDepth,uNoise;uniform sampler3D uVolI,uVolJ;uniform vec3 uVolMin,uVolInv,uVG[8],uCamP,uTorchP,uTorchD,uTorchC;uniform vec4 uTorchK;uniform mat4 uInv;uniform float uTime,uAmt,uSteps,uHas,uFrame;
 ${NOISE2}
-void main(){float d=texture(uDepth,v).r;vec4 q=uInv*vec4(v*2.-1.,d*2.-1.,1.);vec3 e=q.xyz/q.w,dir=e-uCamP;float L=min(length(dir),34.);dir=normalize(dir);
+void main(){float d=texture(uDepth,v).r;vec4 q=uInv*vec4(v*2.-1.,d*2.-1.,1.);vec3 e=q.xyz/q.w,dir=e-uCamP;float L=clamp(length(dir),.001,34.);dir=normalize(dir);dir=mix(dir,vec3(1e-4),lessThan(abs(dir),vec3(1e-4)));
 if(uHas>.5){vec3 iv=1./dir,a0=(uVolMin-uCamP)*iv,a1=(uVolMin+1./uVolInv-uCamP)*iv,mx=max(a0,a1);L=min(L,max(0.,min(mx.x,min(mx.y,mx.z)))+2.);}
 float n=uSteps,st=L/n,t=st*fract(h12(gl_FragCoord.xy)+uFrame*.618);vec3 a=vec3(0.);
 for(float i=0.;i<n;i++){vec3 p=uCamP+dir*t;vec3 c=vec3(0.);
- if(uHas>.5){vec3 g=(p-uVolMin)*uVolInv;if(all(greaterThan(g,vec3(0.)))&&all(lessThan(g,vec3(1.)))){vec4 I=texture(uVolI,g),J=texture(uVolJ,g);I*=I;J*=J;
+ if(uHas>.5){vec3 g=(p-uVolMin)*uVolInv;if(all(greaterThan(g,vec3(0.)))&&all(lessThan(g,vec3(1.)))){vec4 I=textureLod(uVolI,g,0.),J=textureLod(uVolJ,g,0.);I*=I;J*=J;
  c=I.x*uVG[0]+I.y*uVG[1]+I.z*uVG[2]+I.w*uVG[3]+J.x*uVG[4]+J.y*uVG[5]+J.z*uVG[6]+J.w*uVG[7];c*=.022;}}
  vec3 w=p-uTorchP;float wl=length(w)+.001,cs=dot(w/wl,uTorchD);float k=smoothstep(uTorchK.x,uTorchK.y,cs)/(1.+wl*wl*.22);c+=uTorchC*k;
- float m=texture(uNoise,p.xz*.05+vec2(uTime*.006,p.y*.11)).r*texture(uNoise,p.xy*.043+vec2(p.z*.07,-uTime*.009)).r;
+ float m=textureLod(uNoise,p.xz*.05+vec2(uTime*.006,p.y*.11),0.).r*textureLod(uNoise,p.xy*.043+vec2(p.z*.07,-uTime*.009),0.).r;
  a+=c*(.35+m*2.1)*exp(-t*.045);t+=st;}
-o=vec4(a*st*uAmt,1.);}`,
+a*=st*uAmt;o=vec4(a.r>=0.&&a.g>=0.&&a.b>=0.?min(a,vec3(60.)):vec3(0.),1.);}`,
   { uDepth: { value: null }, uNoise: U.uNoise, uVolI: U.uVolI, uVolJ: U.uVolJ, uVolMin: U.uVolMin, uVolInv: U.uVolInv, uVG: U.uVG, uCamP: { value: new V3() }, uTorchP: { value: new V3() }, uTorchD: { value: new V3(0, 0, -1) }, uTorchC: { value: new V3() }, uTorchK: { value: new V4(.9, .97, 0, 0) }, uInv: { value: new T.Matrix4() }, uTime: U.uTime, uAmt: { value: 1 }, uSteps: { value: 14 }, uHas: { value: 0 }, uFrame: { value: 0 } });
 export const torchFog = volP.uniforms;
 
 const comp = pass(`uniform sampler2D s,b,a,uNoise;uniform vec2 px;uniform float uTime,uExp,uCon,uSat,uGrain,uVig,uCA,uBloom,uHal,uDread,uBlink,uFrost,uWater,uBurn,uBurnIn,uFade,uNight,uFlash,uWarp,uBlur,uAsp;uniform vec3 uLift,uGain,uFadeC,uFlashC;
 ${NOISE2}
-vec3 S(vec2 p){vec2 k=px*3.;return texture(s,p).rgb+(texture(a,p+k).rgb+texture(a,p-k).rgb+texture(a,p+vec2(k.x,-k.y)).rgb+texture(a,p-vec2(k.x,-k.y)).rgb)*.25;}
+vec3 S(vec2 p){vec2 k=px*3.;return textureLod(s,p,0.).rgb+(textureLod(a,p+k,0.).rgb+textureLod(a,p-k,0.).rgb+textureLod(a,p+vec2(k.x,-k.y),0.).rgb+textureLod(a,p-vec2(k.x,-k.y),0.).rgb)*.25;}
 vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
 void main(){vec2 p=v,q=p-.5;float r2=dot(q*vec2(min(uAsp,1.9)/1.6,1.),q*vec2(min(uAsp,1.9)/1.6,1.));
  if(uWater>0.)p+=vec2(sin(p.y*17.+uTime*1.7)+sin(p.y*41.-uTime*2.3)*.4,cos(p.x*15.+uTime*1.3))*.0032*uWater;
@@ -103,7 +104,7 @@ void main(){vec2 p=v,q=p-.5;float r2=dot(q*vec2(min(uAsp,1.9)/1.6,1.),q*vec2(min
  if(uBlur>0.){c=vec3(0.);for(float i=0.;i<9.;i++){float an=i*2.4,ra=sqrt((i+.5)/9.)*uBlur*.018;c+=S(p+vec2(cos(an),sin(an)*uAsp)*ra);}c/=9.;}
  else c=vec3(S(p+q*ca).r,S(p).g,S(p-q*ca).b);
  vec3 bl=texture(b,p).rgb;c+=bl*uBloom;c+=bl*vec3(1.,.22,.05)*uHal*uBloom;
- float br=.5+.5*sin(uTime*7.);c*=uExp;
+ if(!(c.r>=0.&&c.g>=0.&&c.b>=0.))c=vec3(0.);float br=.5+.5*sin(uTime*7.);c*=uExp;
  float l=dot(c,vec3(.2126,.7152,.0722));c=max(vec3(0.),mix(vec3(l),c,uSat*(1.-uDread*.35)));
  c=pow(max(c,vec3(1e-5))/.18,vec3(uCon))*.18;c=aces(c*.92);c=c*uGain+uLift*(1.-c)*(1.-c);
  if(uNight>0.){float g=dot(c,vec3(.3,.6,.1))*1.5+.03;g*=.86+.14*sin(v.y*900.);c=mix(c,vec3(.62,.95,.74)*g,uNight);}
@@ -129,6 +130,8 @@ export function init(canvas) {
   r.setPixelRatio(1); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.info.autoReset = false; r.toneMapping = T.NoToneMapping;
   const ua = navigator.userAgent, ipad = /iPad|iPhone|Android/.test(ua) || (/Mac/.test(ua) && navigator.maxTouchPoints > 1);
   G.touch = ipad || matchMedia('(pointer: coarse)').matches; G.q = ipad ? 1 : 2;
+  try { const k = JSON.parse(localStorage.getItem('match20.scale')); if (k && k[0] <= G.q) { G.q = k[0]; G.scale = clamp(k[1], .5, 1); top = clamp(k[2], .5, 1); } } catch (e) { }
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); G.lost = true; G.onLost?.(true); }); canvas.addEventListener('webglcontextrestored', () => { G.lost = false; resize(); G.onLost?.(false); });
   makeNoise(); resize(); addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 250));
   setLook();
   return r;
@@ -194,11 +197,14 @@ export function step(dt) {
   for (const f of G.onFrame) f(dt);
   if (G.game && !G.paused) G.game.tick(dt);
 }
-let last = 0, acc = 0, n = 0, cool = 3, bad = 0;
+let last = 0, acc = 0, n = 0, cool = 3, bad = 0, top = 1, upAt = -1e9;
 G.auto = true;
+/* remember what this machine can manage, so the picture isn't resized over and over */
+const keepScale = () => { try { localStorage.setItem('match20.scale', JSON.stringify([G.q, +G.scale.toFixed(2), +top.toFixed(2)])); } catch (e) { } };
+export function settle(k = 2) { acc = n = 0; cool = k; }
 export function loop(now) {
   requestAnimationFrame(loop);
-  if (G.manual) return;
+  if (G.manual || G.lost) return;
   /* sixty a second is plenty, and it keeps fast screens cool */ if (now - last < 10.5) return;
   const raw = Math.min(250, now - last); last = now; if (document.hidden) return;
   /* one bad frame shouldn't end the night */ try { step(Math.min(.05, raw / 1000 || .016)); render(); } catch (e) { if (bad++ < 5) console.error(e); }
@@ -207,9 +213,9 @@ export function loop(now) {
   if (n >= 45) {
     G.ms = acc / n; acc = n = 0; cool--;
     if (G.auto && cool <= 0) {
-      if (G.ms > 21 && G.scale > .5) { G.scale = Math.max(.5, G.scale - (G.ms > 30 ? .2 : .1)); targets(); cool = 3; }
-      else if (G.ms > 26 && G.scale <= .5 && G.q > 0) { G.q--; G.scale = .8; resize(); cool = 5; }
-      else if (G.ms < 17.4 && G.scale < 1) { G.scale = Math.min(1, G.scale + .1); targets(); cool = 8; }
+      if (G.ms > 21 && G.scale > .5) { if (G.frame - upAt < 1500) top = Math.max(.5, G.scale - .1); G.scale = Math.max(.5, G.scale - (G.ms > 30 ? .2 : .1)); targets(); cool = 3; keepScale(); }
+      else if (G.ms > 26 && G.scale <= .5 && G.q > 0) { G.q--; G.scale = .8; top = 1; resize(); cool = 5; keepScale(); }
+      else if (G.ms < 17.4 && G.scale + .1 <= top + .01) { G.scale = Math.min(1, G.scale + .1); upAt = G.frame; targets(); cool = 12; keepScale(); }
     }
   }
 }
