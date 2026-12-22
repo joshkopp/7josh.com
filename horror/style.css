@@ -94,7 +94,7 @@ input{-webkit-user-select:text;user-select:text}
 #hub .stage button:focus-visible{outline:3px solid var(--flame);outline-offset:2px}
 .corner{position:fixed;z-index:2;display:flex;align-items:center;gap:6px;top:calc(12px + var(--st));transition:opacity .3s}
 .corner.l{left:calc(18px + var(--sl))}.corner.r{right:calc(10px + var(--sr))}
-.corner a{display:block;padding:6px;color:var(--sel)}.corner svg{display:block;height:30px;width:auto}
+.corner a{display:block;padding:6px;color:var(--sel)}.corner svg{display:block;height:38px;width:auto}
 .corner button{min-height:44px;padding:0 13px;font-size:18px;font-weight:650;color:var(--sel);text-shadow:0 1px 3px #000}
 @media (hover:hover){.corner a:hover,.corner button:hover{color:var(--flame)}}
 .away .corner{opacity:0;pointer-events:none}

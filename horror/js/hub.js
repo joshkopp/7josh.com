@@ -11,7 +11,7 @@ import * as A from './engine/audio.js';
 const wait = ms => new Promise(r => setTimeout(r, ms)), el = h => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstElementChild; }, esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 const away = on => { document.body.classList.toggle('away', on); document.querySelectorAll('.corner').forEach(c => { c.inert = on; }); };
 let hub, stage, len, over, load, bar, T = null, cur = null, busy = false, keepY = 0, room = null, inGame = false, tapFocus = null;
-const LOGO = '<svg viewBox="0 0 112 128" fill="none" aria-hidden="true"><path d="M8 34H70L38 118" stroke="currentColor" stroke-width="17" stroke-linejoin="round"/><path d="M92 2c10 14 15 22 12 32-2 7-7 10-13 10s-12-4-13-11c-2-10 8-16 14-31z" fill="#ffb347"/><path d="M91 22c5 6 7 10 6 14-1 4-3 5-6 5s-6-2-6-6c0-5 4-7 6-13z" fill="#fff3cf"/></svg>';
+const LOGO = '<svg viewBox="8 -2 76 92" fill="none" aria-hidden="true"><path d="M36 22H80L56.5 63C50.5 73.4 40 89 23 80" stroke="currentColor" stroke-width="12"/><path d="M22 0c7 9 11 14 10.500 20.500C32 27 27.500 31 22 31S12 27 11.500 20.500C11 14 15 9 22 0z" fill="#ffb347"/><path d="M22 13c3.500 4.500 5.500 7 5 10-.4 3-2.400 4.500-5 4.500s-4.600-1.500-5-4.500c-.5-3 1.500-5.500 5-10z" fill="#fff3cf"/></svg>';
 
 /* ---- the table ---- */
 function shell() {
