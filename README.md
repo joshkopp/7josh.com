@@ -2,7 +2,7 @@
 
 All my links in one place: [7josh.com](https://7josh.com).
 
-The logo is a 7 with a dot, which makes it a j. The site is deep-water navy with ice-blue accents, and faint water lines across the page ripple wherever you move or tap. On first load the dot draws the 7, flicks out of the hook and lands as the tittle, and the impact floods the page white. After that the dot is the cursor: every link icon has an empty socket, and when you hover or tap a link the dot flies over and completes that icon. You can also drag, fling or tap it.
+The logo is a 7 with a dot, which makes it a j. The site is deep-water navy with ice-blue accents, and faint water lines across the page ripple wherever you move or tap. On first load the dot drops in, rings spread out and the 7 draws itself, then the mark glides into place. Hovering a link frames it with detection-style corner brackets.
 
 Plain HTML, CSS and JavaScript with no build step, hosted on GitHub Pages. Fonts are Gloock, Martian Mono and Familjen Grotesk (SIL Open Font License), self-hosted in `/fonts`.
 
@@ -14,7 +14,7 @@ Plain HTML, CSS and JavaScript with no build step, hosted on GitHub Pages. Fonts
 - `dr/app.js` is the three.js scene, viewfinder overlay and controls. `dr/tune-worker.js` runs auto-tune off the main thread.
 - `dr/three.min.js` is a trimmed build of three.js r188 (MIT License).
 
-## Tag
+## Autonomous Tag
 
 [7josh.com/tag](https://7josh.com/tag/) is tag in a 3D room. Red dots fly random paths, up and down too, with speeds that keep changing along curves. Two flying taggers hunt them using only their own cameras and a radio. The arena and both camera views are on screen together (tap one to make it big), with the selected tagger's math running live.
 

@@ -135,11 +135,10 @@ function drawWall() {
   g.fillStyle = 'rgba(14,22,34,0.32)';
   g.font = '700 22px "Familjen Grotesk", sans-serif';
   g.fillText('STAGE 7  ·  8.0 × 4.5 M  ·  GRID 25 CM', X(-3.83), Y(0.12));
-  // the 7josh mark, top right, with its dot missing (it's out running)
-  g.lineWidth = 12; g.strokeStyle = 'rgba(14,22,34,0.5)'; g.lineCap = 'butt';
+  // the 7josh mark, top right
+  g.lineWidth = 12; g.strokeStyle = 'rgba(14,22,34,0.7)'; g.lineCap = 'butt';
   sevenPath(g, X(3.35), Y(4.33), 120); g.stroke();
-  g.lineWidth = 3; g.setLineDash([6, 6]); g.strokeStyle = 'rgba(255,68,51,0.7)';
-  g.beginPath(); g.arc(X(3.35) + 26, Y(4.33) + 26, 10, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
+  g.fillStyle = '#6fa3c0'; g.beginPath(); g.arc(X(3.35) + 26, Y(4.33) + 26, 10, 0, Math.PI * 2); g.fill();
   return c;
 }
 
