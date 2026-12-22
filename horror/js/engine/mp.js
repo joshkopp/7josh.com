@@ -71,6 +71,8 @@ export class MP extends Game {
   /* call at the end of build, once S holds the opening position */
   ready() { this.S0 = copy(this.S); }
   bot(m, nav, o = {}) { const b = new Walker(this.L, nav, { max: 2.2, ...o }); b.m = m; b.x = m.x; b.y = m.y; b.z = m.z; b.yaw = m.yaw; this.bots.push(b); return b; }
+  /* somewhere to run to that doesn't go past the thing you're running from */
+  flee(b, n, far = 14, v = 3.2) { let best = null, bs = -1e9; for (let i = 0; i < 12; i++) { const q = this.nav.random((x, z) => Math.hypot(x - b.x, z - b.z) < far && Math.hypot(x - n.x, z - n.z) > 4); if (!q) continue; const p = this.nav.path(b.x, b.z, b.y, q[0], q[1], q[2] || 0, { partial: false, keys: b.keys }); if (!p) continue; let mn = 9, L = 0; for (let k = 1; k < p.length && L < 10; k++) { L += Math.hypot(p[k][0] - p[k - 1][0], p[k][1] - p[k - 1][1]); mn = Math.min(mn, Math.hypot(p[k][0] - n.x, p[k][1] - n.z) - L / 4.1 * v); } const s = mn + Math.min(9, Math.hypot(q[0] - n.x, q[1] - n.z)) * .25; if (s > bs) { bs = s; best = q; } } return best; }
   alive() { return this.mates.filter(m => !m.out && !m.gone); }
   nearest(x, z, f = () => true) { let b = null, d = 1e9; for (const m of this.mates) { if (m.gone || !f(m)) continue; const q = Math.hypot(m.x - x, m.z - z); if (q < d) { d = q; b = m; } } return b && { m: b, d }; }
   /* watch whoever's left */

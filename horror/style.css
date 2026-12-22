@@ -71,3 +71,8 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .chatbtn{position:absolute;right:calc(66px + var(--sr));top:calc(14px + var(--st));width:44px;height:44px;border:0;background:none;color:var(--paper);opacity:.75;pointer-events:auto;cursor:pointer;padding:9px}
 .ecg{position:absolute;left:calc(20px + var(--sl));bottom:calc(18px + var(--sb));display:flex;align-items:center;gap:10px}.ecg canvas{width:170px;height:46px}.ecg b{font:400 38px var(--gf);min-width:2.2ch;line-height:1}
 .pad10{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.pad10 button{font:700 30px var(--t);padding:14px 0;border:0;border-radius:4px;background:#2b3a3a;color:#e6f0e4;cursor:pointer;touch-action:manipulation}.pad10 button:active{background:#46605c}.pad10 output{grid-column:1/-1;font:700 40px var(--t);letter-spacing:.35em;text-align:center;background:#10201a;color:#7dffb0;border-radius:4px;padding:8px 0 8px .35em;min-height:1.2em}
+.tools{position:absolute;left:50%;bottom:calc(18px + var(--sb));transform:translateX(-50%);display:flex;gap:8px;pointer-events:auto}
+.tools button{position:relative;min-width:128px;text-align:left;border:0;border-radius:4px;background:rgba(20,16,12,.82);color:var(--paper);padding:10px 14px 11px;cursor:pointer;touch-action:manipulation}
+.tools b{display:block;font:400 26px/1.05 var(--gf)}.tools span{font:500 15px/1.2 var(--t);opacity:.8}.tools i{position:absolute;right:10px;top:9px;font:700 16px var(--t);font-style:normal;color:var(--head)}
+.tools .on{background:var(--paper);color:var(--ink)}.tools .on i{color:#8f2020}.tools .dim{opacity:.45}
+@media (max-width:760px){.tools button{min-width:0;padding:9px 10px}.tools span{display:none}}
