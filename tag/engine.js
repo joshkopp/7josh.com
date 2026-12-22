@@ -43,7 +43,7 @@ export class Sim {
     const r = this.rng;
     for (let i = 0; i < o.reds; i++) {
       let p; for (let k = 0; k < 300; k++) { p = [0.25 * ROOM[0] + r() * (0.7 * ROOM[0]), 0.5 + r() * (ROOM[1] - 1), 0.5 + r() * (ROOM[2] - 1)]; if (G.free(this.obs, p, R + 0.15) && this.balls.every((b) => dist(b.p, p) > 1)) break; }
-      const b = { id: i + 2, kind: 'red', h: unit([gauss(r), gauss(r), gauss(r) * 0.8]), om: [0, 0, 0], wT: [0, 0, 0], sb: (0.5 + r() * 1.4) * o.red / 2.7, tagT: null };
+      const b = { id: i + 2, kind: 'red', h: unit([gauss(r), gauss(r), gauss(r) * 0.8]), om: [0, 0, 0], wT: [0, 0, 0], sb: (0.5 + r() * 1.4) * o.red / 2.7, tagT: null, downT: null, by: 0 }; // tagT: when it was tagged, downT: when it hit the floor
       this.fly(b, p, r() * TAU); this.newTurn(b); this.newSpeed(b); this.balls.push(b);
     }
   }
@@ -74,7 +74,7 @@ export class Sim {
     for (let k = 0; k < SUB; k++) { if (d.on) d.control(b.want, d.yaw); d.physics(dt / SUB); }
     // (the sky's sides and top are only a limit it is told to respect, not something to crash into)
       G.surfaces(b.p, this.obs, 0, (x, y, z, gap) => { if (this.o.size === 'sky' && z < 0.5) return; b.p[0] -= x * gap; b.p[1] -= y * gap; b.p[2] -= z * gap; d.bump([x, y, z], R); });
-    if (!d.on && b.p[2] < R + 0.02) { const k = Math.exp(-6 * dt); b.v[0] *= k; b.v[1] *= k; for (let i = 0; i < 3; i++) d.w[i] *= k; } // lying on the floor
+    if (!d.on && b.p[2] < R + 0.02) { if (b.downT === null) b.downT = this.t + this.extra; const k = Math.exp(-6 * dt); b.v[0] *= k; b.v[1] *= k; for (let i = 0; i < 3; i++) d.w[i] *= k; } // lying on the floor
   }
   // after the last tag: the winners stop and hover while the last drone finishes falling. The clock stays put.
   coda() { this.extra += DT; for (const b of this.balls) { b.want = [0, 0, 0]; this.move(b, DT); } }
@@ -137,7 +137,7 @@ export class Sim {
         let look = unit(b.cmd.look); const an = Math.acos(clamp(dot(look, b.dir), -1, 1)); if (an > 1e-6) { let x = cross(b.dir, look); if (len(x) < 1e-6) x = [0, 0, 1]; look = rotate(b.dir, unit(x).map((v) => v * Math.min(an, this.spec.camRate * dt))); }
         const z = clamp(look[2], -0.985, 0.985), h = Math.hypot(look[0], look[1]) || 1e-6, g = Math.sqrt(1 - z * z) / h; b.dir = [look[0] * g, look[1] * g, z];
         b.past.push(b.p.slice()); if (b.past.length > 30) b.past.shift();
-      } else if (now - b.tagT > 3) continue;
+      } else if (b.downT !== null && now - b.downT > 1.5) continue; // wreck has settled
       this.move(b, dt);
     }
     for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) {
@@ -146,7 +146,7 @@ export class Sim {
       const n = d > 1e-6 ? e.map((x) => x / d) : [0, 0, 1], push = Math.max(0, 2 * R - d) / 2, vr = d < 2 * R + 0.01 ? dot(sub(b.v, a.v), n) : 0;
       for (let k = 0; k < 3; k++) { a.p[k] -= n[k] * push; b.p[k] += n[k] * push; if (vr < 0) { a.v[k] += 0.65 * vr * n[k]; b.v[k] -= 0.65 * vr * n[k]; } }
       if (a.kind === 'tagger' && b.kind === 'red') { // tagged: its motors cut out and it drops
-        b.kind = 'out'; b.tagT = now; b.drone.on = false; a.bumps.push(b.p.slice()); this.stats.tags[a.id]++; if (!this.redsLeft) this.done = this.cleared = true;
+        b.kind = 'out'; b.tagT = now; b.by = a.id; b.drone.on = false; a.bumps.push(b.p.slice()); this.stats.tags[a.id]++; if (!this.redsLeft) this.done = this.cleared = true;
       }
     }
     // a short recording, only for drawing "what the tagger sees" with the right delay

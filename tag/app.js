@@ -17,10 +17,10 @@ kit();
 const seedIn = parseInt(new URLSearchParams(location.search).get('seed'), 10);
 let seed = seedIn > 0 ? seedIn : newSeed();
 const app = $('#app'), stage = $('#stage');
-let sim, acc = 0, shown = false, trails = [], spin = [];
+let sim, acc = 0, shown = false, trails = [], spin = [], falls = [], noted = 0;
 function start() {
   sim = new E.Sim({ seed, reds: S.reds, dodge: S.dodge, wild: S.wild, speed: S.speed, red: S.red, size: S.size, obstacles: S.obstacles, algo: S.algo, share: S.share, cam: Object.assign({}, S.cs), drone: S.ds });
-  acc = 0; shown = false; trails = sim.balls.map(() => []); spin = sim.balls.map(() => [0, 1, 2, 3]);
+  acc = 0; shown = false; trails = sim.balls.map(() => []); falls = sim.balls.map(() => []); noted = 0; spin = sim.balls.map(() => [0, 1, 2, 3]);
   $('#done').hidden = true; build(); paintMath();
 }
 const fresh = () => { seed = newSeed(); setPaused(false); start(); };
@@ -157,7 +157,7 @@ function pose(P, Q, D, t) {
     b.drone.motors.forEach((s, k) => { u.blades[k].rotation.z = spin[i][k]; });
     if (b.kind === 'tagger') { const g = [0.075 * 2 * (x * z + w * y), 0.075 * 2 * (y * z - w * x), 0.075 * (1 - 2 * (x * x + y * y))], c = P[i].map((v, k) => v - g[k]); u.gim.position.set(-g[0], -g[1], -g[2]); m.updateMatrixWorld(); u.gim.lookAt(c[0] - D[i][0], c[1] - D[i][1], c[2] - D[i][2]); return; }
     // tagged: motors cut, it goes grey, drops, and fades out on the floor
-    const dead = b.tagT !== null && t >= b.tagT, k = dead ? clamp((2.2 - (t - b.tagT)) / 0.4, 0, 1) : 1; m.visible = k > 0; m.scale.setScalar(Math.max(k, 0.01)); u.m.material = dead ? mats.out : mats.red; u.prop.visible = !dead;
+    const dead = b.tagT !== null && t >= b.tagT, k = !dead ? 1 : S.size === 'sky' ? (b.downT === null ? 1 : clamp((1.5 - (t - b.downT)) / 0.4, 0, 1)) : clamp((2.2 - (t - b.tagT)) / 0.4, 0, 1); m.visible = k > 0; m.scale.setScalar(Math.max(k, 0.01)); u.m.material = dead ? mats.out : mats.red; u.prop.visible = !dead;
   });
 }
 function frustum(b) {
@@ -207,15 +207,17 @@ function gem(p, k) { g.beginPath(); g.moveTo(p[0], p[1] - k); g.lineTo(p[0] + k,
 const secondHand = (tr, id) => tr.mate - tr.own > 0.15; // the teammate has the fresher look
 function drawArena(r) {
   rc = r; const big = S.main === 0, len = E.ENV.len, now = sim.t, me = sim.balls[S.me], br = me.brain, C = (i) => [i & 1 ? ROOM[0] : 0, i & 2 ? ROOM[1] : 0, i & 4 ? ROOM[2] : 0];
-  g.strokeStyle = `rgba(${BONE},.3)`; g.lineWidth = 1; for (let i = 0; i < 8; i++) for (const b of [1, 2, 4]) if (!(i & b)) line([P(C(i)), P(C(i | b))]);
+  const sky = len > 1; // the sky view stays bare: only the chase and the takedowns get marked
+  g.strokeStyle = `rgba(${BONE},${sky ? 0.16 : 0.3})`; g.lineWidth = 1; for (let i = 0; i < 8; i++) for (const b of [1, 2, 4]) if (!(i & b)) line([P(C(i)), P(C(i | b))]);
   // stems down to the floor show how high everything is flying
   sim.balls.forEach((b, i) => {
     if (b.kind === 'out' || (S.hide && b.kind === 'red')) return;
-    const f = P([b.p[0], b.p[1], 0]); g.strokeStyle = b.kind === 'red' ? len > 1 ? 'rgba(255,68,51,.8)' : 'rgba(255,68,51,.38)' : COL[b.id] + (len > 1 ? 'dd' : '88'); g.lineWidth = 1; line([P(b.p), f]); if (f) { g.fillStyle = g.strokeStyle; circle(f, 2); g.fill(); }
-    const at = P(b.p); if (at && len > 1) { g.fillStyle = b.kind === 'red' ? '#ff4433' : COL[b.id]; circle(at, big ? 3.6 : 2.6); g.fill(); } // too small to see from out here
+    const f = P([b.p[0], b.p[1], 0]); g.strokeStyle = b.kind === 'red' ? sky ? 'rgba(255,68,51,.45)' : 'rgba(255,68,51,.38)' : COL[b.id] + (sky ? 'aa' : '88'); g.lineWidth = 1; line([P(b.p), f]); if (f) { g.fillStyle = g.strokeStyle; circle(f, sky ? 1.5 : 2); g.fill(); }
+    const at = P(b.p); if (at && sky) { g.fillStyle = b.kind === 'red' ? '#ff4433' : COL[b.id]; circle(at, big ? 3.6 : 2.6); g.fill(); } // too small to see from out here
     if (b.kind !== 'red' || !big) return;
     g.fillStyle = '#ff4433'; const tr = trails[i]; tr.forEach((q, k) => { const p = P(q); if (!p) return; g.globalAlpha = (0.55 * (k + 1)) / tr.length; circle(p, 1.7); g.fill(); }); g.globalAlpha = 1;
   });
+  if (sky) drawDowns(now + sim.extra, big);
   const pa = P(sim.balls[0].p), pb = P(sim.balls[1].p);
   if (S.share && pa && pb) { // the radio: a pulse each way whenever the last picture had something in it
     g.strokeStyle = `rgba(${BONE},.28)`; g.lineWidth = 1; g.setLineDash([2, 5]); line([pa, pb]); g.setLineDash([]);
@@ -224,13 +226,13 @@ function drawArena(r) {
   if (big) [pa, pb].forEach((p, i) => p && txt(NAME[i], p[0] - px(sim.balls[i].p, R) - 8, p[1], COL[i], 14));
   if (!S.mind || !big) return;
   for (const tr of br.tracks) {
-    if (!tr.conf) continue;
+    if (!tr.conf || (sky && tr.key !== br.key && !S.hide)) continue;
     const q = br.peek(tr, now).p, p = P(q); if (!p) continue;
     const s = br.sigma(tr, now), tgt = tr.key === br.key, col = COL[secondHand(tr) ? 1 - S.me : S.me];
     g.strokeStyle = tgt ? '#fff' : col; g.lineWidth = tgt ? 2 : 1.4; g.globalAlpha = tgt ? 1 : clamp(1 - (s / len) * 0.45, 0.3, 0.9); circle(p, px(q, clamp(2 * s, 0.32 * len, 1.2 * len)));
     if (S.hide) { g.fillStyle = 'rgba(255,68,51,.3)'; g.fill(); } g.stroke(); txt(br.label(tr), p[0], p[1] - px(q, 0.32 * len) - 8, tgt ? '#fff' : col); g.globalAlpha = 1;
   }
-  { // its thrust, along its own up: the only push it has
+  if (!sky) { // its thrust, along its own up: the only push it has
     const d = me.drone, k = (d.thrust / (E.BODY.m * E.g * sim.set.power)) * 1.95 * Math.min(len, 25), a = P(me.p), b = P([me.p[0] + d.R[2] * k, me.p[1] + d.R[5] * k, me.p[2] + d.R[8] * k]);
     if (a && b) { g.strokeStyle = '#fff'; g.lineWidth = 2; line([a, b]); const h = Math.atan2(b[1] - a[1], b[0] - a[0]); line([[b[0] - 6 * Math.cos(h - 0.5), b[1] - 6 * Math.sin(h - 0.5)], b, [b[0] - 6 * Math.cos(h + 0.5), b[1] - 6 * Math.sin(h + 0.5)]]); }
   }
@@ -240,18 +242,47 @@ function drawArena(r) {
     const h = P(br.hit.p); if (h) { g.fillStyle = '#fff'; gem(h, 6); if (br.roll) txt(br.hit.tau.toFixed(1) + ' s', h[0], h[1] + 16, '#fff'); }
   }
 }
+// a drone going down in the sky: a burst in the colour of whoever got it, smoke on the way down, dust
+// where it lands and a small cross that stays there
+function drawDowns(t, big) {
+  sim.balls.forEach((b, i) => {
+    if (!b.tagT || t < b.tagT || !falls[i].length) return;
+    const age = t - b.tagT, col = COL[b.by], landed = b.downT !== null && t >= b.downT, size = big ? 34 : 18, puff = falls[i];
+    g.fillStyle = '#eef2f4';
+    for (const [q, at] of puff) { const o = t - at; if (o < 0 || o > 3.2) continue; const p = P(q); if (!p) continue; g.globalAlpha = 0.5 * (1 - o / 3.2); circle(p, (big ? 2.2 : 1.4) + o * (big ? 2.4 : 1.3)); g.fill(); }
+    g.globalAlpha = 1;
+    if (!landed) { let q = puff[0][0]; for (const e of puff) if (e[1] <= t) q = e[0]; if (t > sim.t - 0.03) q = b.p; const p = P(q); if (p) { g.fillStyle = '#39424c'; circle(p, big ? 3.4 : 2.2); g.fill(); } } else {
+      const o = t - b.downT, x = P([b.p[0], b.p[1], 0]);
+      if (o < 0.9) { const u = 1 - (1 - o / 0.9) ** 3, ring = []; for (let k = 0; k <= 28; k++) ring.push(P([b.p[0] + Math.cos(k / 28 * 2 * Math.PI) * 11 * u, b.p[1] + Math.sin(k / 28 * 2 * Math.PI) * 11 * u, 0])); g.globalAlpha = 1 - o / 0.9; g.strokeStyle = '#fff'; g.lineWidth = 2; line(ring); g.globalAlpha = 1; }
+      if (x) { const k = big ? 5 : 2.5; g.globalAlpha = 0.95; g.strokeStyle = col; g.lineWidth = big ? 2.2 : 1.5; line([[x[0] - k, x[1] - k], [x[0] + k, x[1] + k]]); line([[x[0] + k, x[1] - k], [x[0] - k, x[1] + k]]); g.globalAlpha = 1; }
+    }
+    const c = P(puff[0][0]); if (!c) return;
+    if (age < 0.7) {
+      const u = 1 - (1 - age / 0.7) ** 3, a = 1 - age / 0.7; g.globalAlpha = a; g.strokeStyle = col; g.lineWidth = 1 + 3 * a; circle(c, 5 + size * u); g.stroke();
+      g.strokeStyle = '#fff'; g.lineWidth = 1.6; for (let k = 0; k < 8; k++) { const w = (k * Math.PI) / 4 + i, r0 = 4 + size * 0.75 * u, r1 = r0 + size * 0.3 * a; line([[c[0] + Math.cos(w) * r0, c[1] + Math.sin(w) * r0], [c[0] + Math.cos(w) * r1, c[1] + Math.sin(w) * r1]]); }
+      if (age < 0.16) { g.fillStyle = '#fff'; circle(c, size * 0.32); g.fill(); }
+    }
+    g.globalAlpha = 1;
+  });
+}
+// where each tagged drone has fallen, for its smoke
+function noteFalls() {
+  const t = sim.t + sim.extra; sim.balls.forEach((b, i) => { if (b.kind === 'out' && !falls[i].length) falls[i].push([b.p.slice(), b.tagT]); });
+  if (t - noted < 0.07) return; noted = t; sim.balls.forEach((b, i) => { if (b.kind === 'out' && b.downT === null) falls[i].push([b.p.slice(), t]); });
+}
 function drawEye(i, r, f) {
   rc = r; const br = sim.balls[i].brain, big = S.main === i + 1, fs = big ? 13 : 11.5, seen = [];
   g.lineWidth = big ? 2 : 1.5;
   for (const d of f.dets) { // what the detector reported for this frame, errors and all
     const p = P(d.p); if (!p) continue; const s = Math.max(5, px(d.p, R * 1.3)); g.strokeStyle = d.red ? '#ff6a5c' : COL[1 - i]; g.strokeRect(p[0] - s, p[1] - s, s * 2, s * 2); if (d.red) seen.push(p);
   }
+  if (S.size === 'sky') drawDowns(f.t, big);
   if (S.mind) for (const tr of br.tracks) {
     if (!tr.conf) continue; const q = tr.t < f.t ? br.peek(tr, f.t).p : tr.p, p = P(q); if (!p || p[0] < r.x || p[0] > r.x + r.w || p[1] < r.y || p[1] > r.y + r.h) continue;
     const tgt = tr.key === br.key, sec = secondHand(tr), col = tgt ? '#fff' : sec ? COL[1 - i] : COL[i], s = Math.max(6, px(q, R * 1.5));
     if (sec) { g.strokeStyle = col; g.lineWidth = big ? 2 : 1.5; g.setLineDash([4, 3]); circle(p, s); g.stroke(); g.setLineDash([]); } // can't see it, but the teammate told it
     if (tgt && br.roll) { g.strokeStyle = COL[i]; g.lineWidth = 2; line(br.roll.slice(0, br.hit.k + 1).map(P)); const h = P(br.hit.p); if (h) { g.fillStyle = '#fff'; gem(h, big ? 6 : 4); } }
-    txt(br.label(tr), p[0], p[1] - s - 8, col, fs);
+    if (tgt || big || S.size !== 'sky') txt(br.label(tr), p[0], p[1] - s - 8, col, fs);
   }
   if (big) cap.textContent = `What ${NAME[i]} got ${Math.round((sim.t - f.t) * 1000)} ms after it happened. Dashed: told by ${NAME[1 - i]}.`;
 }
@@ -370,16 +401,16 @@ function finish() {
   shown = true; const n = sim.stats.tags, all = n[0] + n[1];
   $('#dT').textContent = sim.t.toFixed(1) + ' s'; $('#dS').textContent = sim.cleared ? `A tagged ${n[0]}, B tagged ${n[1]}` : `Time ran out with ${S.reds - all} left`; $('#done').hidden = false; paintMath();
 }
-function steps(n) { while (n-- > 0 && !sim.done) { sim.step(); if (sim.tick % 12 === 0) sim.balls.forEach((b, i) => { if (b.kind === 'red') { trails[i].push(b.p.slice()); if (trails[i].length > 12) trails[i].shift(); } }); } }
+function steps(n) { while (n-- > 0 && !sim.done) { sim.step(); if (S.size === 'sky') noteFalls(); if (sim.tick % 12 === 0) sim.balls.forEach((b, i) => { if (b.kind === 'red') { trails[i].push(b.p.slice()); if (trails[i].length > 12) trails[i].shift(); } }); } }
 let last = performance.now(), ui = 0;
 function loop(now) {
   requestAnimationFrame(loop); const dt = clamp((now - last) / 1000, 0, 0.05); last = now;
   if (!S.paused && !sim.done) { acc += dt * S.tscale; const n = Math.floor(acc / E.DT); acc -= n * E.DT; steps(n); }
-  if (sim.done && !S.paused && sim.extra < 2.4) { acc += dt * S.tscale; const n = Math.floor(acc / E.DT); acc -= n * E.DT; for (let i = 0; i < n; i++) sim.coda(); }
+  if (sim.done && !S.paused && sim.extra < (S.size === 'sky' ? 9 : 2.4)) { acc += dt * S.tscale; const n = Math.floor(acc / E.DT); acc -= n * E.DT; for (let i = 0; i < n; i++) { sim.coda(); if (S.size === 'sky') noteFalls(); } }
   if (!S.paused) sim.balls.forEach((b, i) => { for (let k = 0; k < 4; k++) spin[i][k] += ((k % 2 ? -1 : 1) * b.drone.motors[k] * dt * S.tscale) / 30; }); // slowed down so the eye can follow
-  if (sim.done && !shown) finish();
+  if (sim.done && !shown && (S.size !== 'sky' || !sim.cleared || sim.extra > 1.4)) finish(); // let the last takedown play out
   if (renderer && !window.tagHold) render();
-  if (now - ui > 110) { ui = now; el.left.textContent = `${sim.redsLeft} left`; el.time.textContent = sim.t.toFixed(1) + ' s'; if (S.math && !S.paused && !sim.done) paintMath(); }
+  if (now - ui > 110) { ui = now; el.left.textContent = `${sim.redsLeft} left`; el.time.innerHTML = `${sim.t.toFixed(1)} s <b style="color:${COL[0]}">A ${sim.stats.tags[0]}</b> <b style="color:${COL[1]}">B ${sim.stats.tags[1]}</b>`; if (S.math && !S.paused && !sim.done) paintMath(); }
 }
 limits(); start(); layout(); requestAnimationFrame(loop);
 window.tagGame = { get sim() { return sim; }, S, steps, render, paintMath, setPaused };
