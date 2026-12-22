@@ -76,3 +76,8 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .tools b{display:block;font:400 26px/1.05 var(--gf)}.tools span{font:500 15px/1.2 var(--t);opacity:.8}.tools i{position:absolute;right:10px;top:9px;font:700 16px var(--t);font-style:normal;color:var(--head)}
 .tools .on{background:var(--paper);color:var(--ink)}.tools .on i{color:#8f2020}.tools .dim{opacity:.45}
 @media (max-width:760px){.tools button{min-width:0;padding:9px 10px}.tools span{display:none}}
+.spell{position:absolute;left:0;right:0;top:calc(20px + var(--st));text-align:center;pointer-events:none}
+.spell p{margin:0 0 2px;font:500 21px var(--t);opacity:.9}.spell div{font:400 46px/1.1 var(--gf);letter-spacing:.06em}.spell b{font-weight:400;opacity:.5;display:inline-block;margin:0 .03em}.spell .done{opacity:1;color:#ffd58a}.spell .now{opacity:1;border-bottom:4px solid var(--head)}
+.spell .alt{font-size:28px;color:#ff6a50;margin-top:4px}
+.votes{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px}.votes button{font:700 22px var(--t);color:#fff;background:var(--c,#5a4a40);border:0;border-radius:4px;padding:14px 10px;cursor:pointer;text-shadow:0 1px 2px rgba(0,0,0,.5)}.votes .no{background:#5a4a40}
+.paper.vote h2{font:400 34px/1.1 var(--gf);margin:0}
