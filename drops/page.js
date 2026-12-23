@@ -1,5 +1,6 @@
 // The page around the drops: links, the "used by" count, moving around.
 import { play } from './demos.js';
+import { play as playSpacion } from './demo-spacion.js';
 const d = document, html = d.documentElement, $ = id => d.getElementById(id), fine = matchMedia('(pointer: fine)').matches;
 
 /* WhatsApp number is stored reversed so bots skip it */
@@ -16,7 +17,7 @@ d.querySelectorAll('a[data-n]').forEach(a => { a.href = 'https://wa.me/' + [...a
   Promise.allSettled([site, accts]).then(rs => { if (!rs.every(r => r.status === 'fulfilled')) return; const n = YT + rs[0].value + rs[1].value; $('num').textContent = n.toLocaleString('en-US'); window.peopleCount = n; dispatchEvent(new Event('people')); if (n > 9000) d.querySelector('.each').remove(); });
 }
 
-play(matchMedia('(prefers-reduced-motion: reduce)').matches);
+{ const still = matchMedia('(prefers-reduced-motion: reduce)').matches; play(still); playSpacion(still); }
 
 if (html.classList.contains('gl')) {
   const dry = e => { if (e) console.error(e); html.classList.remove('gl'); html.classList.add('flat'); };

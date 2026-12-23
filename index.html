@@ -78,6 +78,8 @@ main{position:relative;overflow-x:clip}
 .proj{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.18fr);align-items:center;gap:clamp(28px,4vw,80px);min-height:100svh;padding:9svh var(--g)}
 .proj .txt{padding-left:2vw}
 .proj h2{font-size:min(5vw,96px)}.proj .t{max-width:23em;margin:1.1em 0 0 3px}
+/* the second one faces the other way */
+.proj.spacion{grid-template-columns:minmax(0,1.18fr) minmax(0,1fr)}.proj.spacion .txt{order:2;padding-left:1vw}.proj.spacion .body{border-radius:47% 53% 52% 48%/53% 48% 52% 47%;animation-delay:-5s}
 .now{font-size:min(2.7vw,52px);line-height:1;margin-bottom:1em}
 .lens{position:relative;aspect-ratio:1.16;max-height:78svh;width:100%;justify-self:center;transition:transform .9s var(--ease)}
 .body{position:absolute;inset:0;overflow:hidden;border-radius:54% 46% 48% 52% / 52% 47% 53% 48%;background:linear-gradient(150deg,#d3dcdf,#eef2f2 70%);box-shadow:26px 34px 60px -12px rgba(10,15,25,.34),8px 10px 18px rgba(10,15,25,.12);will-change:transform;animation:wob 9s ease-in-out infinite alternate}
@@ -116,7 +118,7 @@ main{position:relative;overflow-x:clip}
   #stage .u{left:var(--g);top:20svh;font-size:min(11vw,9svh)}#stage .num{font-size:min(36vw,40svh);top:46%}
   #stage .p{right:var(--g);top:60svh;font-size:min(11vw,9svh)}#stage .each{left:var(--g);top:75svh}
   .proj{grid-template-columns:minmax(0,1fr);gap:5svh;min-height:0;padding:9svh var(--g)}
-  .proj .txt{padding:0}.proj h2{font-size:min(11.2vw,96px)}.now{font-size:min(7.2vw,60px)}
+  .proj.spacion{grid-template-columns:minmax(0,1fr)}.proj.spacion .txt{order:0;padding:0}.proj .txt{padding:0}.proj h2{font-size:min(11.2vw,96px)}.now{font-size:min(7.2vw,60px)}
   .lens{width:calc(100% + 12px);margin-left:-6px;aspect-ratio:1.04}
   .more{margin:0 0 0 var(--g);font-size:min(11.2vw,100px)}
   .links{padding:9svh var(--g) 0}
@@ -152,6 +154,12 @@ main{position:relative;overflow-x:clip}
     <div class="txt"><p class="now"><span class="w" data-ink="now" data-speed="14">currently working on</span></p><h2><span class="w" data-ink="tell" data-wait=".9" data-speed="9">The Tell</span></h2>
       <p class="t">Two drones catch a faster one by knowing its next dodge before it does.</p></div>
     <div class="lens"><div class="body"><canvas data-demo="tell" role="img" aria-label="Two drones, blue and green, closing in on a red one, painted in ink"></canvas></div><span class="say" aria-hidden="true"></span><span class="go">try it</span></div>
+  </a>
+
+  <a class="proj spacion" href="/spacion/">
+    <div class="txt"><h2><span class="w" data-ink="spacion" data-speed="9">Spacion</span></h2>
+      <p class="t">Nine sensors, a sky full of birds, bad GPS and rain. One map of what's really flying.</p></div>
+    <div class="lens"><div class="body"><canvas data-demo="spacion" role="img" aria-label="Five drones over hills drawn as contour lines, with lines from every sensor that can see them"></canvas></div><span class="say" aria-hidden="true"></span><span class="go">try it</span></div>
   </a>
 
   <a class="more" href="https://joshkoppanalil.com/allproj/"><span class="ic"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M1 2.5A1.5 1.5 0 0 1 2.5 1h3A1.5 1.5 0 0 1 7 2.5v3A1.5 1.5 0 0 1 5.5 7h-3A1.5 1.5 0 0 1 1 5.5zm8 0A1.5 1.5 0 0 1 10.5 1h3A1.5 1.5 0 0 1 15 2.5v3A1.5 1.5 0 0 1 13.5 7h-3A1.5 1.5 0 0 1 9 5.5zm-8 8A1.5 1.5 0 0 1 2.5 9h3A1.5 1.5 0 0 1 7 10.5v3A1.5 1.5 0 0 1 5.5 15h-3A1.5 1.5 0 0 1 1 13.5zm8 0A1.5 1.5 0 0 1 10.5 9h3a1.5 1.5 0 0 1 1.5 1.5v3a1.5 1.5 0 0 1-1.5 1.5h-3A1.5 1.5 0 0 1 9 13.5z"/></svg></span><span class="w" data-ink="all" data-speed="9">All projects</span></a>

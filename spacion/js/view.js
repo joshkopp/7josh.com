@@ -7,16 +7,17 @@
     clear: { top: '#2b4560', low: '#d8c0a8', fog: '#a7adb4', den: .0006, sun: '#ffd3a1', si: 3.0, sky: '#8fb2d8', gnd: '#4a463c', hi: 1.15, exp: .84 },
     haze: { top: '#64788a', low: '#cdc4b4', fog: '#b7b5ad', den: .0022, sun: '#ffdcae', si: 1.6, sky: '#b4c2cc', gnd: '#5f5b50', hi: 1.3, exp: .78 },
     fog: { top: '#7f8b94', low: '#9ea8ae', fog: '#949fa6', den: .0062, sun: '#ffffff', si: .35, sky: '#c3ccd1', gnd: '#70767a', hi: 1.6, exp: .7 },
+    rain: { top: '#4d5a64', low: '#8d989d', fog: '#838e94', den: .0019, sun: '#dfe6ea', si: .5, sky: '#a9b6be', gnd: '#55595a', hi: 1.35, exp: .66 },
     night: { top: '#050810', low: '#18263a', fog: '#0f1826', den: .0009, sun: '#9db8e6', si: .5, sky: '#31486c', gnd: '#0d1218', hi: .75, exp: .95 },
   };
   const INK = '#0a0f19';
 
   class View {
     constructor(canvas, labels) {
-      this.labels = labels; this.canvas = canvas; this.show = { blobs: true, surfaces: true, free: true, unknown: false, coverage: false, trails: true, uncertainty: true, truth: false }; this.left = 'world'; this.right = 'evidence'; this.split = .5; this.goal = .5; this.look = null; this.feeds = {}; this.turn = 0; this.dpr = Math.min(devicePixelRatio || 1, 1.75); this.obs = {}; this.slice = 48;
+      this.labels = labels; this.canvas = canvas; this.show = { blobs: true, surfaces: true, free: true, unknown: false, coverage: false, trails: true, uncertainty: true, actual: true, predicted: true, estimated: true, contours: true }; this.left = 'world'; this.right = 'evidence'; this.split = .5; this.goal = .5; this.look = null; this.feeds = {}; this.turn = 0; this.dpr = Math.min(devicePixelRatio || 1, 1.75); this.obs = {}; this.slice = 48;
       const r = this.renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); r.setPixelRatio(this.dpr); r.autoClear = false; r.setClearColor(INK, 1); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.shadowMap.autoUpdate = false; r.toneMapping = T.ACESFilmicToneMapping;
       this.scene = new T.Scene(); this.scene.fog = new T.FogExp2('#fff', .001); this.cam = new T.PerspectiveCamera(48, 1, .5, 3500);
-      this.sun = new T.DirectionalLight('#fff', 2); this.sun.position.set(-190, 210, 120); this.sun.castShadow = true; Object.assign(this.sun.shadow.camera, { left: -310, right: 310, top: 310, bottom: -310, near: 10, far: 700 }); this.sun.shadow.mapSize.set(2048, 2048); this.sun.shadow.bias = -.0006; this.sun.shadow.normalBias = 1.2;
+      this.sun = new T.DirectionalLight('#fff', 2); this.sun.position.set(...SF.SUN.map(v => v * 430)); this.sun.castShadow = true; Object.assign(this.sun.shadow.camera, { left: -310, right: 310, top: 310, bottom: -310, near: 10, far: 1000 }); this.sun.shadow.mapSize.set(2048, 2048); this.sun.shadow.bias = -.0006; this.sun.shadow.normalBias = 1.2;
       this.hemi = new T.HemisphereLight('#fff', '#444', 1); this.scene.add(this.sun, this.hemi);
       this.sky = new T.Mesh(new T.SphereGeometry(2200, 32, 20), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false, uniforms: { a: { value: C('#fff') }, b: { value: C('#fff') }, s: { value: C('#fff') }, d: { value: this.sun.position.clone().normalize() }, n: { value: 0 } },
         vertexShader: 'varying vec3 v;void main(){v=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -60,6 +61,9 @@
         const map = new T.CanvasTexture(this.paint(W)); map.colorSpace = T.SRGBColorSpace; map.anisotropy = 8; this.warm(add(g, new T.MeshStandardMaterial({ map, roughness: 1 }), false), .1);
         const far = new T.PlaneGeometry(3000, 3000, 100, 100); far.rotateX(-Math.PI / 2); const fp = far.attributes.position;
         for (let i = 0; i < fp.count; i++) { const x = fp.getX(i), z = fp.getZ(i), e = Math.max(Math.abs(x), Math.abs(z)), o = e - 300; fp.setY(i, e < 299 ? W.height(x, z) - 26 : W.height(x, z) * Math.exp(-o / 240) - 1.4 + 95 * M.smooth(60, 900, o) * W.noise(x / 210 + 5, z / 210 + 8)); } far.computeVertexNormals(); this.warm(add(far, new T.MeshStandardMaterial({ color: '#4d5648', roughness: 1 }), false), .07);
+        // contour lines every 4 m, for the evidence view: this much you would know from a survey map
+        const cl = [], cc = []; for (let j = 0; j < n - 1; j += 2) for (let i = 0; i < n - 1; i += 2) { const q = (a, b) => W.h[Math.min(n - 1, j + b) * n + Math.min(n - 1, i + a)], X = -W.half + i * W.cell, Z = -W.half + j * W.cell, S = 2 * W.cell, c = [[q(0, 0), 0, 0], [q(2, 0), S, 0], [q(2, 2), S, S], [q(0, 2), 0, S]], lo = Math.min(...c.map(v => v[0])), hi = Math.max(...c.map(v => v[0])); for (let L = Math.ceil(lo / 4) * 4; L < hi; L += 4) { const e = []; for (let k = 0; k < 4; k++) { const a = c[k], b = c[(k + 1) % 4]; if ((a[0] < L) !== (b[0] < L)) { const f = (L - a[0]) / (b[0] - a[0]); e.push([X + a[1] + (b[1] - a[1]) * f, L + .2, Z + a[2] + (b[2] - a[2]) * f]); } } if (e.length >= 2) { cl.push(...e[0], ...e[1]); const v = L % 20 === 0 ? .42 : .2; for (let k = 0; k < 2; k++) cc.push(.45 * v, .68 * v, .82 * v); } } }
+        if (this.contour) { this.scene.remove(this.contour); this.contour.geometry.dispose(); } const cg = new T.BufferGeometry(); cg.setAttribute('position', new T.Float32BufferAttribute(cl, 3)); cg.setAttribute('color', new T.Float32BufferAttribute(cc, 3)); this.contour = new T.LineSegments(cg, new T.LineBasicMaterial({ vertexColors: true, fog: false, toneMapped: false })); this.scene.add(this.contour);
         // trees
         const cone = new T.ConeGeometry(1, 1, 7), ball = new T.IcosahedronGeometry(1, 1), stem = new T.CylinderGeometry(.09, .13, 1, 5), pine = W.trees.filter(t => t.tint < .62), leaf = W.trees.filter(t => t.tint >= .62), m4 = new T.Matrix4(), q = new T.Quaternion(), col = new T.Color();
         const inst = (geo, list, mat, fn) => { const o = new T.InstancedMesh(geo, mat, list.length); list.forEach((t, i) => { const [y, s, h, c] = fn(t); m4.compose(new T.Vector3(t.x, y, t.z), q.setFromAxisAngle(new T.Vector3(0, 1, 0), t.tint * 40), new T.Vector3(s, h, s)); o.setMatrixAt(i, m4); o.setColorAt(i, col.set(c)); }); o.castShadow = o.receiveShadow = true; this.world3.add(o); this.warm(o, .13); o.userData.warm = this.treeWarm ??= new T.MeshLambertMaterial({ color: '#3a3a3a', emissive: '#0c0c0c' }); }, bark = new T.MeshStandardMaterial({ color: '#fff', roughness: 1 }), green = new T.MeshStandardMaterial({ color: '#fff', roughness: 1, flatShading: true });
@@ -73,7 +77,7 @@
           o.position.set(b.x, b.y + b.h / 2, b.z); this.warm(o, b.kind === 'glass' ? .3 : .42); o.children.forEach(c => c.isMesh && this.warm(c, .75));
         }
       }
-      this.buildDrones(sim); this.buildSensors(sim); this.setAir(sim.o.air);
+      this.buildDrones(sim); this.buildSensors(sim); this.setAir(sim.o.air); this.sky3 = null;
     }
     paint(W) {
       const n = 900, c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d'), im = x.createImageData(n, n), d = im.data, mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
@@ -92,13 +96,39 @@
     }
     setAir(a) {
       const e = ENV[a], u = this.sky.material.uniforms; u.a.value.set(e.top); u.b.value.set(e.low); u.s.value.set(e.sun).multiplyScalar(Math.min(1, e.si * .4)); u.n.value = a === 'night' ? 1 : 0;
-      this.scene.fog.color.set(e.fog); this.scene.fog.density = e.den; this.sun.color.set(e.sun); this.sun.intensity = e.si; this.hemi.color.set(e.sky); this.hemi.groundColor.set(e.gnd); this.hemi.intensity = e.hi; this.renderer.toneMappingExposure = e.exp; this.lit?.forEach(m => m.emissiveIntensity = a === 'night' ? 1.3 : a === 'fog' ? .35 : 0); this.renderer.shadowMap.needsUpdate = true; this.env = e; this.air = a;
+      this.scene.fog.color.set(e.fog); this.scene.fog.density = e.den; this.sun.color.set(e.sun); this.sun.intensity = e.si; this.hemi.color.set(e.sky); this.hemi.groundColor.set(e.gnd); this.hemi.intensity = e.hi; this.renderer.toneMappingExposure = e.exp; this.lit?.forEach(m => m.emissiveIntensity = a === 'night' ? 1.3 : a === 'fog' || a === 'rain' ? .35 : 0); this.wet = a === 'rain'; this.renderer.shadowMap.needsUpdate = true; this.env = e; this.air = a;
     }
-    buildDrones(sim) {
-      this.drones3?.forEach(d => this.scene.remove(d)); this.truth3?.forEach(d => this.scene.remove(d));
-      const body = new T.MeshStandardMaterial({ color: '#23282c', roughness: .5, metalness: .3 }), disc = new T.MeshBasicMaterial({ color: '#cfd8dc', transparent: true, opacity: .28, side: T.DoubleSide, depthWrite: false }), arm = new T.BoxGeometry(1, .05, .07), hull = new T.SphereGeometry(.2, 12, 8), rot = new T.CircleGeometry(.24, 18), lamp = new T.SphereGeometry(.045, 6, 6);
-      this.drones3 = sim.drones.map(d => { const g = new T.Group(), h = new T.Mesh(hull, body); h.scale.set(1, .55, 1.5); g.add(h); for (const a of [Math.PI / 4, -Math.PI / 4]) { const m = new T.Mesh(arm, body); m.rotation.y = a; g.add(m); } for (let k = 0; k < 4; k++) { const a = Math.PI / 4 + k * Math.PI / 2, r = new T.Mesh(rot, disc); r.rotation.x = -Math.PI / 2; r.position.set(Math.sin(a) * .5, .09, Math.cos(a) * .5); g.add(r); const l = new T.Mesh(lamp, new T.MeshBasicMaterial({ color: k === 0 || k === 3 ? '#8dff9a' : '#ff6a5a' })); l.position.set(Math.sin(a) * .5, -.05, Math.cos(a) * .5); g.add(l); } g.scale.setScalar(d.span * 2.5); g.traverse(o => { if (o.isMesh) this.warm(o, 1.6); }); this.scene.add(g); return g; });
-      const ring = new T.TorusGeometry(4.6, .22, 6, 36), mat = new T.MeshBasicMaterial({ color: '#ffffff', fog: false, toneMapped: false, depthTest: false, transparent: true, opacity: .9 }); this.truth3 = sim.drones.map(() => { const o = new T.Mesh(ring, mat); o.renderOrder = 9; this.scene.add(o); return o; });
+    /* Everything that moves, one mesh each, made when it shows up. Drawn bigger than life in the world view, true to size in the cameras. */
+    buildDrones() { for (const o of this.movers?.values() || []) this.scene.remove(o.g); this.movers = new Map(); for (const o of this.paths?.values() || []) this.scene.remove(o); this.paths = new Map(); }
+    get drones3() { return [...this.movers.values()].map(o => o.g); }
+    mesh(d) {
+      const P = this.parts ??= { body: new T.MeshStandardMaterial({ color: '#23282c', roughness: .5, metalness: .3 }), pale: new T.MeshStandardMaterial({ color: '#c9cdca', roughness: .6 }), disc: new T.MeshBasicMaterial({ color: '#cfd8dc', transparent: true, opacity: .28, side: T.DoubleSide, depthWrite: false }), bird: new T.MeshStandardMaterial({ color: '#d9d9d2', roughness: .9, side: T.DoubleSide }), crow: new T.MeshStandardMaterial({ color: '#1b1d20', roughness: .9, side: T.DoubleSide }), arm: new T.BoxGeometry(1, .05, .07), hull: new T.SphereGeometry(.2, 12, 8), rot: new T.CircleGeometry(.24, 18), lamp: new T.SphereGeometry(.045, 6, 6), box: new T.BoxGeometry(1, 1, 1),
+        wing: (() => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([0, 0, .13, 0, 0, -.13, .5, 0, -.09, 0, 0, .13, .5, 0, -.09, .28, 0, .05], 3)); g.computeVertexNormals(); return g; })(), delta: (() => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([0, .02, .24, .5, 0, -.16, 0, .05, -.10, 0, .02, .24, 0, .05, -.10, -.5, 0, -.16, 0, .02, .24, 0, -.03, -.10, .5, 0, -.16, 0, .02, .24, -.5, 0, -.16, 0, -.03, -.10], 3)); g.computeVertexNormals(); return g; })() };
+      const g = new T.Group(), add = (geo, m) => { const o = new T.Mesh(geo, m); g.add(o); return o; };
+      if (d.is === 'car') { const c = new T.MeshStandardMaterial({ color: ['#8c3a33', '#c4c7c5', '#3b5168'][d.i % 3], roughness: .4, metalness: .3 }), a = add(P.box, c); a.scale.set(1.8, .8, 4.2); const b = add(P.box, P.body); b.scale.set(1.6, .6, 2.1); b.position.set(0, .65, -.2); g.userData.size = [1, 1]; }
+      else if (d.is === 'bird') { const m = d.type === 'Crow' ? P.crow : P.bird, b = add(P.hull, m); b.scale.set(.32, .3, 1.1); const L = add(P.wing, m), R = add(P.wing, m); R.scale.x = -1; g.userData.wings = [L, R]; g.userData.size = [d.span * 2.6, d.span]; }
+      else if (d.model === 'wing') { add(P.delta, P.pale); const b = add(P.hull, P.body); b.scale.set(.3, .3, .8); g.userData.size = [2.6 + d.span * 2.2, d.span]; }
+      else { const n = d.model === 'heavy' ? 6 : 4, h = add(P.hull, d.model === 'mini' ? P.pale : P.body); h.scale.set(1, .55, 1.5); for (let k = 0; k < n; k++) { const a = (k + .5) * 2 * Math.PI / n, m = add(P.arm, P.body); m.scale.x = .5; m.rotation.y = Math.PI / 2 - a; m.position.set(Math.sin(a) * .25, 0, Math.cos(a) * .25); const r = add(P.rot, P.disc); r.rotation.x = -Math.PI / 2; r.position.set(Math.sin(a) * .5, .09, Math.cos(a) * .5); const l = add(P.lamp, this.lamps ??= new T.MeshBasicMaterial({ color: '#8dff9a' })); l.position.set(Math.sin(a) * .5, -.05, Math.cos(a) * .5); } g.userData.size = [2.6 + d.span * 2.2, d.span]; }
+      g.traverse(o => { if (o.isMesh) this.warm(o, d.is === 'bird' ? .8 : d.is === 'car' ? 1 : 1.6); }); this.scene.add(g); return g;
+    }
+    move(sim, lead) {
+      const live = new Set(), all = [...sim.drones, ...sim.birds, ...sim.cars];
+      for (const d of all) {
+        live.add(d); let o = this.movers.get(d); if (!o) this.movers.set(d, o = { g: this.mesh(d) }); const g = o.g; g.position.set(d.p[0] + d.v[0] * lead, d.p[1] + d.v[1] * lead, d.p[2] + d.v[2] * lead); const h = Math.atan2(d.v[0], d.v[2]);
+        if (d.is === 'drone' && d.model !== 'wing') { const s = d.model === 'fpv' ? .045 : .028; g.rotation.set(M.clamp(d.v[2] * s, -.7, .7), 0, M.clamp(-d.v[0] * s, -.7, .7)); } else { const turn = o.h === undefined ? 0 : Math.atan2(Math.sin(h - o.h), Math.cos(h - o.h)); if (o.t !== sim.t) { o.bank = (o.bank || 0) * .85 - M.clamp(turn * 18, -.8, .8) * .15; o.h = h; o.t = sim.t; } g.rotation.set(0, h, d.is === 'car' ? 0 : o.bank || 0, 'YXZ'); }
+        if (g.userData.wings) { const a = d.flapping ? Math.sin((d.t + lead) * d.flap * 6.28) * .75 : .12; g.userData.wings[0].rotation.z = a; g.userData.wings[1].rotation.z = -a; }
+      }
+      for (const [d, o] of this.movers) if (!live.has(d)) { this.scene.remove(o.g); this.movers.delete(d); }
+    }
+    size(real) { for (const o of this.movers.values()) o.g.scale.setScalar(o.g.userData.size[real ? 1 : 0]); }
+    /* The truth, drawn only for comparing: where each drone really went and really is. */
+    truth(sim, tracks, lead, picked) {
+      const live = new Set();
+      for (const d of sim.drones) {
+        live.add(d); let o = this.paths.get(d); if (!o) { o = new T.Group(); const l = new T.Line(new T.BufferGeometry(), new T.LineBasicMaterial({ color: '#ffffff', transparent: true, opacity: .85, fog: false, toneMapped: false })); l.geometry.setAttribute('position', new T.BufferAttribute(new Float32Array(77 * 3), 3)); l.frustumCulled = false; const m = new T.Mesh(this.gem ??= new T.OctahedronGeometry(1), new T.MeshBasicMaterial({ color: '#ffffff', wireframe: true, transparent: true, fog: false, toneMapped: false })); o.add(l, m); o.renderOrder = 8; this.scene.add(o); this.paths.set(d, o); }
+        const pick = sim.evaluator.pairs.get(picked)?.thing === d, P = (sim.evaluator.path.get(d) || []).slice(pick ? 0 : -28), a = o.children[0].geometry.attributes.position; let n = 0; for (const p of P) a.array.set(p, n++ * 3); const now = M.add(d.p, d.v, lead); a.array.set(now, n++ * 3); a.needsUpdate = true; o.children[0].geometry.setDrawRange(0, n); o.children[1].position.set(...now); o.children[1].scale.setScalar(Math.max(1.4, this.cam.position.distanceTo(o.children[1].position) * .0075)); o.userData.pick = pick;
+      }
+      for (const [d, o] of this.paths) if (!live.has(d)) { this.scene.remove(o); this.paths.delete(d); }
     }
     buildSensors(sim) {
       this.sensors3.clear(); this.sens = {}; for (const el of this.labels.querySelectorAll('.stag')) el.remove();
@@ -130,6 +160,11 @@
     }
     frames(id, on) { for (const k in this.sens) { this.sens[k].axes.visible = on && k === id; this.sens[k].trueAxes.visible = on && k === id && this.show.truth; } }
     showRefs(list) { const { o, p } = this.refs; o.visible = p.visible = !!list; if (!list) return; p.geometry.setAttribute('position', new T.Float32BufferAttribute(list.flatMap(q => q.p), 3)); o.geometry.setAttribute('position', new T.Float32BufferAttribute(list.flatMap(q => [...q.p, ...q.seen]), 3)); }
+
+    rain(dt) {
+      if (!this.drops) { const n = 900, g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(n * 6), 3)); this.dropAt = Array.from({ length: n }, () => [Math.random() * 160 - 80, Math.random() * 90, Math.random() * 160 - 80]); this.drops = new T.LineSegments(g, new T.LineBasicMaterial({ color: '#c5d3da', transparent: true, opacity: .3, fog: false })); this.drops.frustumCulled = false; this.scene.add(this.drops); }
+      if (!this.wet) return; const a = this.drops.geometry.attributes.position, c = this.cam.position; this.dropAt.forEach((q, i) => { q[1] -= dt * 70; if (q[1] < 0) q[1] += 90; a.array.set([c.x + q[0], c.y - 45 + q[1], c.z + q[2], c.x + q[0] + .25, c.y - 43.2 + q[1], c.z + q[2]], i * 6); }); a.needsUpdate = true;
+    }
 
     /* ---------- the evidence map ---------- */
     buildCells() {
@@ -167,16 +202,16 @@
       const N = 6000, g = new T.BufferGeometry(); this.cloudP = new T.BufferAttribute(new Float32Array(N * 3).fill(-9999), 3); this.cloudC = new T.BufferAttribute(new Float32Array(N * 3), 3); g.setAttribute('position', this.cloudP); g.setAttribute('col', this.cloudC);
       this.cloud = new T.Points(g, new T.ShaderMaterial({ transparent: true, depthWrite: true, uniforms: { k: { value: 1 } }, vertexShader: 'attribute vec3 col;uniform float k;varying vec3 c;void main(){c=col;vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_PointSize=clamp(1.1*k/-p.z,2.2*k/900.,9.*k/900.);}', fragmentShader: 'varying vec3 c;void main(){vec2 q=gl_PointCoord-.5;if(dot(q,q)>.25)discard;gl_FragColor=vec4(c,1.);}' })); this.cloud.frustumCulled = false; this.cloud.visible = false; this.scene.add(this.cloud);
     }
-    target(id, w, h) { let f = this.feeds[id]; w = Math.max(16, w | 0); h = Math.max(16, h | 0); if (!f) f = this.feeds[id] = { rt: new T.WebGLRenderTarget(w, h, { type: T.HalfFloatType }) }; if (f.w !== w || f.h !== h) { f.rt.setSize(w, h); f.w = w; f.h = h; } return f; }
-    renderEye(s, w, h) {
-      const f = this.target(s.id, w, h), c = this.fcam, m = s.mount, R = M.rot(m.yaw, m.pitch, m.roll), hot = s.type === 'thermal', F = this.scene.fog, keep = [F.color.clone(), F.density];
-      c.aspect = s.px[0] / s.px[1]; c.fov = 2 * Math.atan(s.px[1] / 2 / s.focal()) / M.DEG; c.updateProjectionMatrix(); c.position.set(...m.p); c.up.set(...M.apply(R, [0, 1, 0])); c.lookAt(...M.add(m.p, M.apply(R, [0, 0, 1]), 10)); c.updateMatrixWorld();
-      this.lens('world'); this.glow.visible = this.over.visible = this.sensors3.visible = false; this.truth3.forEach(o => o.visible = false); const rf = this.refs.o.visible; this.refs.o.visible = this.refs.p.visible = false; this.sky.position.copy(c.position);
-      if (hot) { this.swap(true); this.sky.visible = false; F.color.set('#050505'); F.density *= .45; }
-      const r = this.renderer; r.setRenderTarget(f.rt); r.setClearColor(hot ? '#020202' : INK, 1); r.clear(); r.render(this.scene, c); r.setRenderTarget(null); r.setClearColor(INK, 1);
+    target(id, w, h) { let f = this.feeds[id]; w = Math.max(16, w | 0); h = Math.max(16, h | 0); if (!f) f = this.feeds[id] = { rt: new T.WebGLRenderTarget(w, h, { type: T.HalfFloatType, ...(id.length > 5 ? { magFilter: T.NearestFilter, minFilter: T.NearestFilter } : {}) }) }; if (f.w !== w || f.h !== h) { f.rt.setSize(w, h); f.w = w; f.h = h; } return f; }
+    renderEye(s, w, h, crop) {
+      const f = this.target(crop ? s.id + crop.n : s.id, w, h), c = this.fcam, m = s.mount, R = s.R, hot = s.type === 'thermal', F = this.scene.fog, keep = [F.color.clone(), F.density];
+      c.aspect = s.px[0] / s.px[1]; c.fov = 2 * Math.atan(s.px[1] / 2 / s.focal()) / M.DEG; if (crop) c.setViewOffset(s.px[0], s.px[1], crop.u - w / 2, crop.v - h / 2, w, h); else c.clearViewOffset(); c.updateProjectionMatrix(); c.position.set(...m.p); c.up.set(...M.apply(R, [0, 1, 0])); c.lookAt(...M.add(m.p, M.apply(R, [0, 0, 1]), 10)); c.updateMatrixWorld();
+      this.lens('world'); this.glow.visible = this.over.visible = this.sensors3.visible = false; const rf = this.refs.o.visible; this.refs.o.visible = this.refs.p.visible = false; this.sky.position.copy(c.position);
+      this.size(true); for (const o of this.paths.values()) o.visible = false; if (hot) { this.swap(true); this.sky.visible = false; F.color.set('#050505'); F.density *= .45; }
+      const r = this.renderer; r.setRenderTarget(f.rt); r.setClearColor(hot ? '#020202' : INK, 1); r.clear(); r.render(this.scene, c); r.setRenderTarget(null); r.setClearColor(INK, 1); this.size(false);
       this.refs.o.visible = this.refs.p.visible = rf; if (hot) { this.swap(false); F.color.copy(keep[0]); F.density = keep[1]; }
     }
-    paintEye(s, box) { const q = s.type === 'thermal' ? this.qHeat : this.qEye, r = this.renderer, y = this.hh - box.y - box.h; q.m.uniforms.t.value = this.feeds[s.id].rt.texture; q.m.uniforms.s.value = (this.turn % 97) / 7; q.m.uniforms.n.value = this.air === 'night' ? .05 : .012; r.setScissorTest(true); r.setViewport(box.x, y, box.w, box.h); r.setScissor(box.x, y, box.w, box.h); r.render(q.sc, this.quadCam); }
+    paintEye(s, box, id = s.id) { const q = s.type === 'thermal' ? this.qHeat : this.qEye, r = this.renderer, y = this.hh - box.y - box.h; q.m.uniforms.t.value = this.feeds[id].rt.texture; q.m.uniforms.s.value = (this.turn % 97) / 7; q.m.uniforms.n.value = this.air === 'night' ? .05 : .012; r.setScissorTest(true); r.setViewport(box.x, y, box.w, box.h); r.setScissor(box.x, y, box.w, box.h); r.render(q.sc, this.quadCam); }
     fillCloud(sim, s) {
       const raw = sim.lastRaw[s.id]; if (!raw || raw.t === this.cloudT) return; if (this.cloudId !== s.id) { this.cloudP.array.fill(-9999); this.cloudId = s.id; } this.cloudT = raw.t;
       const [na, ne] = raw.grid, [fa, lo, hi] = raw.fov, P = raw.points, c = this.pose(sim, s), R = M.rot(c.yaw, c.pitch, c.roll), A = this.cloudP.array, C3 = this.cloudC.array, base = SF.COLORS[s.id], col = this.cc3 ??= new T.Color(); this.cc4 ??= new T.Color();
@@ -195,40 +230,44 @@
         v.lines.geometry.setDrawRange(0, n * 2); v.pts.geometry.setDrawRange(0, q); la.needsUpdate = pa.needsUpdate = true;
       }
     }
-    /* The mark on every object: one slice per sensor, lit while that sensor is a witness. */
-    static ring(k, sim) { const L = sim.sensors.filter(s => s.enabled), n = L.length, a = 360 / n, now = sim.engine.t, out = []; L.forEach((s, i) => { const b = k.by.find(q => q.id === s.id), on = b && now - b.last < 1.3; out.push(`${on ? SF.COLORS[s.id] : 'rgba(230,233,233,.16)'} ${i * a}deg ${(i + 1) * a - 7}deg,transparent ${(i + 1) * a - 7}deg ${(i + 1) * a}deg`); }); return `conic-gradient(${out.join(',')})`; }
+    /* The mark on every object. Around it, one slice per sensor, lit while that sensor is a witness. Inside it, what it is:
+       a square has said who it is, a clover hasn't, a dot is a bird, a bar is a car, a question mark is undecided. */
+    static ring(k, sim) { const L = sim.sensors.filter(s => s.enabled), n = Math.max(1, L.length), a = 360 / n, now = sim.engine.t, out = []; L.forEach((s, i) => { const b = k.by.find(q => q.id === s.id), on = b && now - b.last < Math.max(1.3, 1.6 / s.rate); out.push(`${on ? '#e6e9e9' : 'rgba(230,233,233,.17)'} ${i * a}deg ${(i + 1) * a - 7}deg,transparent ${(i + 1) * a - 7}deg ${(i + 1) * a}deg`); }); return `conic-gradient(${out.join(',')})`; }
+    static symbol(k) { const g = k.kind === 'drone' ? (k.claim && k.state !== 'single' ? '<path d="M3 21V4h18v17" stroke="#5fd6a2"/>' : '<path d="M5 20a4.4 4.4 0 0 1-.6-8.7A5 5 0 0 1 7 4.6a5.4 5.4 0 0 1 10 0 5 5 0 0 1 2.600 6.700A4.400 4.400 0 0 1 19 20" stroke="#ffd24a"/>') : k.kind === 'bird' ? '<path d="M4 10q4-3 8 3 4-6 8-3" stroke="#9aa9b4"/>' : k.kind === 'car' ? '<path d="M4 14h16" stroke="#9aa9b4"/>' : '<circle cx="12" cy="12" r="7" stroke="#ffd24a" stroke-dasharray="2.500 3"/>'; return `<svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" aria-hidden="true">${g}</svg>`; }
     drawTracks(sim, tracks, lead, picked) {
-      const live = new Set(), solo = this.right === 'objects', far = this.cam.position;
+      const live = new Set(), far = this.cam.position; tracks = tracks.filter(k => !this.hide?.(k)); this.focus = tracks.some(k => k.id === picked);
       for (const k of tracks) {
         live.add(k.id); let v = this.tag.get(k.id);
         if (!v) {
-          const el = document.createElement('button'); el.className = 'mark'; el.innerHTML = '<i></i><b></b><span></span>'; el.children[1].textContent = k.id; el.setAttribute('aria-label', 'Object ' + k.id); el.onclick = () => this.ontrack?.(k.id); this.labels.append(el);
+          const el = document.createElement('button'); el.className = 'mark'; el.innerHTML = '<i></i><em></em><b></b><span></span>'; el.children[2].textContent = k.id; el.setAttribute('aria-label', 'Object ' + k.id); el.onclick = () => this.ontrack?.(k.id); this.labels.append(el);
           const mk = o => new T.MeshBasicMaterial({ color: '#e6e9e9', transparent: true, opacity: o, depthWrite: false, fog: false, toneMapped: false }), ell = new T.Mesh(this.sph ??= new T.SphereGeometry(1, 20, 14), mk(.16)), core = new T.Mesh(this.sph, mk(1)), foot = new T.Mesh(this.dsk ??= new T.CircleGeometry(1, 28), mk(.5)); foot.rotation.x = -Math.PI / 2;
-          const line = (n, o) => { const l = new T.Line(new T.BufferGeometry(), new T.LineBasicMaterial({ color: '#a9c6d8', transparent: true, opacity: o, fog: false, toneMapped: false })); l.geometry.setAttribute('position', new T.BufferAttribute(new Float32Array(n * 3), 3)); l.frustumCulled = false; return l; }, trail = line(70, .7), stem = line(2, .35); ell.renderOrder = 6; this.over.add(ell, core, foot, trail, stem); v = { el, ell, core, foot, trail, stem, n: 0, last: -1 }; this.tag.set(k.id, v);
+          const line = (n, o) => { const l = new T.Line(new T.BufferGeometry(), new T.LineBasicMaterial({ color: '#a9c6d8', transparent: true, opacity: o, fog: false, toneMapped: false })); l.geometry.setAttribute('position', new T.BufferAttribute(new Float32Array(n * 3), 3)); l.frustumCulled = false; return l; }, trail = line(70, .7), stem = line(2, .35), next = line(30, 1), was = line(62, .55), gap = line(2, .9); next.material.color.set('#ff9f43'); was.material.color.set('#ff9f43'); gap.material.color.set('#ff5a45'); const spot = new T.Mesh(this.sph, mk(.95)); spot.material.color.set('#ff9f43'); ell.renderOrder = 6; this.over.add(ell, core, foot, trail, stem, next, was, gap, spot); v = { el, ell, core, foot, trail, stem, next, was, gap, spot, n: 0, last: -1 }; this.tag.set(k.id, v);
         }
         const p = M.add(k.p, k.v, lead);
-        if (sim.t - v.last > .2 || sim.t < v.last) { const a = v.trail.geometry.attributes.position; if (v.n === 70) { a.array.copyWithin(0, 3); v.n--; } a.array.set(k.p, v.n++ * 3); a.needsUpdate = true; v.trail.geometry.setDrawRange(0, v.n); v.last = sim.t; const e = M.eig3(k.cov), B = new T.Matrix4(), ax = [0, 1, 2].map(i => new T.Vector3(e.vec[0][i], e.vec[1][i], e.vec[2][i])); if (ax[0].clone().cross(ax[1]).dot(ax[2]) < 0) ax[2].negate(); B.makeBasis(...ax); v.ell.quaternion.setFromRotationMatrix(B); v.ell.scale.set(...e.val.map(q => Math.sqrt(Math.max(.01, q) * 7.81))); v.el.firstChild.style.background = View.ring(k, sim); }
+        if (sim.t - v.last > .2 || sim.t < v.last) { const a = v.trail.geometry.attributes.position; if (v.n === 70) { a.array.copyWithin(0, 3); v.n--; } a.array.set(k.p, v.n++ * 3); a.needsUpdate = true; v.trail.geometry.setDrawRange(0, v.n); v.last = sim.t; const e = M.eig3(k.cov), B = new T.Matrix4(), ax = [0, 1, 2].map(i => new T.Vector3(e.vec[0][i], e.vec[1][i], e.vec[2][i])); if (ax[0].clone().cross(ax[1]).dot(ax[2]) < 0) ax[2].negate(); B.makeBasis(...ax); v.ell.quaternion.setFromRotationMatrix(B); v.ell.scale.set(...e.val.map(q => Math.sqrt(Math.max(.01, q) * 7.81))); v.el.firstChild.style.background = View.ring(k, sim); const y = k.kind + (k.claim && k.state !== 'single' ? 1 : 0); if (v.kind !== y) { v.kind = y; v.el.children[1].innerHTML = View.symbol(k); v.el.dataset.k = k.kind; } }
         v.ell.position.set(...p); v.core.position.set(...p); v.core.scale.setScalar(Math.max(.7, Math.hypot(p[0] - far.x, p[1] - far.y, p[2] - far.z) * .0042)); v.foot.position.set(p[0], .3, p[2]); v.foot.scale.setScalar(1.3); const st = v.stem.geometry.attributes.position; st.array.set([...p, p[0], .3, p[2]]); st.needsUpdate = true;
-        v.ell.visible = this.show.uncertainty; v.trail.visible = this.show.trails; v.el.dataset.s = k.state; v.el.classList.toggle('on', picked === k.id); v.xy = [this.place(v.el, p, !this.look || this.cloudOn), (1 - this.v.y) / 2 * this.hh];
-        const s = `${Math.round(p[1])} m up, ${M.len(k.v).toFixed(0)} m/s`; if (v.txt !== s) v.el.lastChild.textContent = v.txt = s;
+        // predicted: where it should go next, and the string of places earlier predictions said it would be by now
+        const put = (l, L) => { const a = l.geometry.attributes.position; let n = 0; for (const q of L) if (n * 3 < a.array.length) a.array.set(q, n++ * 3); a.needsUpdate = true; l.geometry.setDrawRange(0, n); }, log = sim.evaluator.log.get(k.id), real = sim.evaluator.pairs.get(k.id)?.thing; k.lead = p; put(v.next, [p, ...k.ahead.slice(1)]); put(v.was, log?.road || []); v.spot.position.set(...k.ahead.at(-1)); v.spot.scale.setScalar(Math.max(.6, Math.hypot(k.ahead.at(-1)[0] - far.x, k.ahead.at(-1)[1] - far.y, k.ahead.at(-1)[2] - far.z) * .0036)); put(v.gap, real?.is === 'drone' ? [p, M.add(real.p, real.v, lead)] : []); v.plane = k.kind === 'drone'; v.pick = picked === k.id;
+        v.ell.visible = this.show.uncertainty; v.trail.visible = this.show.trails && (k.kind === 'drone' || picked === k.id); v.el.dataset.s = k.state; v.el.classList.toggle('on', picked === k.id); v.xy = [this.place(v.el, p, !this.look || this.cloudOn), (1 - this.v.y) / 2 * this.hh];
+        const s = `${Math.round(k.up)} m up, ${M.len(k.v).toFixed(0)} m/s`; if (v.txt !== s) v.el.lastChild.textContent = v.txt = s;
       }
       // two labels in the same place: the later one keeps quiet
       const put = []; for (const k of tracks) { const v = this.tag.get(k.id), at = v.xy, hide = picked !== k.id && put.some(q => Math.abs(q[1] - at[1]) < 17 && at[0] - q[0] < 135 && q[0] - at[0] < 135); if (v.mute !== hide) { v.mute = hide; v.el.lastChild.style.visibility = hide ? 'hidden' : ''; } if (!hide) put.push(at); }
-      for (const [id, v] of this.tag) if (!live.has(id)) { v.el.remove(); for (const o of [v.ell, v.core, v.foot, v.trail, v.stem]) { this.over.remove(o); o.material.dispose(); } v.trail.geometry.dispose(); v.stem.geometry.dispose(); this.tag.delete(id); }
+      for (const [id, v] of this.tag) if (!live.has(id)) { v.el.remove(); for (const o of [v.ell, v.core, v.foot, v.trail, v.stem, v.next, v.was, v.gap, v.spot]) { this.over.remove(o); o.material.dispose(); } v.trail.geometry.dispose(); v.stem.geometry.dispose(); this.tag.delete(id); }
     }
     clearTracks() { this.drawTracks({ t: 0, sensors: [], engine: { t: 0 } }, [], 0); }
-    place(el, p, on) { const v = (this.v ??= new T.Vector3()).set(...p).project(this.cam), x = (v.x + 1) / 2 * this.w, y = (1 - v.y) / 2 * this.hh, g = this.region, ok = on && v.z < 1 && x > g.x - 20 && x < g.x + g.w + 20 && y > g.y - 20 && y < g.y + g.h + 20; el.style.display = ok ? '' : 'none'; if (ok) el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; return x; }
+    place(el, p, on) { const v = (this.v ??= new T.Vector3()).set(...p).project(this.cam), x = (v.x + 1) / 2 * this.w, y = (1 - v.y) / 2 * this.hh, g = this.region, ok = on && v.z < 1 && x > g.x - 20 && x < g.x + g.w + 20 && y > g.y + 6 && y < g.y + g.h - 4; el.style.display = ok ? '' : 'none'; if (ok) el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; return x; }
     resize() { const w = this.canvas.clientWidth, h = this.canvas.clientHeight, g = this.region, key = [w, h, g.x, g.y, g.w, g.h, this.dpr].join(); if (key === this.lk) return; this.lk = key; this.w = w; this.hh = h; this.renderer.setPixelRatio(this.dpr); this.renderer.setSize(w, h, false); this.cam.aspect = w / h; this.cam.setViewOffset(w, h, w / 2 - (g.x + g.w / 2), h / 2 - (g.y + g.h / 2), w, h); this.cam.updateProjectionMatrix(); }
     /* Which things exist in each way of looking. */
     lens(k) {
-      const S = this.show, W = k === 'world', E = k === 'evidence'; this.world3.visible = this.sky.visible = W; for (const d of this.drones3) d.visible = W; this.sensors3.visible = W || E || k === 'cloud'; this.boxes.visible = E; this.glow.visible = E || (W && S.blobs); this.glow.material.uniforms.g.value = W ? (this.air === 'night' ? .4 : .62) : 1; this.glow.geometry.setDrawRange(0, E ? this.nGlow : this.nObj); this.over.visible = true; this.cloud.visible = k === 'cloud';
-      for (const v of this.tag.values()) { v.core.visible = v.stem.visible = v.foot.visible = k === 'objects'; } for (const o of this.truth3) o.visible = S.truth && k !== 'cloud';
+      const S = this.show, W = k === 'world', E = k === 'evidence'; this.world3.visible = this.sky.visible = W; for (const d of this.drones3) d.visible = W; this.sensors3.visible = W || E || k === 'cloud'; this.boxes.visible = E; this.glow.visible = E || (W && S.blobs); this.glow.material.uniforms.g.value = W ? (this.air === 'night' ? .26 : .36) : 1; this.glow.geometry.setDrawRange(0, E ? this.nGlow : this.nObj); this.over.visible = true; this.cloud.visible = k === 'cloud';
+      const O = k === 'objects'; for (const v of this.tag.values()) { v.core.visible = v.stem.visible = v.foot.visible = O; v.next.visible = v.spot.visible = O && S.predicted && v.plane; v.was.visible = O && S.predicted && v.plane && v.pick; v.gap.visible = O && S.actual; v.trail.visible = v.trail.visible && (!O || (S.estimated && v.plane && v.pick)); const dim = O && this.focus && !v.pick ? .3 : 1; v.next.material.opacity = v.spot.material.opacity = dim; v.core.material.opacity = v.plane ? dim : .35; v.stem.material.opacity = .35 * dim; if (O && !v.plane) v.ell.visible = false; else if (this.show.uncertainty) v.ell.visible = true; } for (const o of this.paths.values()) { o.visible = O && S.actual; for (const c of o.children) c.material.opacity = !this.focus || o.userData.pick ? .85 : .22; } if (this.contour) this.contour.visible = E && S.contours; if (this.drops) this.drops.visible = W && !!this.wet;
       const F = this.scene.fog; if (this.env) { F.color.set(W ? this.env.fog : INK); F.density = W ? this.env.den : .0009; }
     }
-    frame(sim, dt, tracks, picked, tiles) {
+    frame(sim, dt, tracks, picked, tiles, chips = []) {
       if (!this.canvas.clientWidth) return; this.resize(); this.turn++; const c = this.ctl, g = c.g, lead = sim.acc || 0, r = this.renderer, G = this.region;
       if (this.keys.size) { const k = dt * 260, has = (...a) => a.some(x => this.keys.has(x)) ? k : 0; const dx = has('KeyA', 'ArrowLeft') - has('KeyD', 'ArrowRight'), dy = has('KeyW', 'ArrowUp') - has('KeyS', 'ArrowDown'); if (dx || dy) this.pan(dx, dy); g.target.y = M.clamp(g.target.y + (has('KeyE') - has('KeyQ')) * .25, 0, 200); }
-      sim.drones.forEach((d, i) => { const o = this.drones3[i]; if (!o) return; o.position.set(d.p[0] + d.v[0] * lead, d.p[1] + d.v[1] * lead, d.p[2] + d.v[2] * lead); o.rotation.set(M.clamp(d.v[2] * .02, -.3, .3), 0, M.clamp(-d.v[0] * .02, -.3, .3)); const q = this.truth3[i]; q.position.copy(o.position); q.quaternion.copy(this.cam.quaternion); });
+      this.move(sim, lead); this.size(false); this.truth(sim, tracks, lead, picked); this.rain(dt);
       if (c.mode === 'follow') { const k = tracks.find(q => q.id === c.id); if (k) g.target.set(...M.add(k.p, k.v, lead)); else this.setMode('orbit'); }
       const e = 1 - Math.exp(-dt * 7); c.target.lerp(g.target, c.mode === 'follow' ? 1 - Math.exp(-dt * 14) : e); c.dist += (g.dist - c.dist) * e; c.yaw += (g.yaw - c.yaw) * e; c.pitch += (g.pitch - c.pitch) * e;
       const d = M.dirOf(c.yaw + Math.PI, c.pitch), p = this.cam.position.set(c.target.x + d[0] * c.dist, c.target.y + d[1] * c.dist, c.target.z + d[2] * c.dist); if (this.W) p.y = Math.max(p.y, this.W.height(p.x, p.z) + 2.5); this.cam.up.set(0, 1, 0); if (c.pitch > 1.5) this.cam.up.set(Math.sin(c.yaw), 0, Math.cos(c.yaw)); this.cam.lookAt(c.target); this.cam.updateMatrixWorld();
@@ -239,13 +278,13 @@
       this.drawObservations(sim); this.drawTracks(sim, tracks, lead, picked);
       const sx = G.x + G.w * this.split, side = x => this.split > .001 && x < sx ? this.left : this.right; for (const q of sim.sensors) { const v = this.sens[q.id]; const x = this.place(v.b, M.add(q.survey.p, [0, 4.5, 0]), !look && v.g.visible); if (!look && side(x) === 'objects') v.b.style.display = 'none'; v.b.classList.toggle('off', !q.enabled); }
       // little camera feeds take turns, one per frame
-      const all = tiles.filter(t => t.s.enabled), eyes = all.filter(t => t.s.id !== this.look), up = eyes[this.turn % Math.max(1, eyes.length)]; const bigEye = look?.focal && look.type !== 'event' ? look : null;
+      const all = tiles.filter(t => t.s.enabled), eyes = all.filter(t => t.s.id !== this.look), up = eyes[this.turn % Math.max(1, eyes.length)]; const bigEye = look?.focal && look.type !== 'event' && this.eyeBox ? look : null;
       for (const t of eyes) if (t === up || !this.feeds[t.s.id]) this.renderEye(t.s, t.w * this.dpr, t.h * this.dpr); if (bigEye) this.renderEye(bigEye, this.eyeBox.w * this.dpr, this.eyeBox.h * this.dpr);
       const k = this.hh * r.getPixelRatio() / (2 * Math.tan(this.cam.fov * M.DEG / 2)); this.glow.material.uniforms.k.value = this.cloud.material.uniforms.k.value = k; this.sky.position.copy(this.cam.position);
       r.setScissorTest(false); r.setViewport(0, 0, this.w, this.hh); r.clear();
       const pane = (kind, x0, x1) => { if (x1 - x0 < 1) return; this.lens(kind); r.setScissorTest(true); r.setScissor(x0, 0, x1 - x0, this.hh); r.render(this.scene, this.cam); };
       if (this.look) { if (this.cloudOn) pane('cloud', 0, this.w); } else if (this.split <= .001) pane(this.right, 0, this.w); else if (this.split >= .999) pane(this.left, 0, this.w); else { pane(this.left, 0, sx); pane(this.right, sx, this.w); }
-      if (bigEye) this.paintEye(bigEye, this.eyeBox); for (const t of all) if (this.feeds[t.s.id]) this.paintEye(t.s, t); r.setScissorTest(false); r.setViewport(0, 0, this.w, this.hh);
+      if (bigEye) { this.paintEye(bigEye, this.eyeBox); const c = chips[this.turn % Math.max(1, chips.length)]; if (c) { this.renderEye(bigEye, c.px, c.px, c); this.lens('world'); } for (const q of chips) if (this.feeds[bigEye.id + q.n]) this.paintEye(bigEye, q, bigEye.id + q.n); } for (const t of all) if (this.feeds[t.s.id]) this.paintEye(t.s, t); r.setScissorTest(false); r.setViewport(0, 0, this.w, this.hh);
     }
   }
   SF.View = View;

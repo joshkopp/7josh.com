@@ -1,6 +1,6 @@
 // Handwriting. Each word is its own small picture inside the page, so it scrolls exactly with everything else.
 // One hidden canvas does the drawing, and only while a word is being written or hovered.
-import { SHEET, SPREAD, INK } from './ink.js';
+import { SHEET, SPREAD, INK } from './ink.js?v=2';
 import { PEN_V, PEN_F } from './shaders.js';
 
 export function program(gl, vs, fs, at) {
@@ -12,7 +12,7 @@ const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 
 export async function makeWords() {
   const cv = document.createElement('canvas'), gl = cv.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, preserveDrawingBuffer: true }); if (!gl) throw new Error('no webgl2');
-  const { p, u } = program(gl, PEN_V, PEN_F.replaceAll('SPREAD', SPREAD.toFixed(4)), ['a']), img = new Image(); img.src = '/drops/ink.webp'; await img.decode();
+  const { p, u } = program(gl, PEN_V, PEN_F.replaceAll('SPREAD', SPREAD.toFixed(4)), ['a']), img = new Image(); img.src = '/drops/ink.webp?v=2'; await img.decode();
   gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach(k => gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR)); [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(k => gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE));
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.useProgram(p); gl.disable(gl.BLEND);
   const ruler = document.createElement('canvas').getContext('2d');

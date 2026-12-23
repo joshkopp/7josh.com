@@ -19,7 +19,7 @@ WORDS = {
     'josh': ("i'm josh", 330, {4: -.20}, [4]),
     'now': ('currently working on', 130, {10: -.08, 18: -.08}, []),
     'usedby': ('used by', 170, {5: -.06}, []), 'people': ('people', 170, {}, []),
-    'tell': ('The Tell', 200, {}, []),
+    'tell': ('The Tell', 200, {}, []), 'spacion': ('Spacion', 200, {}, []),
     'all': ('All projects', 160, {4: -.08}, []),
     'whatsapp': ('WhatsApp', 160, {}, []), 'linkedin': ('LinkedIn', 160, {4: -.09}, []), 'github': ('GitHub', 160, {}, []), 'email': ('Email', 160, {}, []), 'portfolio': ('Portfolio', 160, {}, []),
     'sign': ('Josh Koppanalil', 180, {5: -.10}, [13]),

@@ -1,7 +1,7 @@
 /* Spacion · fusion engine. It sees standard observations and nothing else:
    no device types, no world, no true drone positions. */
 (() => {
-  const M = SF.math, D = M.DEG, NOISE_ACC = [5, 2, 5];                    // how sharply an object might turn, per axis
+  const M = SF.math, D = M.DEG, NOISE_ACC = [6, 2.5, 6];                    // how sharply an object might turn, per axis
   const zeros = (r, c) => Array.from({ length: r }, () => new Array(c).fill(0));
 
   class Engine {
@@ -16,13 +16,13 @@
 
     /* Observations arrive late and out of order. They wait here briefly, then run in the order they were captured. */
     ingest(frame, tArrival) {
-      const s = this.sensors.get(frame.sensorId); if (!s?.enabled) return;
+      const s = this.sensors.get(frame.sensorId); if (!s?.enabled) return; s.heard = tArrival;
       const t = this.opt.captureTime ? frame.t : tArrival;
       for (const o of frame.observations) { o.tArrival = tArrival; o.calibration = s.calibration; this.counts.observations++; this.log.push(o); }
       if (this.log.length > 400) this.log.splice(0, 200);
       this.queue.push({ ...frame, t });
     }
-    lag() { let l = 0; for (const s of this.sensors.values()) if (s.enabled) l = Math.max(l, s.latency); return l + .05; }
+    lag() { let l = 0; for (const s of this.sensors.values()) if (s.enabled) l = Math.max(l, s.latency); return l * 1.4 + .05; }
     advance(now) {
       this.now = now; const upto = now - this.lag(); if (!this.queue.length) return this.t = Math.max(this.t, upto);
       this.queue.sort((a, b) => a.t - b.t);
@@ -72,7 +72,7 @@
       for (let a = 0; a < 3; a++) x[a] += x[a + 3] * dt;
       for (let i = 0; i < 6; i++) for (let j = 0; j < 3; j++) P[i][j] += P[i][j + 3] * dt;
       for (let j = 0; j < 6; j++) for (let i = 0; i < 3; i++) P[i][j] += P[i + 3][j] * dt;
-      for (let a = 0; a < 3; a++) { const q = NOISE_ACC[a]; P[a][a] += q * dt ** 3 / 3; P[a][a + 3] += q * dt * dt / 2; P[a + 3][a] += q * dt * dt / 2; P[a + 3][a + 3] += q * dt; }
+      const wild = 1 + 1.6 * M.clamp((k.fit ?? 1) - 1.3, 0, 4); for (let a = 0; a < 3; a++) { const q = NOISE_ACC[a] * wild; P[a][a] += q * dt ** 3 / 3; P[a][a + 3] += q * dt * dt / 2; P[a + 3][a] += q * dt * dt / 2; P[a + 3][a + 3] += q * dt; }
       k.t = t;
     }
     /* What this observation would look like if it came from this track. Works for any mix of range, direction and closing speed. */
@@ -113,6 +113,7 @@
         T.forEach((k, i) => { let sum = 0; const cand = [];
           obs.forEach((ob, j) => { if (!w[i][j]) return; const b = w[i][j] / (row[i] + col[j] - w[i][j] + clutter); claimed[j] += b; sum += b; if (b > .04) cand.push([b, j]); });
           cand.sort((a, b) => b[0] - a[0]);
+          if (cand.length) { const h = G[i][cand[0][1]]; k.fit = (k.fit ?? 1) * .85 + .15 * Math.min(6, h.d2 / h.m); }               // surprises mean it is manoeuvring, so loosen up
           cand.forEach(([b, j], n) => { const h = n ? this.compare(k, s, c, rel, obs[j]) : G[i][j]; if (h) this.update(k, h, b); });
           if (cand.length && sum > .25) this.credit(k, s, t, Math.min(1, sum), obs[cand[0][1]].o); });
       }
@@ -121,14 +122,15 @@
     }
     covers(s, k) { const l = M.applyT(s.R, M.sub(k.x.slice(0, 3), s.calibration.p)), r = M.len(l), [az, el] = M.azel(l), v = s.coverage; return r < v.range && Math.abs(az) < v.fovAz / 2 && el > v.elLo && el < v.elHi; }
     credit(k, s, t, share, o) {
-      const e = k.ev.get(s.id) || { score: 0, hits: 0, conf: 0, last: t }; e.score = Math.min(1.8 * s.reliability + .2, e.score * Math.exp(-(t - e.last) / 6) + share * (.35 + .6 * o.confidence)); e.hits++; if (o.identity && share > .4) k.claim = o.identity; e.conf += (o.confidence * share - e.conf) * (e.hits < 4 ? .6 : .2); e.last = t; k.ev.set(s.id, e); const vague = o.range == null && Math.max(o.uncertainty.az, o.uncertainty.el) > 3 * D; k.hits += vague ? .2 : 1; e.vague = vague; k.lastHit = Math.max(k.lastHit, t); k.misses = 0;
+      const e = k.ev.get(s.id) || { score: 0, hits: 0, conf: 0, last: t, since: t }; if (t - e.last > Math.max(1.3, 3.2 * (s.every ?? .2))) e.since = t;      /* a witness has to keep watching, not glance once */ e.score = Math.min(1.8 * s.reliability + .2, e.score * Math.exp(-(t - e.last) / 6) + share * (.35 + .6 * o.confidence)); e.hits++; if (o.identity && share > .4) { for (const q of this.tracks) if (q !== k && q.claim === o.identity) q.claim = null; k.claim = o.identity; }
+      if (share > .4) { const say = o.looks * (o.range == null && Math.max(o.uncertainty.az, o.uncertainty.el) > 3 * D ? .6 : 1); e.looks = (e.looks ?? 0) + (say - (e.looks ?? 0)) * (e.hits < 3 ? .5 : .15); if (o.measured) e.measured = { ...e.measured, ...o.measured }; if (o.range != null) { const c = s.calibration, q = M.add(c.p, M.apply(s.R, o.direction), o.range); e.off = M.len(M.sub(q, k.x)); } } e.conf += (o.confidence * share - e.conf) * (e.hits < 4 ? .6 : .2); e.last = t; k.ev.set(s.id, e); const vague = o.range == null && Math.max(o.uncertainty.az, o.uncertainty.el) > 3 * D; k.hits += vague ? .2 : 1; e.vague = vague; k.lastHit = Math.max(k.lastHit, t); k.misses = 0;
       // One direction-only sensor can never say how far away something is. Note when the position was last truly pinned down.
       // Vague bearings and half-shares don't count: crossings of other drones' sight lines would live forever on those.
       if (share > .5 && Math.max(o.uncertainty.az, o.uncertainty.el) < 3 * D) { if (o.range != null || [...k.ev].some(([id, q]) => id !== s.id && t - (q.own ?? -9) < 1)) k.pinned = t; e.own = t; }
     }
     /* New tracks come from a single range-and-direction report, or from two sensors whose directions cross. */
     start(s, c, rel, t, ob) {
-      const mk = (x, P3, vs, srcs) => { const P = zeros(6, 6); for (let i = 0; i < 3; i++) { for (let j = 0; j < 3; j++) P[i][j] = P3[i][j]; P[i + 3][i + 3] = i === 1 ? 12 : vs; } const k = { id: 0, x: [...x, 0, 0, 0], P, t, born: t, lastHit: t, hits: 0, misses: 0, pinned: t, ev: new Map(), trail: [], state: 'tentative' }; for (const [ss, o] of srcs) this.credit(k, ss, t, 1, o); k.hits = 1; this.tracks.push(k); };
+      const mk = (x, P3, vs, srcs) => { const P = zeros(6, 6); for (let i = 0; i < 3; i++) { for (let j = 0; j < 3; j++) P[i][j] = P3[i][j]; P[i + 3][i + 3] = i === 1 ? 12 : vs; } const k = { id: 0, x: [...x, 0, 0, 0], P, t, born: t, lastHit: t, hits: 0, misses: 0, pinned: t, ev: new Map(), trail: [], state: 'tentative' }; for (const [ss, o] of srcs) this.credit(k, ss, t, 1, o); k.hits = 1; k.first = srcs[0][0].id; this.tracks.push(k); };
       const angCov = (d, r, sa, sr) => [0, 1, 2].map(i => [0, 1, 2].map(j => (i === j ? (r * sa) ** 2 : 0) + d[i] * d[j] * (sr * sr - (r * sa) ** 2)));
       const sa = Math.hypot(Math.max(ob.o.uncertainty.az, ob.o.uncertainty.el), c.sigmaAng) / rel;
       if (ob.rng != null) { mk(M.add(c.p, ob.d, ob.rng), angCov(ob.d, ob.rng, sa, Math.hypot(ob.o.uncertainty.range, c.sigmaPos) / rel), 90, [[s, ob.o]]); return; }
@@ -145,7 +147,7 @@
         const C = M.inverse(I); if (C) { const x = C.map(r => M.dot(r, y)); if (!this.tracks.some(k => M.len(M.sub(k.x, x)) < 9)) mk(x, C, 90, [[s, ob.o], [best.q.s, best.q.o]]); } this.loose = this.loose.filter(q => q !== best.q);
       } else this.loose.push({ s, t, p: [...c.p], d: ob.d, sa, o: ob.o });
     }
-    support(k) { let sum = 0, n = 0; for (const [id, e] of k.ev) { if (!this.sensors.get(id).enabled) continue; const v = e.score * Math.exp(-Math.max(0, k.t - e.last) / 6); sum += v; if (v > .5 && !e.vague) n++; } return { sum, n }; }
+    support(k) { let sum = 0, n = 0; for (const [id, e] of k.ev) { if (!this.sensors.get(id).enabled) continue; const v = e.score * Math.exp(-Math.max(0, k.t - e.last) / 6); sum += v; if (v > .95 && !e.vague && e.last - e.since > 2.2) n++; } return { sum, n }; }
     status(k) {
       const { sum, n } = this.support(k), age = k.t - k.born, quiet = this.t - k.lastHit, was = k.state;
       if (this.opt.mode === 'naive') k.state = quiet > .8 ? 'coasting' : k.hits > 3 ? 'confirmed' : 'tentative';
@@ -154,21 +156,29 @@
       else if ((was === 'confirmed' && sum > 1) || (k.hits > 6 && sum > 1 && age > 1)) k.state = was === 'confirmed' && n >= 2 ? 'confirmed' : 'single';
       else if (k.id) k.state = 'single'; else k.state = 'tentative';
       if (!k.id && k.state !== 'tentative') k.id = this.nextId++;
+      // What is it? Each sensor gets one capped vote here too. Something that never leaves the ground is a car.
+      let odds = -.2; for (const [id, e] of k.ev) if (this.sensors.get(id).enabled) odds += (e.looks ?? 0) * Math.exp(-Math.max(0, k.t - e.last) / 12); k.odds = (k.odds ?? odds) + (odds - (k.odds ?? odds)) * .2; const up = k.x[1] - (this.opt.ground?.(k.x[0], k.x[2]) ?? -99); k.up = (k.up ?? up) + (up - (k.up ?? up)) * .03; k.kind = k.up < 5 ? 'car' : k.odds > 1.35 ? 'drone' : k.odds < -.9 ? 'bird' : 'unknown';
+      if (!k.vh || k.t - k.vh.at(-1)[0] > .2) { (k.vh ??= []).push([k.t, k.x[3], k.x[5]]); if (k.vh.length > 7) k.vh.shift(); }
       k.support = sum; k.sources = n;
     }
-    alive(k) { if (this.opt.mode !== 'naive' && this.t - k.pinned > (k.t - k.born < 3 ? 1 : 2.5)) return false; const quiet = this.t - k.lastHit, sg = Math.sqrt(k.P[0][0] + k.P[1][1] + k.P[2][2]); return k.id ? quiet < 3.5 && sg < 45 : quiet < .9 && sg < 60 && !(k.t - k.born > 3 && k.hits < 6); }
+    alive(k) { let slow = 1; for (const id of k.ev.keys()) slow = Math.max(slow, 2.6 * (this.sensors.get(id).every ?? .2)); if (this.opt.mode !== 'naive' && this.t - k.pinned > (k.t - k.born < 3 ? slow : slow + 1.5)) return false; const quiet = this.t - k.lastHit, sg = Math.sqrt(k.P[0][0] + k.P[1][1] + k.P[2][2]); return k.id ? quiet < 3.5 && sg < 45 : quiet < Math.max(.9, slow) && sg < 60 && !(k.t - k.born > 3 * slow && k.hits < (slow > 1 ? 4 : 6)); }
     merge() {
       const T = this.tracks; for (let i = 0; i < T.length; i++) for (let j = i + 1; j < T.length; j++) {
         const a = T[i], b = T[j], d = M.sub(a.x, b.x), dv = Math.hypot(a.x[3] - b.x[3], a.x[4] - b.x[4], a.x[5] - b.x[5]), C = [0, 1, 2].map(p => [0, 1, 2].map(q => a.P[p][q] + b.P[p][q] + (p === q ? .3 : 0))), I = M.inverse(C); if (!I) continue;
         if (M.len(d) < 14 && M.dot(I.map(r => M.dot(r, d)), d) < 5 && dv < 9) { const drop = a.id && (!b.id || a.hits >= b.hits) ? j : b.id ? i : j; T.splice(drop, 1); if (drop === i) { i--; break; } j--; }
       }
     }
+    /* Where it will be: carry on at this speed, keep turning the way it has been, and trust the turn less the further out it looks. */
+    predict_(k, secs, step = .25) {
+      const h = k.vh || [], a = h[0], b = h.at(-1), v = Math.hypot(k.x[3], k.x[5]); let w = 0; if (a && b[0] - a[0] > .5 && v > 3) { const d = Math.atan2(b[1], b[2]) - Math.atan2(a[1], a[2]); w = M.clamp(Math.atan2(Math.sin(d), Math.cos(d)) / (b[0] - a[0]), -.8, .8); } k.turn = w; const hold = (k.fit ?? 1) > 1.6 ? .7 : 2.2;
+      const lead = Math.max(0, this.now - k.t), out = []; let x = k.x[0], y = k.x[1], z = k.x[2], g = Math.atan2(k.x[3], k.x[5]); for (let s = 0, n = 0; s <= secs + lead + 1e-6; s += .05, n++) { if (s >= lead && (n % Math.round(step / .05) === 0 || !out.length)) out.push([x, y, z]); g += w * Math.exp(-s / hold) * .05; x += Math.sin(g) * v * .05; z += Math.cos(g) * v * .05; y += k.x[4] * Math.exp(-s / 1.5) * .05; } out.push([x, y, z]); return out;
+    }
     /* What the outside world gets: positions carried forward to the present, with honest error bars. */
     output() {
       return this.tracks.filter(k => k.id).map(k => {
         const dt = Math.max(0, this.now - k.t), x = [0, 1, 2].map(a => k.x[a] + k.x[a + 3] * dt), floor = this.floor(k);
         const C = [0, 1, 2].map(i => [0, 1, 2].map(j => k.P[i][j] + dt * (k.P[i][j + 3] + k.P[i + 3][j]) + dt * dt * k.P[i + 3][j + 3] + (i === j ? floor + NOISE_ACC[i] * dt ** 3 / 3 : 0)));
-        return { id: k.id, p: x, v: k.x.slice(3), cov: C, sigma: Math.sqrt((C[0][0] + C[1][1] + C[2][2]) / 3), state: k.state, born: k.born, last: k.lastHit, hits: Math.round(k.hits), support: k.support, sources: k.sources, claim: k.claim || null, by: [...k.ev].map(([id, e]) => ({ id, confidence: e.conf, hits: e.hits, last: e.last, score: e.score })) };
+        return { id: k.id, p: x, v: k.x.slice(3), cov: C, sigma: Math.sqrt((C[0][0] + C[1][1] + C[2][2]) / 3), state: k.state, born: k.born, last: k.lastHit, hits: Math.round(k.hits), support: k.support, sources: k.sources, claim: k.claim || null, kind: k.kind || 'unknown', odds: k.odds ?? 0, up: k.up ?? 0, ahead: this.predict_(k, this.opt.ahead ?? 3), turn: k.turn || 0, first: k.first, blind: [...this.sensors.values()].filter(s => s.enabled && !this.covers(s, k)).map(s => s.id), by: [...k.ev].map(([id, e]) => ({ id, confidence: e.conf, hits: e.hits, last: e.last, score: e.score, looks: e.looks ?? 0, measured: e.measured || null, off: e.off ?? null })) };
       });
     }
     /* Calibration error is shared by every report from a sensor, so averaging many of them cannot remove it. */

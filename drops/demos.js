@@ -13,7 +13,7 @@ function at(t, b) {
 
 /* ---------- play it only while it can be seen ---------- */
 export function play(still) {
-  document.querySelectorAll('canvas[data-demo]').forEach(cv => {
+  document.querySelectorAll('canvas[data-demo="tell"]').forEach(cv => {
     const back = document.createElement('canvas'), wash = new Wash(cv.before(back) || back, N, N), g = cv.getContext('2d'), V = new P.View(0.58), say = cv.parentElement.parentElement.querySelector('.say'); let W = 0, H = 0, raf = 0, last = 0, t = 0, clock = 0, rate = 1, soak = 0;
     const size = () => { const k = Math.min(devicePixelRatio || 1, 2); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * k; cv.height = H * k; g.setTransform(k, 0, 0, k, 0, 0); wash.size(Math.round(W), Math.round(H)); V.frame([-30, -30, W + 60, H + 60]); };
     const again = () => { t = 0; V.at = null; rate = 1; };

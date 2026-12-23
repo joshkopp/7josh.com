@@ -13,7 +13,7 @@
     const r = sensor.r, k = sensor.noise / Math.sqrt(looks), sg = SF.sigmaOf(sensor);
     return points.map(p => { const l = sensor.look(p); return { p, az: l.az + r.n() * sg.az * k, el: l.el + r.n() * sg.el * k, range: sg.range == null ? null : l.r + r.n() * sg.range(l.r) * k }; });
   };
-  SF.sigmaOf = s => ({ lidar: { az: s.res * .4, el: s.res * .4, range: () => .05 }, depth: { az: s.res * .4, el: s.res * .4, range: r => .05 + .0006 * r * r }, camera: { az: 1.6 / s.focal?.(), el: 1.6 / s.focal?.() }, thermal: { az: 1.2 / s.focal?.(), el: 1.2 / s.focal?.() }, radar: { az: s.sAz, el: s.sEl, range: () => s.sR }, acoustic: { az: 4 * D, el: 4 * D }, event: { az: 1.6 / s.focal?.(), el: 1.6 / s.focal?.() }, radio: { az: s.sAz, el: s.sEl } })[s.type];
+  SF.sigmaOf = s => ({ lidar: { az: s.res * .3, el: s.res * .3, range: s.sigma }, depth: { az: s.res * .4, el: s.res * .4, range: s.sigma }, camera: { az: s.pxSigma / s.focal?.(), el: s.pxSigma / s.focal?.() }, thermal: { az: s.pxSigma / s.focal?.(), el: s.pxSigma / s.focal?.() }, radar: { az: s.sAz, el: s.sEl, range: () => s.sR }, acoustic: { az: 4 * D, el: 4 * D }, event: { az: 1.6 / s.focal?.(), el: 1.6 / s.focal?.() }, radio: { az: s.sAz, el: s.sEl } })[s.type];
   const resid = (q, m) => {
     const l = M.applyT(M.rot(q[3], q[4], q[5]), M.sub(m.p, q)), r = M.len(l), d = M.dirOf(m.az, m.el), e1 = M.norm([d[2], 0, -d[0]]), e2 = M.cross(d, e1), out = [M.dot(l, e1), M.dot(l, e2)];
     if (m.range != null) out.push(r - m.range); return out;                // metres, all of them

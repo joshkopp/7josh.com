@@ -6,7 +6,7 @@ The logo is a 7 with a dot, which makes it a j. On the home page that dot is a d
 
 1. "hey, i'm josh" writes itself, and a drop falls in as the dot of the j.
 2. Scroll and that drop hits the page as ink and bursts into one drop for every person in the "used by" count. They gather into the number itself. The count is live, and the number of drops always matches it.
-3. What I'm currently working on, **The Tell**, runs inside a big drop, and clicking anywhere on it opens it. The demo isn't made up: it plays back a real chase from `tell/engine.js`. Under it is a link to all my projects on [joshkoppanalil.com](https://joshkoppanalil.com/allproj/).
+3. What I'm currently working on, **The Tell**, runs inside a big drop, and clicking anywhere on it opens it. The demo isn't made up: it plays back a real chase from `tell/engine.js`. The other thing I'm working on, **Spacion**, is under it in a drop of its own, playing back a stretch of its real engine. Below them is a link to all my projects on [joshkoppanalil.com](https://joshkoppanalil.com/allproj/).
 4. Every link has its icon in a drop, and the last drop dots the i in the signature.
 
 Every colour is one of the logo's three (navy `#0a0f19`, ice `#a9c6d8`, foam `#e6e9e9`) or a shade between them. The handwriting is Nothing You Could Do, the plain text is Familjen Grotesk, and Martian Mono is there for the other pages. All are SIL Open Font License and self-hosted in `/fonts`. The link icons are Bootstrap Icons (MIT License).
@@ -16,7 +16,7 @@ Plain HTML, CSS and JavaScript with no build step and no libraries, hosted on Gi
 - `shaders.js` draws the page and the drops. Each drop is a lens that bends the page under it, with the light going in on one side and out on the other.
 - `app.js` runs the scenes: the drop with a job, the crowd, and the few on the page that sometimes get heavy and run.
 - `ink-words.js` writes the words, each into its own small picture in the page.
-- `demos.js` paints the demo from the recording in `demo-data.js` (made by `bake/tell.mjs`), only while it's on screen.
+- `demos.js` paints the demo from the recording in `demo-data.js` (made by `bake/tell.mjs`), only while it's on screen. `demo-spacion.js` does the same for Spacion (`bake/spacion.mjs`).
 - `page.js` is the page around it: links, the "used by" count, moving around.
 - `bake/ink.py` works out how each word is written. It finds the middle line of every letter, walks it like a pen would and saves when each bit of ink appears (`ink.webp`, `ink.js`).
 
@@ -80,19 +80,32 @@ When the two don't work together, red at 55 m/s: 62 s the old way, 15.5 s with t
 
 ## Spacion
 
-[7josh.com/spacion](https://7josh.com/spacion/) is nine sensors watching the same drones over the same hills, and one engine working out what's really there. None of them sees everything: cameras don't know distance, radar misses anything hovering, LiDAR shines through glass, Remote ID believes whatever it's told. Drag the line to compare the world with what the sensors made of it, or switch to *Objects only*. Every sensor in the strip opens to its own live view, its raw data (and a recording of it), and how much to trust it.
+[7josh.com/spacion](https://7josh.com/spacion/) is nine sensors watching the same sky, and one engine working out what's really there. Drones, birds and cars move around a small valley in real weather, and the sensors get fooled the way real ones do. Drag the line to compare the world with what the sensors made of it, or switch to *Objects only* to see where each drone really went against where the engine thought it was going. Every drone has a box with its track, its forecast, what gives it away and which sensors can see it. Every sensor opens to its own live view and raw data.
 
-The rule that holds it together is that the engine never knows what kind of sensor it's listening to. Each one has an adapter that turns its native output into the same observation (a direction, maybe a range, how unsure it is, and when it was captured), so a new sensor needs an adapter and nothing else. The Lab has one to edit and plug in.
+The engine never knows what kind of sensor it's listening to. Each one has an adapter that turns its native output into the same observation (a direction, maybe a range, how unsure it is, whether it looks more like a drone or a bird, and when it was captured), so a new sensor needs an adapter and nothing else. The Lab has one to edit and plug in.
 
-- `spacion/js/world.js` is the truth: terrain, buildings, trees and drones. Only the sensors and the scoring may read it.
-- `spacion/js/sensors.js` is what each device would really output: laser returns, pixel boxes, hot blobs, radar plots, changed pixels, radio bearings, broadcasts. `adapters.js` turns those into observations.
-- `spacion/js/engine.js` fuses them. Readings are put back in the order they were captured, matched to objects by probability, and run through one Kalman filter per object. An object only counts as confirmed when two sensors that can really pin it down agree, so one sensor repeating itself, or a faked broadcast, never gets there alone.
-- `spacion/js/map.js` is the evidence map, a sparse grid. Every cell keeps each sensor's evidence for *something here* and *empty* apart, which is how it can say that two of them disagree (red, usually the glass building). No evidence stays unknown, it's never treated as empty.
-- `spacion/js/calibrate.js` works out where a knocked sensor really points from known spots, by least squares over shift and rotation, and checks itself on spots it didn't use.
-- `spacion/js/view.js` is the 3D side, `feeds.js` draws what each sensor sees from its own data, `app.js` is the page, `lab.js` is the Lab, `metrics.js` keeps score.
-- `spacion/js/three.min.js` is a trimmed build of three.js r188 (MIT License).
-- `node spacion/test.mjs` checks that a seed always replays the same, that mixing beats every sensor alone, that a faked drone doesn't get confirmed and that a knocked sensor gets fixed.
-- Add `?seed=123` to the URL to pick the flights.
+### What makes the data hard
+
+- Everything is its real size. A camera drone is 40 cm across, which is about 6 pixels on a 4K camera at 200 m, and on radar it's as small as a gull.
+- **Radar:** echoes fade with the fourth power of range and flicker from scan to scan. Hovering drones vanish. Branches in the wind look like slow movers, and height goes wrong near the ground.
+- **LiDAR:** a small dark drone gets one or two laser points, inside about 90 m. Rain and fog send back false echoes.
+- **Cameras:** sun glare, haze, raindrops on the lens, drones lost against trees. Far away, birds and drones get mixed up.
+- **Thermal:** needs a cold sky behind the drone, and freezes for a second now and then to recalibrate.
+- **Radio finder:** signals bounce off buildings, everyone's Wi-Fi is on, and a drone flying itself is silent.
+- **Remote ID:** once a second, from the drone's own GPS, whose error drifts instead of averaging out. Messages get lost, and it can be faked.
+- Masts sway, links drop, data arrives late and unevenly, gusts hit, flocks cross. *Let things go wrong* in Settings turns the bad luck off.
+
+The LiDAR numbers follow the [Ouster OS1 datasheet](https://autonomoustuff.com/-/media/Images/Hexagon/Hexagon-Core/autonomousstuff/pdf/ouster-os1-rev7-datasheet.ashx), and the radar size of a small quadcopter (-17 dBsm) is the one quoted in [this drone detection paper](https://arxiv.org/pdf/2207.01927). The rest are sensible figures for that class of hardware, not measurements of one device.
+
+### How it works
+
+- `spacion/js/world.js` is the truth: terrain, drones, birds and cars. Only the sensors and the scoring may read it.
+- `spacion/js/sensors.js` is what each device would really output. `adapters.js` turns that into observations. `sim.js` runs the clocks, the network and the bad luck.
+- `spacion/js/engine.js` fuses them. Readings go back in the order they were captured, get matched to objects by probability, and run through one Kalman filter per object that loosens up when the object starts dodging. An object is only confirmed when two sensors that can really pin it down keep watching it, so a faked broadcast rarely gets there. What it is gets decided the same way, one capped vote per sensor.
+- `spacion/js/map.js` is the evidence map, a sparse grid that keeps each sensor's evidence for *something here* and *empty* apart, which is how it can say two of them disagree (red, usually the glass building).
+- `spacion/js/calibrate.js` works out where a knocked sensor really points, from known spots.
+- `spacion/js/view.js` is the 3D side, `feeds.js` draws what each sensor sees, `app.js` is the page, `lab.js` is the Lab, `metrics.js` keeps score. `three.min.js` is a trimmed build of three.js r188 (MIT License).
+- `node spacion/test.mjs` checks all the claims above. Add `?seed=123` to the URL to pick the flights.
 
 ## Twenty Matches
 
