@@ -1,7 +1,7 @@
-// The two little films inside the big drops. Both play back something that really happened (see demo-data.js).
-import { TAG, BEAM } from './demo-data.js';
+// The little film inside the big drop. It plays back something that really happened (see demo-data.js).
+import { TAG } from './demo-data.js';
 
-const INK = '10,15,25', ICE = '169,198,216', FOAM = '230,233,233', clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), mix = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, TAU = Math.PI * 2;
+const INK = '10,15,25', ICE = '169,198,216', clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), mix = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, TAU = Math.PI * 2;
 const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 // a small drop of water. Painted once, then stamped
 const stamp = (() => { const c = document.createElement('canvas'), g = c.getContext('2d'), r = 40, x = 60, y = 60; c.width = c.height = 160; let s = g.createRadialGradient(x + 14, y + 18, 0, x + 14, y + 18, r * 1.35); s.addColorStop(0, `rgba(${INK},.30)`); s.addColorStop(1, `rgba(${INK},0)`); g.fillStyle = s; g.fillRect(0, 0, 160, 160);
@@ -42,39 +42,14 @@ export function tagDemo() {
   };
 }
 
-/* ---------- Beam: a screen flashes codes, a phone catches them, the message fills up ---------- */
-export function beamDemo() {
-  const n = BEAM.n, codes = BEAM.frames.map(f => { const b = bytes(f), c = document.createElement('canvas'); c.width = c.height = n + 8; const g = c.getContext('2d'); g.fillStyle = `rgb(${FOAM})`; g.fillRect(0, 0, n + 8, n + 8); g.fillStyle = `rgb(${INK})`; for (let i = 0; i < n * n; i++) if (b[i >> 3] >> (i & 7) & 1) g.fillRect(i % n + 4, (i / n | 0) + 4, 1, 1); return c; });
-  const LOOP = 8.4, SEND = 4.6, box = (g, x, y, w, h, r) => { g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); };
-  return (g, W, H, clock) => {
-    const t = clock % LOOP, on = 1 - ss(LOOP - .55, LOOP, t), prog = clamp((t - .7) / SEND), done = ss(SEND + .75, SEND + 1.25, t), sending = t > .7 && prog < 1, U = Math.min(W / 116, H / 88), cx = W / 2, cy = H / 2, code = codes[Math.floor(clock / .16) % codes.length]; g.clearRect(0, 0, W, H); g.globalAlpha = ss(0, .5, t) * on;
-    // the screen
-    const q = 43 * U, sx = cx - 44 * U, sy = cy - q * .56, glow = g.createRadialGradient(sx + q / 2, sy + q / 2, q * .3, sx + q / 2, sy + q / 2, q * 1.25); glow.addColorStop(0, `rgba(${ICE},${(.30 * (1 - done * .7)).toFixed(3)})`); glow.addColorStop(1, `rgba(${ICE},0)`); g.fillStyle = glow; g.fillRect(0, 0, W, H);
-    g.fillStyle = `rgb(${FOAM})`; box(g, sx, sy, q, q, 2.2 * U); g.fill(); g.imageSmoothingEnabled = q * (devicePixelRatio || 1) < n * 1.5; g.globalAlpha *= 1 - done * .65; g.drawImage(code, sx + U, sy + U, q - 2 * U, q - 2 * U); g.globalAlpha = ss(0, .5, t) * on;
-    g.fillStyle = `rgba(${FOAM},.34)`; box(g, sx + q * .40, sy + q + U * 1.4, q * .20, 3.4 * U, .6 * U); g.fill(); box(g, sx + q * .24, sy + q + U * 5, q * .52, 1.3 * U, .6 * U); g.fill();
-    // the phone
-    const pw = 25 * U, ph = 48 * U, x = cx + 13 * U, y = cy - ph * .54, ix = x + 1.3 * U, iy = y + 1.3 * U, iw = pw - 2.6 * U, ih = ph - 2.6 * U;
-    // light on its way: drops of it
-    if (sending || prog >= 1 && t < SEND + 1.2) for (let k = 0; k < 26; k++) { const s = (clock * (.75 + .5 * ((k * 37 % 11) / 11)) + k * .137) % 1, born = clock - s / 1.0; if (t - s < .7 || t - s > SEND + .7) continue; const y0 = sy + q * ((k * 53 % 97) / 97), y1 = iy + iw * (.15 + .7 * ((k * 29 % 41) / 41)) + 6 * U, X = mix(sx + q, x, s), Y = mix(y0, y1, s * s * (3 - 2 * s)); bead(g, X, Y, U * (.45 + .55 * ((k * 17 % 7) / 7)) * Math.sin(Math.PI * clamp(s * 1.1 + .06)), g.globalAlpha); g.globalAlpha = ss(0, .5, t) * on; }
-    g.fillStyle = '#1b2736'; box(g, x, y, pw, ph, 4.4 * U); g.fill(); g.strokeStyle = `rgba(${FOAM},.55)`; g.lineWidth = .45 * U; g.stroke(); g.save(); box(g, ix, iy, iw, ih, 3.3 * U); g.clip(); g.fillStyle = '#05080e'; g.fillRect(ix, iy, iw, ih);
-    // what its camera sees
-    const cam = 15.5 * U, mx = ix + (iw - cam) / 2, my = iy + 6.5 * U; g.globalAlpha *= 1 - done; g.drawImage(code, mx + Math.sin(clock * 2.1) * .3 * U, my + Math.cos(clock * 1.7) * .3 * U, cam, cam); g.strokeStyle = sending ? '#fff' : `rgba(${FOAM},.6)`; g.lineWidth = .55 * U; const m = 1.3 * U, l = 3.2 * U; [[mx - m, my - m, 1, 1], [mx + cam + m, my - m, -1, 1], [mx - m, my + cam + m, 1, -1], [mx + cam + m, my + cam + m, -1, -1]].forEach(([a, b, u, v]) => { g.beginPath(); g.moveTo(a + u * l, b); g.lineTo(a, b); g.lineTo(a, b + v * l); g.stroke(); });
-    // it fills like a glass
-    g.globalAlpha = ss(0, .5, t) * on; const full = mix(ih * .40, ih * 1.06, done), top = iy + ih - full * prog * (prog < 1 ? 1 : 1) - 0; g.fillStyle = `rgb(${ICE})`; g.beginPath(); g.moveTo(ix, iy + ih); for (let i = 0; i <= 14; i++) g.lineTo(ix + iw * i / 14, top + Math.sin(i * .9 + clock * 4) * .5 * U * (prog > 0 && done < 1 ? 1 : 0)); g.lineTo(ix + iw, iy + ih); g.closePath(); if (prog > 0) g.fill();
-    if (done < 1 && prog > 0) { g.globalAlpha *= 1 - done; g.fillStyle = prog > .34 ? `rgb(${INK})` : `rgb(${FOAM})`; g.font = `600 ${5.2 * U}px "Familjen Grotesk",system-ui,sans-serif`; g.textAlign = 'center'; g.fillText(Math.round(prog * 100) + '%', ix + iw / 2, iy + ih - 4.2 * U); }
-    if (done > 0) { g.globalAlpha = done * on; g.fillStyle = `rgb(${INK})`; g.textAlign = 'left'; g.font = `${4.1 * U}px "Nothing You Could Do",sans-serif`; g.strokeStyle = g.fillStyle; g.lineWidth = .16 * U; ['You just', 'received', 'this by', 'light.'].forEach((s, i) => { g.globalAlpha = on * ss(SEND + 1 + i * .16, SEND + 1.4 + i * .16, t); g.fillText(s, ix + 2.4 * U, iy + 14.5 * U + i * 6 * U); g.strokeText(s, ix + 2.4 * U, iy + 14.5 * U + i * 6 * U); }); }
-    g.restore(); g.globalAlpha = 1; return prog >= 1 ? 'received' : 'sending';
-  };
-}
-
-/* ---------- play them only while they can be seen ---------- */
+/* ---------- play it only while it can be seen ---------- */
 export function play(still) {
   document.querySelectorAll('canvas[data-demo]').forEach(cv => {
-    const draw = cv.dataset.demo === 'tag' ? tagDemo() : beamDemo(), g = cv.getContext('2d'), say = cv.parentElement.parentElement.querySelector('.say'); let W = 0, H = 0, raf = 0, clock = cv.dataset.demo === 'tag' ? .5 : .2, last = 0;
+    const draw = tagDemo(), g = cv.getContext('2d'), say = cv.parentElement.parentElement.querySelector('.say'); let W = 0, H = 0, raf = 0, clock = .5, last = 0;
     const size = () => { const k = Math.min(devicePixelRatio || 1, 2); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * k; cv.height = H * k; g.setTransform(k, 0, 0, k, 0, 0); }, paint = () => { const s = draw(g, W, H, clock); if (say && say.textContent !== s) say.textContent = s; };
     const loop = now => { raf = requestAnimationFrame(loop); clock += Math.min(.05, last ? (now - last) / 1000 : 0); last = now; paint(); };
     size(); paint(); new ResizeObserver(() => { size(); paint(); }).observe(cv); cv.demo = s => { clock = s; paint(); };
-    if (still) { clock = cv.dataset.demo === 'tag' ? 5.6 : 3.1; paint(); document.fonts?.ready.then(paint); return; }
+    if (still) { clock = 5.6; paint(); document.fonts?.ready.then(paint); return; }
     new IntersectionObserver(e => { cancelAnimationFrame(raf); raf = 0; last = 0; if (e[0].isIntersecting) raf = requestAnimationFrame(loop); }, { rootMargin: '80px' }).observe(cv);
   });
 }

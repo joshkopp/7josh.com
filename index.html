@@ -78,24 +78,22 @@ main{position:relative;overflow-x:clip}
 .proj{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.18fr);align-items:center;gap:clamp(28px,4vw,80px);min-height:100svh;padding:9svh var(--g)}
 .proj .txt{padding-left:2vw}
 .proj h2{font-size:min(5vw,96px)}.proj .t{max-width:23em;margin:1.1em 0 0 3px}
-.beam{grid-template-columns:minmax(0,1.18fr) minmax(0,1fr)}.beam .txt{order:2;padding-left:3vw}.beam h2{font-size:min(8vw,140px)}
+.now{font-size:min(2.7vw,52px);line-height:1;margin-bottom:1em}
 .lens{position:relative;aspect-ratio:1.16;max-height:78svh;width:100%;justify-self:center;transition:transform .9s var(--ease)}
 .body{position:absolute;inset:0;overflow:hidden;border-radius:54% 46% 48% 52% / 52% 47% 53% 48%;background:linear-gradient(150deg,#d3dcdf,#eef2f2 70%);box-shadow:26px 34px 60px -12px rgba(10,15,25,.34),8px 10px 18px rgba(10,15,25,.12);will-change:transform;animation:wob 9s ease-in-out infinite alternate}
-.beam .body{background:linear-gradient(150deg,#05080e,#172333 80%);animation-delay:-5s}
 @keyframes wob{from{transform:rotate(-1.1deg) scale(1.008,.994)}to{transform:rotate(1.1deg) scale(.994,1.008)}}
 .body canvas{position:absolute;inset:0;width:100%;height:100%}
 /* the water itself: dark where the lamp goes in, bright where it comes out, a window in the shine */
 .body::before{content:"";position:absolute;inset:0;z-index:2;border-radius:inherit;pointer-events:none;box-shadow:inset 18px 22px 44px -8px rgba(10,15,25,.42),inset 3px 4px 9px rgba(10,15,25,.30),inset -22px -26px 48px -10px rgba(255,255,255,.95),inset -3px -4px 8px rgba(255,255,255,.9)}
-.beam .body::before{box-shadow:inset 18px 22px 44px -8px rgba(0,0,0,.7),inset 2px 3px 6px rgba(169,198,216,.25),inset -22px -28px 60px -16px rgba(169,198,216,.75),inset -3px -4px 8px rgba(200,220,232,.7)}
 .body::after{content:"";position:absolute;z-index:3;left:17%;top:11%;width:15%;height:8.5%;border-radius:46% 54% 40% 60%/60% 60% 40% 40%;background:linear-gradient(120deg,#fff,rgba(255,255,255,.55));transform:rotate(-27deg);opacity:.8;pointer-events:none}
 .go{position:absolute;z-index:4;right:0;bottom:1%;display:grid;place-items:center;width:clamp(96px,9.4vw,140px);aspect-ratio:1;border-radius:52% 48% 50% 50%/50% 52% 48% 50%;background:radial-gradient(circle at 66% 72%,#fff,var(--ice) 58%,#7fa5bc);box-shadow:10px 14px 26px -6px rgba(10,15,25,.42),inset 5px 7px 14px -3px rgba(10,15,25,.32),inset -6px -8px 14px -3px #fff;color:var(--ink);font:400 clamp(22px,2vw,31px)/1 var(--hand);transition:transform .6s var(--ease)}
 .go::after{content:"";position:absolute;left:22%;top:15%;width:20%;height:11%;border-radius:50%;background:#fff;transform:rotate(-30deg)}
 .say{position:absolute;z-index:4;left:50%;bottom:7.5%;transform:translateX(-50%);font-size:clamp(14px,1.1vw,17px);line-height:1;color:var(--ink);white-space:nowrap}
-.beam .say{display:none}
 @media (hover:hover){.proj:hover .lens{transform:scale(1.022) rotate(-.6deg)}.proj:hover .go{transform:scale(1.12)}}
 .proj:active .lens{transform:scale(.985)}
 
 /* links: every icon sits in its own drop */
+.more{display:flex;align-items:center;gap:.36em;width:max-content;margin:1svh calc(var(--g) + 4vw) 0 auto;font-size:clamp(40px,min(4.6vw,9svh),84px);line-height:1;height:1.42em}
 .links{padding:15svh var(--g) 0 calc(var(--g) + 10vw)}
 .links li{font-size:clamp(50px,min(6.4vw,11svh),112px);line-height:1}
 .links a{display:inline-flex;align-items:center;gap:.36em;height:1.42em}
@@ -107,7 +105,7 @@ main{position:relative;overflow-x:clip}
 .sign{position:relative;height:60svh;min-height:360px}
 .sign .w{position:absolute;right:calc(var(--g) + 1vw);bottom:calc(15svh + var(--sb));font-size:min(5.8vw,13svh)}
 .sign small{position:absolute;left:var(--g);bottom:calc(34px + var(--sb));font-size:16px;line-height:1;color:#4d6b7e}
-@media (hover:hover){.links small{opacity:0;transform:translateX(-12px)}.links a:hover small,.links a:focus-visible small{opacity:1;transform:none}.links a:hover .ic,.links a:focus-visible .ic{transform:scale(1.14);border-radius:46% 54% 55% 45%/55% 46% 54% 45%}}
+@media (hover:hover){.links small{opacity:0;transform:translateX(-12px)}.links a:hover small,.links a:focus-visible small{opacity:1;transform:none}.links a:hover .ic,.links a:focus-visible .ic,.more:hover .ic,.more:focus-visible .ic{transform:scale(1.14);border-radius:46% 54% 55% 45%/55% 46% 54% 45%}}
 
 @media (max-aspect-ratio:9/10){
   .logo{position:absolute}
@@ -117,9 +115,10 @@ main{position:relative;overflow-x:clip}
   .intro{right:var(--g);max-width:19em}
   #stage .u{left:var(--g);top:20svh;font-size:min(11vw,9svh)}#stage .num{font-size:min(36vw,40svh);top:46%}
   #stage .p{right:var(--g);top:60svh;font-size:min(11vw,9svh)}#stage .each{left:var(--g);top:75svh}
-  .proj,.beam{grid-template-columns:minmax(0,1fr);gap:5svh;min-height:0;padding:9svh var(--g)}
-  .proj .txt,.beam .txt{order:0;padding:0}.proj h2{font-size:min(11.2vw,96px)}.beam h2{font-size:min(17vw,140px)}
+  .proj{grid-template-columns:minmax(0,1fr);gap:5svh;min-height:0;padding:9svh var(--g)}
+  .proj .txt{padding:0}.proj h2{font-size:min(11.2vw,96px)}.now{font-size:min(7.2vw,60px)}
   .lens{width:calc(100% + 12px);margin-left:-6px;aspect-ratio:1.04}
+  .more{margin:0 0 0 var(--g);font-size:min(11.2vw,100px)}
   .links{padding:9svh var(--g) 0}
   .links li{font-size:min(11.2vw,100px)}
   .links a{display:flex;height:1.72em;gap:.36em}.links small{margin-left:auto;font-size:clamp(13px,3.5vw,20px);padding-top:.7em}
@@ -150,16 +149,12 @@ main{position:relative;overflow-x:clip}
   </div></section>
 
   <a class="proj tag" href="/tag/">
-    <div class="txt"><h2><span class="w" data-ink="tag" data-speed="11">Autonomous Tag</span></h2>
+    <div class="txt"><p class="now"><span class="w" data-ink="now" data-speed="14">currently working on</span></p><h2><span class="w" data-ink="tag" data-wait=".9" data-speed="11">Autonomous Tag</span></h2>
       <p class="t">Two drones team up to hunt others in 3D, using only what their own cameras can see.</p></div>
     <div class="lens"><div class="body"><canvas data-demo="tag" role="img" aria-label="Two drones chasing five others around a room and catching them"></canvas></div><span class="say" aria-hidden="true"></span><span class="go">try it</span></div>
   </a>
 
-  <a class="proj beam" href="https://joshkoppanalil.com/beam/">
-    <div class="txt"><h2><span class="w" data-ink="beam" data-speed="7">Beam</span></h2>
-      <p class="t">Send a file to your phone with nothing but light. No&nbsp;Wi&#8209;Fi, no app, no cable.</p></div>
-    <div class="lens"><div class="body"><canvas data-demo="beam" role="img" aria-label="A screen flashing codes while a phone reads them and a message fills in"></canvas></div><span class="go">try it</span></div>
-  </a>
+  <a class="more" href="https://joshkoppanalil.com/allproj/"><span class="ic"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M1 2.5A1.5 1.5 0 0 1 2.5 1h3A1.5 1.5 0 0 1 7 2.5v3A1.5 1.5 0 0 1 5.5 7h-3A1.5 1.5 0 0 1 1 5.5zm8 0A1.5 1.5 0 0 1 10.5 1h3A1.5 1.5 0 0 1 15 2.5v3A1.5 1.5 0 0 1 13.5 7h-3A1.5 1.5 0 0 1 9 5.5zm-8 8A1.5 1.5 0 0 1 2.5 9h3A1.5 1.5 0 0 1 7 10.5v3A1.5 1.5 0 0 1 5.5 15h-3A1.5 1.5 0 0 1 1 13.5zm8 0A1.5 1.5 0 0 1 10.5 9h3a1.5 1.5 0 0 1 1.5 1.5v3a1.5 1.5 0 0 1-1.5 1.5h-3A1.5 1.5 0 0 1 9 13.5z"/></svg></span><span class="w" data-ink="all" data-speed="9">All projects</span></a>
 
   <!-- icons: Bootstrap Icons, MIT License -->
   <nav class="links" id="links" aria-label="Links"><ul>

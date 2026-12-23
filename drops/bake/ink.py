@@ -20,7 +20,7 @@ WORDS = {
     'now': ('currently working on', 130, {10: -.08, 18: -.08}, []),
     'usedby': ('used by', 170, {5: -.06}, []), 'people': ('people', 170, {}, []),
     'tag': ('Autonomous Tag', 170, {11: -.08}, []),
-    'beam': ('Beam', 170, {}, []),
+    'all': ('All projects', 160, {4: -.08}, []),
     'whatsapp': ('WhatsApp', 160, {}, []), 'linkedin': ('LinkedIn', 160, {4: -.09}, []), 'github': ('GitHub', 160, {}, []), 'email': ('Email', 160, {}, []), 'portfolio': ('Portfolio', 160, {}, []),
     'sign': ('Josh Koppanalil', 180, {5: -.10}, [13]),
 }

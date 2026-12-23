@@ -22,7 +22,7 @@ export async function start() {
   function layout() {
     W = html.clientWidth; H = innerHeight; M = Math.round(H * .24); Hc = H + 2 * M; docH = html.scrollHeight; cv.style.height = Hc + 'px'; cv.width = Math.round(W * dpr); cv.height = Math.round(Hc * dpr); const y0 = scrollY;
     const s = stageEl.getBoundingClientRect(); st = { y: s.top + y0, h: s.height }; tagY = d.querySelector('.tag').getBoundingClientRect().top + y0; ink.layout();
-    keep = [...d.querySelectorAll('.t,.lens,.links li,.w')].filter(e => !stageEl.contains(e)).map(e => { const r = e.getBoundingClientRect(); return [r.left - 14, r.top + y0 - 10, r.right + 14, r.bottom + y0 + 10]; }); seedDew(); aim(); place();
+    keep = [...d.querySelectorAll('.t,.lens,.links li,.more,.w')].filter(e => !stageEl.contains(e)).map(e => { const r = e.getBoundingClientRect(); return [r.left - 14, r.top + y0 - 10, r.right + 14, r.bottom + y0 + 10]; }); seedDew(); aim(); place();
   }
 
   /* ---------- everyone: one drop each, exactly as many as the number says ---------- */
