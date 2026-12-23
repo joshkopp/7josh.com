@@ -24,9 +24,7 @@ if (html.classList.contains('gl')) {
   import('./app.js').then(m => m.start()).then(app => {
     up = true; clearTimeout(late); if (!html.classList.contains('gl')) return; window.drops7 = app; app.go();
 
-    let flight = 0; const flyTo = y => { cancelAnimationFrame(flight); const y0 = scrollY, dist = y - y0, T = Math.min(2600, 600 + Math.abs(dist) * .42), t0 = performance.now(); const f = t => { const u = Math.min(1, (t - t0) / T), e = u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; scrollTo({ top: y0 + dist * e, behavior: 'instant' }); if (u < 1) flight = requestAnimationFrame(f); }; flight = requestAnimationFrame(f); };
-    ['wheel', 'touchstart', 'keydown'].forEach(n => addEventListener(n, () => cancelAnimationFrame(flight), { passive: true }));
-    d.querySelector('.logo').addEventListener('click', e => { e.preventDefault(); flyTo(0); });
+    d.querySelector('.logo').addEventListener('click', e => { e.preventDefault(); app.toTop(); });
 
     /* leaving: the drop you clicked spreads over the page */
     d.addEventListener('click', e => {

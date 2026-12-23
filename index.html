@@ -36,15 +36,18 @@ if(ok){c.remove("flat");c.add("gl")}})();
 :root{--ink:#0a0f19;--ice:#a9c6d8;--foam:#e6e9e9;--hand:"Nothing You Could Do","Segoe Print",sans-serif;--g:clamp(24px,5vw,92px);--ease:cubic-bezier(.2,.75,.15,1);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
 *,*::before,*::after{box-sizing:border-box}
 html{background:var(--foam);-webkit-text-size-adjust:100%}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(142deg,#eef1f1,#e6e9e9 48%,#dbdfe0)}
 body{margin:0;color:var(--ink);font:400 18px/1.5 "Familjen Grotesk",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 a{color:inherit;text-decoration:none}h1,h2,h3,p,ul{margin:0;padding:0;font-weight:400}h1,h2,h3{font-size:inherit;line-height:1}ul{list-style:none}
 ::selection{background:var(--ice);color:var(--ink)}
 :focus-visible{outline:2px solid currentColor;outline-offset:8px;border-radius:4px}
-#glass{position:fixed;left:0;top:0;width:100%;height:100vh;height:100lvh;display:none}
+#glass{position:absolute;left:0;top:0;width:100%;display:none;pointer-events:none;will-change:transform}
 .gl #glass{display:block}
+.hold{overflow:hidden}
 main{position:relative;overflow-x:clip}
 /* handwriting. In the live version the canvas draws it, and this text stays for reading, selecting and tapping */
-.w{display:inline-block;font:400 1em/1 var(--hand);white-space:nowrap}
+.w{position:relative;display:inline-block;font:400 1em/1 var(--hand);white-space:nowrap}
+.ink{position:absolute;pointer-events:none}.flat .ink{display:none}
 .gl .w,.gl .num{color:transparent}.gl .w::selection{color:transparent;background:rgba(169,198,216,.35)}
 .t{font-size:clamp(17px,1.42vw,23px);line-height:1.5}
 
@@ -62,14 +65,14 @@ main{position:relative;overflow-x:clip}
 .hero .b{right:calc(var(--g) + 1vw);top:calc(49svh - var(--e)*.20)}
 .intro{position:absolute;left:var(--g);bottom:calc(clamp(30px,6svh,64px) + var(--sb));max-width:21em}
 
-/* everyone: the scene holds still while the drops do the work */
-.crowd{position:relative}.gl .crowd{height:320vh;height:320svh}
-#stage{position:relative;height:100vh;height:100svh;min-height:480px;overflow:hidden;color:var(--foam)}.gl #stage{position:sticky;top:0;min-height:0}
+/* everyone */
+#stage{position:relative;height:100vh;height:100svh;min-height:480px;overflow:hidden;color:var(--foam)}
+.gl #stage .ink{opacity:0;transition:opacity .3s}.stage-on #stage .ink{opacity:1!important}
 #stage .u{position:absolute;left:14vw;top:11svh;font-size:min(5.4vw,11svh)}
 #stage .num{position:absolute;left:50%;top:47%;transform:translate(-50%,-50%);font:400 min(27.5vw,56svh)/1.1 var(--hand);white-space:nowrap}
 #stage .p{position:absolute;right:14vw;top:73svh;font-size:min(5.4vw,11svh)}
 #stage .each{position:absolute;left:14vw;top:calc(73svh + min(5.4vw,11svh)*.36);color:var(--ice)}
-.gl #stage .each{opacity:0;transform:translateY(12px);transition:opacity .5s,transform .8s var(--ease)}.told #stage .each{opacity:1!important;transform:none!important;transition-delay:.9s!important;transition-duration:.9s!important}
+.gl #stage .each{opacity:0;transform:translateY(12px);transition:opacity .5s,transform .8s var(--ease)}.told #stage .each{opacity:1!important;transform:none!important;transition-duration:.9s!important}
 
 /* a project: its name, a line about it, and a big drop with the thing itself running inside. All of it is the link */
 .proj{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.18fr);align-items:center;gap:clamp(28px,4vw,80px);min-height:100svh;padding:9svh var(--g)}
@@ -77,14 +80,14 @@ main{position:relative;overflow-x:clip}
 .proj h2{font-size:min(5vw,96px)}.proj .t{max-width:23em;margin:1.1em 0 0 3px}
 .beam{grid-template-columns:minmax(0,1.18fr) minmax(0,1fr)}.beam .txt{order:2;padding-left:3vw}.beam h2{font-size:min(8vw,140px)}
 .lens{position:relative;aspect-ratio:1.16;max-height:78svh;width:100%;justify-self:center;transition:transform .9s var(--ease)}
-.body{position:absolute;inset:0;overflow:hidden;border-radius:54% 46% 48% 52% / 52% 47% 53% 48%;background:linear-gradient(150deg,#d3dcdf,#eef2f2 70%);box-shadow:26px 34px 60px -12px rgba(10,15,25,.34),8px 10px 18px rgba(10,15,25,.12);animation:wob 11s ease-in-out infinite alternate}
+.body{position:absolute;inset:0;overflow:hidden;border-radius:54% 46% 48% 52% / 52% 47% 53% 48%;background:linear-gradient(150deg,#d3dcdf,#eef2f2 70%);box-shadow:26px 34px 60px -12px rgba(10,15,25,.34),8px 10px 18px rgba(10,15,25,.12);will-change:transform;animation:wob 9s ease-in-out infinite alternate}
 .beam .body{background:linear-gradient(150deg,#05080e,#172333 80%);animation-delay:-5s}
-@keyframes wob{0%{border-radius:54% 46% 48% 52% / 52% 47% 53% 48%}35%{border-radius:48% 52% 54% 46% / 47% 54% 46% 53%}70%{border-radius:52% 48% 45% 55% / 55% 48% 52% 45%}100%{border-radius:46% 54% 51% 49% / 49% 52% 48% 51%}}
+@keyframes wob{from{transform:rotate(-1.1deg) scale(1.008,.994)}to{transform:rotate(1.1deg) scale(.994,1.008)}}
 .body canvas{position:absolute;inset:0;width:100%;height:100%}
 /* the water itself: dark where the lamp goes in, bright where it comes out, a window in the shine */
 .body::before{content:"";position:absolute;inset:0;z-index:2;border-radius:inherit;pointer-events:none;box-shadow:inset 18px 22px 44px -8px rgba(10,15,25,.42),inset 3px 4px 9px rgba(10,15,25,.30),inset -22px -26px 48px -10px rgba(255,255,255,.95),inset -3px -4px 8px rgba(255,255,255,.9)}
 .beam .body::before{box-shadow:inset 18px 22px 44px -8px rgba(0,0,0,.7),inset 2px 3px 6px rgba(169,198,216,.25),inset -22px -28px 60px -16px rgba(169,198,216,.75),inset -3px -4px 8px rgba(200,220,232,.7)}
-.body::after{content:"";position:absolute;z-index:3;left:17%;top:11%;width:15%;height:8.5%;border-radius:46% 54% 40% 60%/60% 60% 40% 40%;background:linear-gradient(120deg,#fff,rgba(255,255,255,.55));transform:rotate(-27deg);filter:blur(.6px);opacity:.8;pointer-events:none}
+.body::after{content:"";position:absolute;z-index:3;left:17%;top:11%;width:15%;height:8.5%;border-radius:46% 54% 40% 60%/60% 60% 40% 40%;background:linear-gradient(120deg,#fff,rgba(255,255,255,.55));transform:rotate(-27deg);opacity:.8;pointer-events:none}
 .go{position:absolute;z-index:4;right:0;bottom:1%;display:grid;place-items:center;width:clamp(96px,9.4vw,140px);aspect-ratio:1;border-radius:52% 48% 50% 50%/50% 52% 48% 50%;background:radial-gradient(circle at 66% 72%,#fff,var(--ice) 58%,#7fa5bc);box-shadow:10px 14px 26px -6px rgba(10,15,25,.42),inset 5px 7px 14px -3px rgba(10,15,25,.32),inset -6px -8px 14px -3px #fff;color:var(--ink);font:400 clamp(22px,2vw,31px)/1 var(--hand);transition:transform .6s var(--ease)}
 .go::after{content:"";position:absolute;left:22%;top:15%;width:20%;height:11%;border-radius:50%;background:#fff;transform:rotate(-30deg)}
 .say{position:absolute;z-index:4;left:50%;bottom:7.5%;transform:translateX(-50%);font-size:clamp(14px,1.1vw,17px);line-height:1;color:var(--ink);white-space:nowrap}
@@ -112,7 +115,6 @@ main{position:relative;overflow-x:clip}
   .hero .a{left:calc(var(--g) - 2px);top:25svh}
   .hero .b{right:auto;left:calc(var(--g) - 2px);top:calc(25svh + var(--e)*1.22)}
   .intro{right:var(--g);max-width:19em}
-  .gl .crowd{height:290svh}
   #stage .u{left:var(--g);top:20svh;font-size:min(11vw,9svh)}#stage .num{font-size:min(36vw,40svh);top:46%}
   #stage .p{right:var(--g);top:60svh;font-size:min(11vw,9svh)}#stage .each{left:var(--g);top:75svh}
   .proj,.beam{grid-template-columns:minmax(0,1fr);gap:5svh;min-height:0;padding:9svh var(--g)}
@@ -138,12 +140,12 @@ main{position:relative;overflow-x:clip}
 
 <main id="top">
   <section class="hero">
-    <h1><span class="w a" data-ink="hey" data-when="load" data-wait=".55" data-speed="4.6">hey,</span> <span class="w b" data-ink="josh" data-when="load" data-wait="1.5" data-speed="4.9">i'm josh</span></h1>
+    <h1><span class="w a" data-ink="hey" data-when="load" data-wait=".35" data-speed="5.4">hey,</span> <span class="w b" data-ink="josh" data-when="load" data-wait="1.15" data-speed="5.6">i'm josh</span></h1>
     <p class="intro t">I build ML stuff, web tools and robot code.</p>
   </section>
 
   <section class="crowd" id="crowd"><div id="stage">
-    <p><span class="w u" data-ink="usedby" data-speed="7">used by</span> <b class="num" id="num">3,525</b> <span class="w p" data-ink="people" data-wait=".45" data-speed="7">people</span></p>
+    <p><span class="w u" data-ink="usedby" data-speed="7">used by</span> <b class="num" id="num">3,525</b> <span class="w p" data-ink="people" data-speed="7">people</span></p>
     <p class="t each">Every drop is one of them.</p>
   </div></section>
 

@@ -1,156 +1,163 @@
-// The drops. One falls in as the dot of the j. Scroll on and it hits the next page as ink and bursts into
-// one drop for every person who has used something here; they gather into the number itself.
-import { SHEET, SPREAD, INK } from './ink.js';
-import { QUAD, PAPER, INK_V, INK_F, BLIT, DROP_V, DROP_F } from './shaders.js';
+// The drops, and the opening scenes. A scene is a timed move from start to finish: once it starts it plays through,
+// the page travels with it, and nobody ends up stuck halfway.
+import { FLOOD_V, FLOOD_F, DROP_V, CROWD_V, DROP_F } from './shaders.js';
+import { makeWords, program } from './ink-words.js';
 
-const d = document, html = d.documentElement, $ = id => d.getElementById(id), clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), mix = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, ease = (r, dt) => 1 - Math.exp(-dt * r);
-const RGB = { ink: [10 / 255, 15 / 255, 25 / 255], foam: [230 / 255, 233 / 255, 233 / 255] };
+const d = document, html = d.documentElement, $ = id => d.getElementById(id), clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), mix = (a, b, t) => a + (b - a) * t, ease = (r, dt) => 1 - Math.exp(-dt * r);
+const inOut = t => { t = clamp(t); return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }, soft = t => { t = clamp(t); return t * t * (3 - 2 * t); };
+const FALL = 1.75;                                        // seconds until the last of them is gone
 
 export async function start() {
-  const fine = matchMedia('(pointer: fine)').matches, cv = $('glass'), gl = cv.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' }); if (!gl) throw new Error('no webgl2');
-  const prog = (vs, fs, at) => {
-    const p = gl.createProgram(); [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]].forEach(([t, s]) => { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(h)); gl.attachShader(p, h); });
-    ['a', 'd0', 'd1'].forEach((n, i) => gl.bindAttribLocation(p, i, n)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
-    const u = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const n = gl.getActiveUniform(p, i).name; u[n] = gl.getUniformLocation(p, n); } return { p, u };
-  };
-  const paper = prog(QUAD, PAPER), pen = prog(INK_V, INK_F.replaceAll('SPREAD', SPREAD.toFixed(4))), blit = prog(QUAD, BLIT), dropP = prog(DROP_V, DROP_F);
-  const img = new Image(); img.src = '/drops/ink.webp'; await img.decode(); if (d.fonts) await Promise.race([Promise.all([d.fonts.ready, d.fonts.load('80px "Nothing You Could Do"', '3,525')]), new Promise(r => setTimeout(r, 2500))]);
-  const clampTex = () => { [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach(k => gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR)); [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(k => gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE)); };
-  const sheet = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, sheet); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); clampTex();
-  const pageT = gl.createTexture(), pageF = gl.createFramebuffer(), corners = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, corners); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  const fine = matchMedia('(pointer: fine)').matches, cv = $('glass'), gl = cv.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: 'high-performance' }); if (!gl) throw new Error('no webgl2');
+  const at = ['a', 'd0', 'd1'], flood = program(gl, FLOOD_V, FLOOD_F, at), one = program(gl, DROP_V, DROP_F, at), all = program(gl, CROWD_V, DROP_F, at);
+  if (d.fonts) await Promise.race([Promise.all([d.fonts.ready, d.fonts.load('80px "Nothing You Could Do"', '3,525')]), new Promise(r => setTimeout(r, 2500))]);
+  const ink = await makeWords(), word = ink.by, corners = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, corners); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
   const quad = gl.createVertexArray(); gl.bindVertexArray(quad); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-  const MAX = 9400, F = 8, data = new Float32Array(MAX * F), inst = gl.createBuffer(), dropV = gl.createVertexArray(); gl.bindVertexArray(dropV); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-  gl.bindBuffer(gl.ARRAY_BUFFER, inst); gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW); [1, 2].forEach(i => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 4, gl.FLOAT, false, F * 4, (i - 1) * 16); gl.vertexAttribDivisor(i, 1); }); gl.bindVertexArray(null);
+  const batch = (n, use) => { const v = gl.createVertexArray(), b = gl.createBuffer(), data = new Float32Array(n * 8); gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, corners); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, use); [1, 2].forEach(i => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 4, gl.FLOAT, false, 32, (i - 1) * 16); gl.vertexAttribDivisor(i, 1); }); gl.bindVertexArray(null); return { v, b, data }; };
+  const few = batch(320, gl.DYNAMIC_DRAW), many = batch(9000, gl.STATIC_DRAW);
 
   /* ---------- layout ---------- */
-  let W = 0, H = 0, dpr = Math.min(devicePixelRatio || 1, 2), scroll = scrollY, crowdTop = 0, crowdH = 1, keep = [];
-  const stageEl = $('stage'), words = [...d.querySelectorAll('[data-ink]')].map(el => ({ el, k: el.dataset.ink, m: INK[el.dataset.ink], pen: 0, on: false, hot: 0, dim: 1, pin: stageEl.contains(el), wait: +(el.dataset.wait || 0), speed: +(el.dataset.speed || 5.2), hand: el.dataset.when !== 'load' })), word = Object.fromEntries(words.map(w => [w.k, w]));
-  const ruler = d.createElement('canvas').getContext('2d'), stageY = () => { const t = crowdTop - scroll; return t > 0 ? t : Math.min(0, t + crowdH - H); };
+  let W = 0, H = 0, M = 0, Hc = 0, docH = 0, dpr = Math.min(devicePixelRatio || 1, 2), scroll = scrollY, st = { y: 0, h: 1 }, tagY = 1, keep = [];
+  const stageEl = $('stage'), hit = () => [W / 2, st.y + st.h * .47];
   function layout() {
-    W = cv.clientWidth; H = cv.clientHeight; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); const y0 = scrollY;
-    gl.bindTexture(gl.TEXTURE_2D, pageT); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, cv.width, cv.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); clampTex(); gl.bindFramebuffer(gl.FRAMEBUFFER, pageF); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, pageT, 0);
-    const c = $('crowd').getBoundingClientRect(), s = stageEl.getBoundingClientRect(); crowdTop = c.top + y0; crowdH = c.height;
-    words.forEach(w => { const cs = getComputedStyle(w.el); w.em = parseFloat(cs.fontSize); w.el.style.width = w.m.adv + 'em'; const r = w.el.getBoundingClientRect(); ruler.font = `${w.em}px ${cs.fontFamily}`; const m = ruler.measureText('H'), a = m.fontBoundingBoxAscent, b = m.fontBoundingBoxDescent;
-      w.x = r.left; w.y = r.top + (w.pin ? -s.top : y0) + (r.height - a - b) / 2 + a; w.w = w.m.adv * w.em; });
-    keep = [...d.querySelectorAll('.t,.lens,.links li,.w')].filter(e => !stageEl.contains(e)).map(e => { const r = e.getBoundingClientRect(); return [r.left - 14, r.top + y0 - 10, r.right + 14, r.bottom + y0 + 10]; });
-    seedDew(); aim();
+    W = html.clientWidth; H = innerHeight; M = Math.round(H * .24); Hc = H + 2 * M; docH = html.scrollHeight; cv.style.height = Hc + 'px'; cv.width = Math.round(W * dpr); cv.height = Math.round(Hc * dpr); const y0 = scrollY;
+    const s = stageEl.getBoundingClientRect(); st = { y: s.top + y0, h: s.height }; tagY = d.querySelector('.tag').getBoundingClientRect().top + y0; ink.layout();
+    keep = [...d.querySelectorAll('.t,.lens,.links li,.w')].filter(e => !stageEl.contains(e)).map(e => { const r = e.getBoundingClientRect(); return [r.left - 14, r.top + y0 - 10, r.right + 14, r.bottom + y0 + 10]; }); seedDew(); aim(); place();
   }
 
-  /* ---------- everyone: one drop each ---------- */
-  let N = 0, who = [], built = '';
-  function setPeople(n) { n = Math.min(n, 9000); if (n === N) return; N = n; while (who.length < N) who.push({ x: 0, y: 0, vx: 0, vy: 0, r: 0, sx: 0, sy: 0, sr: 3, nx: 0, ny: 0, nr: 3, a: Math.random(), b: Math.random(), c: Math.random() }); who.length = N; built = ''; if (W) aim(); }
-  // spread exactly N drops over the shape of the number
+  /* ---------- everyone: one drop each, exactly as many as the number says ---------- */
+  let N = 0, luck = [], built = '';
+  function setPeople(n) { n = Math.min(n, 9000); if (n === N) return; N = n; while (luck.length < N) luck.push([Math.random(), Math.random(), Math.random(), Math.random(), Math.random()]); if (W) aim(); }
   function aim() {
-    const el = $('num'), s = stageEl.getBoundingClientRect(), r = el.getBoundingClientRect(), key = [W, H, N, el.textContent].join(); if (!N || key === built) return; built = key;
+    const el = $('num'), s = stageEl.getBoundingClientRect(), r = el.getBoundingClientRect(), key = [W, st.y, st.h, N, el.textContent].join(); if (!N || key === built) return; built = key;
     const fs = parseFloat(getComputedStyle(el).fontSize), q = W < 700 ? 3 : 1.5, c = d.createElement('canvas'), pad = fs * .5; c.width = Math.ceil((r.width + pad * 2) * q); c.height = Math.ceil((r.height + pad * 2) * q); const g = c.getContext('2d', { willReadFrequently: true });
     g.scale(q, q); g.font = `${fs}px "Nothing You Could Do"`; g.textBaseline = 'middle'; g.lineJoin = g.lineCap = 'round'; g.lineWidth = fs * .058; { const ch = [...el.textContent], ls = fs * .045, w = ch.map(c => g.measureText(c).width + (c === ',' ? ls * .4 : ls)); let x = r.width / 2 + pad - (w.reduce((a, b) => a + b, 0) - ls) / 2; ch.forEach((c, i) => { g.fillText(c, x, r.height / 2 + pad); g.strokeText(c, x, r.height / 2 + pad); x += w[i]; }); }
     const px = g.getImageData(0, 0, c.width, c.height).data, on = []; for (let i = 3, k = 0; i < px.length; i += 4, k++) if (px[i] > 128) on.push(k);
-    const base = Math.sqrt(on.length / q / q * (W < 700 ? 1.5 : .80) / N / Math.PI), cell = base * 2.2, grid = new Map(), ox = r.left - s.left - pad, oy = r.top - s.top - pad, near = (x, y) => { let m = 9e9; const a = Math.floor(x / cell), b = Math.floor(y / cell); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const p of grid.get((a + i) * 9973 + b + j) || []) m = Math.min(m, (p[0] - x) ** 2 + (p[1] - y) ** 2); return m; };
-    for (const p of who) { let bx = 0, by = 0, bm = -1; for (let t = 0; t < 7; t++) { const k = on[Math.random() * on.length | 0], x = (k % c.width + Math.random()) / q, y = (Math.floor(k / c.width) + Math.random()) / q, m = near(x, y); if (m > bm) { bm = m; bx = x; by = y; } }
-      const h = Math.floor(bx / cell) * 9973 + Math.floor(by / cell); grid.has(h) ? grid.get(h).push([bx, by]) : grid.set(h, [[bx, by]]); p.nx = bx + ox; p.ny = by + oy; p.nr = Math.max(.8, base * (.66 + .75 * p.a * p.a + .25 * p.b)); }
-    const roam = Math.sqrt(W * H / N) * .30; for (const p of who) { p.sx = p.b * W; p.sy = p.c * H; p.sr = roam * (.35 + 1.25 * Math.pow(p.a, 4) + .45 * p.a); }
+    const base = Math.sqrt(on.length / q / q * (W < 700 ? 1.5 : .80) / N / Math.PI), cell = base * 2.2, grid = new Map(), ox = r.left - pad, oy = st.y + r.top - s.top - pad, D = many.data, roam = Math.sqrt(W * st.h / N) * .30;
+    const near = (x, y) => { let m = 9e9; const a = Math.floor(x / cell), b = Math.floor(y / cell); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const p of grid.get((a + i) * 9973 + b + j) || []) m = Math.min(m, (p[0] - x) ** 2 + (p[1] - y) ** 2); return m; };
+    const goal = []; for (let n = 0; n < N; n++) { const [a, b] = luck[n]; let bx = 0, by = 0, bm = -1; for (let t = 0; t < 7; t++) { const k = on[Math.random() * on.length | 0], x = (k % c.width + Math.random()) / q, y = (Math.floor(k / c.width) + Math.random()) / q, m = near(x, y); if (m > bm) { bm = m; bx = x; by = y; } }
+      const h = Math.floor(bx / cell) * 9973 + Math.floor(by / cell); grid.has(h) ? grid.get(h).push([bx, by]) : grid.set(h, [[bx, by]]);
+      goal.push([bx + ox, by + oy, Math.max(.8, base * (.66 + .75 * a * a + .25 * b))]); }
+    // everyone takes the spot nearest to where they already are, so paths don't cross: match both clouds column by column
+    const cols = Math.round(Math.sqrt(N * 1.6)), per = Math.ceil(N / cols), tidy = l => { l.sort((p, q) => p[0] - q[0]); const o = []; for (let i = 0; i < l.length; i += per) o.push(...l.slice(i, i + per).sort((p, q) => p[1] - q[1])); return o; };
+    const from = tidy(luck.slice(0, N).map(([a, b, c1, e, f]) => [b * W, st.y + c1 * st.h, roam * (.35 + 1.25 * a ** 4 + .45 * a), e, f])), to = tidy(goal); for (let n = 0; n < N; n++) D.set([from[n][0], from[n][1], from[n][2], from[n][3], to[n][0], to[n][1], to[n][2], from[n][4]], n * 8);
+    gl.bindBuffer(gl.ARRAY_BUFFER, many.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, D, 0, N * 8);
   }
   setPeople(window.peopleCount || 3525); addEventListener('people', () => setPeople(window.peopleCount));
 
   /* ---------- the few that sit around on the page. Now and then one gets heavy and runs ---------- */
   let dew = [], runIn = 2;
-  const clear = (x, y, r) => keep.every(k => x + r < k[0] || x - r > k[2] || y + r < k[1] || y - r > k[3]), size = () => 2.5 + 19 * Math.pow(Math.random(), 3.2);
-  function seedDew() { dew = []; const full = html.scrollHeight, want = W * (full - crowdH) / 34000; for (let i = 0; i < want * 3 && dew.length < Math.min(170, want); i++) { const r = size() * (W < 700 ? .72 : 1), x = Math.random() * W, y = Math.random() * full; if (y > crowdTop - 30 && y < crowdTop + crowdH + 90) continue; if (clear(x, y, r) && dew.every(o => Math.hypot(o.x - x, o.y - y) > (o.r + r) * 1.4)) dew.push({ x, y, r, R: r, vx: 0, vy: 0, w: 0, wv: 0, run: 0, last: y }); } }
+  const blocked = (x, y, r) => keep.some(k => x + r > k[0] && x - r < k[2] && y + r > k[1] && y - r < k[3]), size = () => 2.5 + 19 * Math.pow(Math.random(), 3.2);
+  function seedDew() { dew = []; const want = W * (docH - st.h) / 34000; for (let i = 0; i < want * 3 && dew.length < Math.min(170, want); i++) { const r = size() * (W < 700 ? .72 : 1), x = Math.random() * W, y = Math.random() * docH; if (y > st.y - 30 && y < st.y + st.h + 90) continue; if (!blocked(x, y, r) && dew.every(o => Math.hypot(o.x - x, o.y - y) > (o.r + r) * 1.4)) dew.push({ x, y, r, R: r, vx: 0, vy: 0, w: 0, wv: 0, run: 0, last: y }); } }
   function tickDew(dt) {
-    runIn -= dt; if (runIn < 0) { runIn = 1.6 + Math.random() * 2.6; const c = dew.filter(p => !p.run && p.R > 8 && p.y > scroll + 20 && p.y < scroll + H * .7); if (c.length) { const p = c[Math.random() * c.length | 0]; p.run = 60 + Math.random() * 90; p.last = p.y; } }
+    runIn -= dt; if (runIn < 0) { runIn = 1.6 + Math.random() * 2.6; const c = dew.filter(p => !p.run && p.R > 8 && p.y > scroll + 20 && p.y < scroll + H * .7); if (c.length && !act) { const p = c[Math.random() * c.length | 0]; p.run = 60 + Math.random() * 90; p.last = p.y; } }
     for (let i = dew.length - 1; i >= 0; i--) {
-      const p = dew[i]; if (p.dry) { p.R -= dt * p.dry; if (p.R < .4) { dew.splice(i, 1); continue; } } p.r += (p.R - p.r) * ease(9, dt); p.wv += (-p.w * 170 - p.wv * 6) * dt; p.w += p.wv * dt;
-      if (p.y < scroll - 120 || p.y > scroll + H + 200) { if (p.run) { p.run = 0; p.vy = 0; } continue; }
+      const p = dew[i]; if (p.y < scroll - M || p.y > scroll + H + M) { if (p.run) { p.run = 0; p.vy = 0; } continue; }
+      if (p.dry) { p.R -= dt * p.dry; if (p.R < .4) { dew.splice(i, 1); continue; } } p.r += (p.R - p.r) * ease(9, dt); p.wv += (-p.w * 170 - p.wv * 6) * dt; p.w += p.wv * dt;
       if (ptr.seen && fine) { const dx = p.x - ptr.x, dy = p.y - scroll - ptr.y, l = Math.hypot(dx, dy) || 1, R = 46 + p.r; if (l < R) { const f = (1 - l / R) * 1500 * Math.min(1, ptr.speed / 260); p.vx += dx / l * f * dt; p.vy += dy / l * f * dt; } }
-      if (p.run) { const go = p.run * (1 + .9 * Math.sin(p.y * .045) + .5 * Math.sin(p.y * .13)); p.vy += (Math.max(8, go) - p.vy) * ease(5, dt); p.vx += Math.sin(p.y * .03 + i) * 22 * dt; if (p.y - p.last > 15 + p.r) { p.last = p.y; const r = p.r * (.14 + .16 * Math.random()); p.R *= .985; if (dew.length < 230) dew.push({ x: p.x + (Math.random() - .5) * p.r * .5, y: p.y - p.r * 1.1, r, R: r, vx: 0, vy: 0, w: 0, wv: 0, run: 0, last: 0, dry: .5 + Math.random() }); } if (p.R < 5 || p.y > crowdTop - 50 && p.y < crowdTop + crowdH) { p.run = 0; if (p.y > crowdTop - 50 && p.y < crowdTop + crowdH) p.dry = 14; } }
+      if (p.run) { const go = p.run * (1 + .9 * Math.sin(p.y * .045) + .5 * Math.sin(p.y * .13)); p.vy += (Math.max(8, go) - p.vy) * ease(5, dt); p.vx += Math.sin(p.y * .03 + p.last) * 22 * dt; if (p.y - p.last > 15 + p.r) { p.last = p.y; const r = p.r * (.14 + .16 * Math.random()); p.R *= .985; if (dew.length < 230) dew.push({ x: p.x + (Math.random() - .5) * p.r * .5, y: p.y - p.r * 1.1, r: r * .3, R: r, vx: 0, vy: 0, w: 0, wv: 0, run: 0, last: 0, dry: .5 + Math.random() }); } if (p.R < 5) p.run = 0; if (blocked(p.x, p.y + p.r, p.r * .5) || p.y > st.y - 50 && p.y < st.y + st.h) { p.run = 0; p.vy = 0; p.dry = 9; } }
       const f = Math.exp(-dt * (p.run ? 1.2 : 5)); p.vx *= f; if (!p.run) p.vy *= f; p.x += p.vx * dt; p.y += p.vy * dt;
-      if (p.run || Math.abs(p.vx) + Math.abs(p.vy) > 14) for (let j = dew.length - 1; j >= 0; j--) { const o = dew[j]; if (o === p || o.r > p.r || (o.dry && o.y < p.y)) continue; if (Math.hypot(o.x - p.x, o.y - p.y) < (o.r + p.r) * .86) { p.R = Math.min(30, Math.hypot(p.R, o.R)); p.wv += 5; p.x += (o.x - p.x) * .15; o.dry = 90; } }
+      if (p.run || Math.abs(p.vx) + Math.abs(p.vy) > 14) for (const o of dew) { if (o === p || o.r > p.r || (o.dry && o.y < p.y)) continue; if (Math.hypot(o.x - p.x, o.y - p.y) < (o.r + p.r) * .86) { p.R = Math.min(30, Math.hypot(p.R, o.R)); p.wv += 5; o.dry = 90; } }
     }
   }
+  const splash = (x, y, r) => { for (let i = 0; i < 11; i++) { const a = i / 11 * 6.28 + Math.random() * .5, v = 150 + Math.random() * 330, R = r * (.10 + .20 * Math.random() ** 2); dew.push({ x: x + Math.cos(a) * r, y: y + Math.sin(a) * r, r: R, R, vx: Math.cos(a) * v, vy: Math.sin(a) * v, w: 0, wv: 0, run: 0, last: 0, dry: .12 + Math.random() * .2 }); } };
 
   /* ---------- pointer ---------- */
-  const ptr = { x: -999, y: -999, px: 0, py: 0, seen: false, speed: 0, lx: 0, ly: 0 };
-  addEventListener('pointermove', e => { if (!ptr.seen) { ptr.px = e.clientX; ptr.py = e.clientY; } ptr.x = e.clientX; ptr.y = e.clientY; ptr.seen = true; }, { passive: true });
-  addEventListener('pointerdown', e => { ptr.x = ptr.px = e.clientX; ptr.y = ptr.py = e.clientY; ptr.seen = true; ptr.speed = 700; }, { passive: true });
+  const ptr = { x: -999, y: -999, px: 0, py: 0, sx: 0, sy: 0, push: 0, seen: false, speed: 0, lx: 0, ly: 0 };
+  addEventListener('pointermove', e => { if (!ptr.seen) { ptr.px = ptr.sx = e.clientX; ptr.py = ptr.sy = e.clientY; } ptr.x = e.clientX; ptr.y = e.clientY; ptr.seen = true; }, { passive: true });
+  addEventListener('pointerdown', e => { if (!ptr.seen) { ptr.sx = e.clientX; ptr.sy = e.clientY; } ptr.x = ptr.px = e.clientX; ptr.y = ptr.py = e.clientY; ptr.seen = true; }, { passive: true });
   ['pointerup', 'pointercancel'].forEach(n => addEventListener(n, e => { if (e.pointerType !== 'mouse') ptr.seen = false; }, { passive: true })); d.addEventListener('pointerleave', () => { ptr.seen = false; });
-  let hover = null; words.forEach(w => { const a = w.el.closest('a'); if (!a) return; a.addEventListener('pointerenter', e => { if (e.pointerType !== 'touch') hover = w; }); a.addEventListener('pointerleave', () => { hover = null; }); a.addEventListener('focus', () => { if (a.matches(':focus-visible')) hover = w; }); a.addEventListener('blur', () => { hover = null; }); });
+  let hover = null; ink.words.forEach(w => { const a = w.el.closest('a'); if (!a) return; a.addEventListener('pointerenter', e => { if (e.pointerType !== 'touch') hover = w; }); a.addEventListener('pointerleave', () => { hover = null; }); a.addEventListener('focus', () => { if (a.matches(':focus-visible')) hover = w; }); a.addEventListener('blur', () => { hover = null; }); });
 
-  /* ---------- the drop with a job ---------- */
-  let born = 0, clock = 0, fell = false, signed = false, burst = false, flood = 0, since = 0, told = null, dark = null;
-  const drop = { x: 0, y: -400, vx: 0, vy: 0, r: 0, z: 6, vz: 0, wob: 0, wobV: 0, bx: 0, by: 0 };
+  /* ---------- scenes ---------- */
+  // seq: seconds since the splash (-1 = hasn't happened)   fall: seconds they have been falling   home: how far they have gone back into the one drop
+  let clock = 0, born = 0, seq = -1, fall = 0, home = 0, act = null, next = 0, landed = false, dark = null, told = null;
+  const J = { x: 0, y: 0, r: 0, z: 6, vz: 0, wob: 0, wv: 0, bx: 0, by: 0, on: true }, S = { x: 0, y: 0, r: 0, z: 6, vz: 0, wob: 0, wv: 0, bx: 0, by: 0, on: false, down: false };
   const dot = k => { const w = word[k], q = w.m.dots[0], j = k === 'josh'; return [w.x + (q[0] - (j ? .01 : 0)) * w.em, w.y - (q[1] + .03) * w.em, Math.max(j ? 11 : 7, q[2] * w.em * (j ? 2.7 : 2.6))]; };
-  const q = () => clamp((scroll - crowdTop) / (crowdH - H), -1, 2), hit = () => [W / 2, H * .47];
-
-  function story(dt) {
-    const p = q(), sy = stageY(), end = word.sign.y - word.sign.em < scroll + H * .985, gather = burst && (p > .24) && p < .88, leave = p >= .88;
-    words.forEach(w => {
-      const ready = w.pin ? gather && since > .9 : w.hand ? w.y - w.em * .2 < scroll + H * (w.k === 'sign' ? .985 : .90) : born > w.wait;
-      if (!w.on && ready) { w.on = true; w.t0 = born + (w.hand ? w.wait : 0); } if (w.pin && w.on && !burst) { w.on = false; w.pen = 0; }
-      if (w.on) w.pen = clamp((born - w.t0) * w.speed / w.m.len); w.dim += ((w.pin && !gather ? 0 : 1) - w.dim) * ease(7, dt); w.hot += ((hover === w ? 1 : 0) - w.hot) * ease(8, dt);
-    });
-    /* first it is the dot of the j */
-    const D = dot('josh'), hp = hit();
-    if (!fell) { drop.x = D[0]; drop.y = D[1]; drop.r = D[2]; if (word.josh.pen > .93) { drop.vz += 26 * dt; drop.z -= drop.vz * dt; if (drop.z <= 0) { fell = true; drop.z = 0; drop.wobV += 10; html.classList.add('landed'); splash(D[0], D[1], D[2]); } } }
-    else {
-      let tx, ty, r, k = 30, c = 7.5;
-      if (end) { const w = word.sign; [tx, ty, r] = dot('sign'); if (w.pen <= .97) { tx = w.x + w.w * (.05 + .9 * w.pen) + r * 3; ty = w.y - w.em * 1.05; } else if (!signed && Math.hypot(tx - drop.x, ty - drop.y) < 3) { signed = true; drop.wobV += 9; } }
-      else if (p > .004) { [tx, ty] = [hp[0], hp[1] + sy + scroll]; r = burst ? 0 : 30; k = 70; c = 9; if (!burst && p > .05 && Math.abs(ty - drop.y) < 26) { burst = true; since = 0; for (const o of who) { const a = o.b * 6.2832, v = 260 + 1500 * o.c * (W < 700 ? .6 : 1); o.x = hp[0] + Math.cos(a) * 8; o.y = hp[1] + Math.sin(a) * 8; o.vx = Math.cos(a) * v; o.vy = Math.sin(a) * v * .8; o.r = .5; } } }
-      else { [tx, ty, r] = D; const dx = ptr.x - tx, dy = ptr.y + scroll - ty, l = Math.hypot(dx, dy); if (ptr.seen && fine && l < r * 7) { const s = (1 - l / (r * 7)) * r * 1.5; tx += dx / (l || 1) * s; ty += dy / (l || 1) * s; } }
-      if (burst && p < .03) { burst = false; drop.x = hp[0]; drop.y = hp[1] + sy + scroll; drop.vx = drop.vy = 0; }
-      if (burst && p > 0 && !end) { drop.r *= Math.exp(-dt * 30); drop.x = tx; drop.y = ty; }
-      else { if (Math.abs(ty - drop.y) > H * 1.3) { drop.y = ty - H * .75; drop.x = tx; drop.vx = drop.vy = 0; } drop.r += (r - drop.r) * ease(5, dt); drop.vx += (tx - drop.x) * k * dt; drop.vy += (ty - drop.y) * k * dt; const f = Math.exp(-c * dt); drop.vx *= f; drop.vy *= f; drop.x += drop.vx * dt; drop.y += drop.vy * dt; }
-    }
-    drop.wobV += (-drop.wob * 190 - drop.wobV * 5.2) * dt; drop.wob += drop.wobV * dt; { const sp = Math.hypot(drop.vx, drop.vy), st = Math.min(.30, sp / 2600), k = ease(9, dt); drop.bx += ((sp ? drop.vx / sp : 0) * st - drop.bx) * k; drop.by += ((sp ? drop.vy / sp : 0) * st - drop.by) * k; }
-
-    /* then it is everyone */
-    since += dt; const far = Math.hypot(W, H) * .62; flood = burst ? Math.min(far * 1.15, flood + (far * 1.7) * dt + flood * dt * 1.2) : flood * Math.exp(-dt * 7); if (flood < 2) flood = burst ? 2 : 0;
-    if (flood && sy > -H * 1.3) {
-      const R = fine ? 74 : 60, drag = Math.exp(-dt * 5.4);
-      for (const o of who) {
-        if (!burst) { o.x += (hp[0] - o.x) * ease(9, dt); o.y += (hp[1] - o.y) * ease(9, dt); o.r *= Math.exp(-dt * 7); continue; }
-        if (leave) { const w = (p - .88) / .12 * 1.6 - o.b * .9; if (w > 0) { o.vy += (420 + 900 * o.a) * dt * clamp(w * 3); o.vx *= Math.exp(-dt * 2); o.x += o.vx * dt; o.y += o.vy * dt; if (o.y > H * 1.25) { o.y = H * 1.25; o.vy = 0; o.r = 0; } continue; } }
-        const tx = gather ? o.nx : o.sx, ty = gather ? o.ny : o.sy, tr = gather ? o.nr : o.sr, k = since < .28 ? 0 : (gather ? 20 + 26 * o.b : 9 + 9 * o.b);
-        if (o.r === 0 && since > 1) { o.x = tx; o.y = -20 - 300 * o.c; } o.vx += (tx - o.x) * k * dt; o.vy += (ty - o.y) * k * dt; o.vx *= drag; o.vy *= drag;
-        if (ptr.seen) { const dx = o.x - ptr.x, dy = o.y - (ptr.y - sy), l2 = dx * dx + dy * dy; if (l2 < R * R) { const l = Math.sqrt(l2) || 1, f = (1 - l / R) * 5200 * dt; o.vx += dx / l * f; o.vy += dy / l * f; } }
-        o.x += o.vx * dt; o.y += o.vy * dt; o.r += (tr - o.r) * ease(5, dt);
-      }
-    }
-    const say = gather && since > 1.2; if (say !== told) { told = say; html.classList.toggle('told', say); }
-    const dk = flood > H * .5 && sy < 60 && sy + H > 60; if (dk !== dark) { dark = dk; html.classList.toggle('dark', dk); $('tc').content = dk ? '#0a0f19' : '#e6e9e9'; }
+  const place = () => { [J.x, J.y, J.r] = dot('josh'); [S.x, S.y, S.r] = dot('sign'); };
+  const write = (w, delay = 0) => { if (w.t0 === null) w.t0 = clock + delay; }, unwrite = w => { w.t0 = null; w.pen = 0; };
+  const SCENES = {
+    // down from the top: the drop leaves the j, the page follows it, it lands, everyone comes out and finds their place
+    in: { len: 4.05, begin() { seq = -1; fall = home = 0; unwrite(word.usedby); unwrite(word.people); }, run(t) {
+      const from = dot('josh'), to = hit(), T = 1.05, u = clamp(t / T), y = mix(from[1], to[1], Math.pow(u, 1.75)), x = mix(from[0], to[0], inOut(u)), h = .012, y2 = mix(from[1], to[1], Math.pow(clamp(u - h), 1.75)), v = (y - y2) / (h * T);
+      go(mix(this.y0, st.y, inOut(t / 1.12))); if (t < T) { J.on = true; J.x = x; J.y = y; J.r = mix(from[2], 26, soft(u)); J.by = clamp(v / 5200, 0, .3); J.bx = 0; } else { J.on = false; seq = t - T; if (seq > 1.55) write(word.usedby); if (seq > 1.95) write(word.people); } } },
+    // down again: they let go, and the page moves on
+    out: { len: 1.5, begin() { fall = 0; }, run(t) { seq = Math.max(seq, 9); fall = t; go(mix(this.y0, tagY, inOut((t - .22) / 1.2))); } , end() { fall = FALL; } },
+    // up from below: the same thing backwards
+    back: { len: 1.5, begin() { seq = 99; home = 0; J.on = false; this.f0 = fall || FALL; write(word.usedby, .75); write(word.people, 1.0); }, run(t) { fall = this.f0 * (1 - soft(t / 1.4)); go(mix(this.y0, st.y, inOut(t / 1.15))); }, end() { fall = 0; } },
+    // up from the number: everyone goes back into the one drop, and it returns to the j
+    home: { len: 1.35, begin() { seq = Math.max(seq, 9); fall = 0; }, run(t) { home = clamp(t / .62); const from = hit(), to = dot('josh'), u = clamp((t - .42) / .9); go(mix(this.y0, 0, inOut((t - .25) / 1.05))); if (t > .42) { J.on = true; J.x = mix(from[0], to[0], inOut(u)); J.y = mix(from[1], to[1], inOut(u)); J.r = mix(24, to[2], soft(u)); J.by = -.18 * Math.sin(u * Math.PI); } }, end() { seq = -1; home = 0; J.by = 0; J.wv += 7; place(); unwrite(word.usedby); unwrite(word.people); } },
+  };
+  let mine = -1; const go = y => { scrollTo({ top: y, behavior: 'instant' }); scroll = scrollY; mine = scroll; };
+  function play(name) { const s = act = SCENES[name]; act.name = name; s.t = 0; s.y0 = scrollY; s.begin(); hold(true); }
+  const hold = on => { if (!fine) html.classList.toggle('hold', on); };
+  // one push, one scene
+  function step(dir) {
+    if (act) { if (act.t > act.len - .5 && !act.fresh) next = dir; return true; } const y = scrollY;
+    if (y < st.y - 2) { if (dir > 0) { if (!landed) { next = 1; return true; } play('in'); return true; } if (y > 2) { play(seq >= 0 ? 'home' : 'in'); return true; } return false; }
+    if (y < tagY - 2) { if (dir > 0) play('out'); else if (y > st.y + 2) play('back'); else play('home'); return true; }
+    if (y <= tagY + 2 && dir < 0) { play('back'); return true; } return false;
   }
-  function splash(x, y, r) { for (let i = 0; i < 11; i++) { const a = i / 11 * 6.28 + Math.random() * .5, v = 150 + Math.random() * 330, R = r * (.10 + .20 * Math.random() ** 2); dew.push({ x: x + Math.cos(a) * r, y: y + Math.sin(a) * r, r: R, R, vx: Math.cos(a) * v, vy: Math.sin(a) * v, w: 0, wv: 0, run: 0, last: 0, dry: .12 + Math.random() * .2 }); } }
+  function advance(dt) {
+    if (act) { const s = act; s.t += dt; s.run(Math.min(s.t, s.len)); if (s.t >= s.len) { s.end?.(); act = null; hold(false); quiet = performance.now(); if (next) { const n = next; next = 0; if (!wheeling()) step(n); } } }
+    else { if (seq >= 0 && scroll < st.y + st.h) seq += dt; if (next && landed) { next = 0; step(1); } }
+  }
 
-  /* ---------- draw ---------- */
-  const tex = (i, t, u) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(u, i); };
-  let light = [.62, .78];
+  /* listening for that push. Only near the top of the page; further down, scrolling is left completely alone */
+  let armed = false, quiet = 0, lastWheel = 0, wheelSum = 0, touch = null; const wheeling = () => performance.now() - lastWheel < 90;
+  const onWheel = e => { if (e.ctrlKey) return; const now = performance.now(), gap = now - lastWheel; lastWheel = now; const dir = Math.sign(e.deltaY); if (!dir) return;
+    if (act) { e.preventDefault(); wheelSum = 0; return; } const y = scrollY, inside = y < tagY - 2 || (y <= tagY + 2 && dir < 0); if (!inside || (y <= 2 && dir < 0)) return; e.preventDefault();
+    if (gap > 160) wheelSum = 0; if (now - quiet < 700 && gap < 160 && Math.abs(e.deltaY) < 60) return;       // the tail of the last swipe isn't a new one
+    wheelSum += e.deltaY; if (Math.abs(wheelSum) > 8) { wheelSum = 0; step(dir); } };
+  const onTouchStart = e => { touch = e.touches.length === 1 ? { y: e.touches[0].clientY, mode: 0 } : null; };
+  const onTouchMove = e => { if (act) { if (e.cancelable) e.preventDefault(); if (touch) touch.mode = 2; return; } if (!touch || touch.mode === 1) return; if (touch.mode === 2) { if (e.cancelable) e.preventDefault(); return; }
+    const dy = touch.y - e.touches[0].clientY; if (Math.abs(dy) < 5) { if (scrollY > 2 && scrollY < tagY - 2 && e.cancelable) e.preventDefault(); return; } const y = scrollY, dir = Math.sign(dy); if ((y < tagY - 2 && !(y <= 2 && dir < 0)) || (y <= tagY + 2 && dir < 0)) { if (e.cancelable) e.preventDefault(); touch.mode = 2; step(dir); } else touch.mode = 1; };
+  const arm = on => { if (on === armed) return; armed = on; const f = on ? 'addEventListener' : 'removeEventListener'; window[f]('wheel', onWheel, { passive: false }); window[f]('touchmove', onTouchMove, { passive: false }); };
+  addEventListener('touchstart', onTouchStart, { passive: true });
+  addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA/.test(e.target.tagName)) return; const k = { ArrowDown: 1, PageDown: 1, ' ': e.shiftKey ? -1 : 1, ArrowUp: -1, PageUp: -1 }[e.key]; if (!k || (e.key === ' ' && e.target.closest?.('a'))) return; if (act) { e.preventDefault(); return; } const y = scrollY; if ((y < tagY - 2 && !(y <= 2 && k < 0)) || (y <= tagY + 2 && k < 0)) { e.preventDefault(); step(k); } });
+  // arrived some other way (scrollbar, momentum, a jump): finish the move for them
+  let lastY = scrollY; addEventListener('scroll', () => { const y = scrollY, dir = Math.sign(y - lastY); lastY = y; arm(y < tagY + H * .7); if (act || !dir || Math.abs(y - mine) < 2) return; if (y > 6 && y < st.y - 6) { if (landed) play(dir > 0 || seq < 0 ? 'in' : 'home'); } else if (y > st.y + 6 && y < tagY - 6) play(dir > 0 && seq >= 0 && !fall ? 'out' : 'back'); else if (Math.abs(y - st.y) <= 6 && seq < 0) play('back'); else if (y >= tagY - 6) { seq = 99; fall = FALL; J.on = false; } else if (y <= 6 && seq >= 0) { SCENES.home.end(); fall = 0; J.on = true; } }, { passive: true });
+  function toTop() { if (act) return; if (scrollY <= st.y + 2) { if (scrollY > 2) play('home'); return; } act = { len: 1.5, t: 0, y0: scrollY, run(t) { go(mix(this.y0, 0, inOut(t / 1.5))); }, end() { SCENES.home.end(); fall = 0; J.on = true; } }; hold(true); }
+
+  function live(dt) {
+    /* words write themselves, all the way, the first time they are seen */
+    for (const w of ink.words) { if (w.t0 === null && !w.pale) { if (w.el.dataset.when === 'load') { if (born > w.wait) w.t0 = clock; } else if (w.y - w.em * .2 < scroll + H * (w.k === 'sign' ? .985 : .92)) w.t0 = clock + w.wait; }
+      w.pen = w.t0 === null ? 0 : clamp((clock - w.t0) * w.speed / w.m.len); const h = hover === w ? 1 : 0; w.hot = Math.abs(h - w.hot) < .004 ? h : w.hot + (h - w.hot) * ease(9, dt); if (w.y > scroll - H && w.y < scroll + H * 2) ink.draw(w); }
+    /* a drop comes down on the j, and at the end one on the i */
+    for (const o of [J, S]) { if (o === J ? !landed && word.josh.pen > .93 : !o.down && word.sign.pen > .97) { o.on = true; o.vz += 26 * dt; o.z -= o.vz * dt; if (o.z <= 0) { o.z = 0; o.wv += 10; if (o === J) { landed = true; html.classList.add('landed'); } else o.down = true; splash(o.x, o.y, o.r); } }
+      o.wv += (-o.wob * 190 - o.wv * 5.2) * dt; o.wob += o.wv * dt; }
+    if (!act && landed && seq < 0) { const D = dot('josh'); let [tx, ty] = D; const dx = ptr.x - tx, dy = ptr.y + scroll - ty, l = Math.hypot(dx, dy); if (ptr.seen && fine && l < D[2] * 7) { const s = (1 - l / (D[2] * 7)) * D[2] * 1.5; tx += dx / (l || 1) * s; ty += dy / (l || 1) * s; } J.x += (tx - J.x) * ease(9, dt); J.y += (ty - J.y) * ease(9, dt); J.r += (D[2] - J.r) * ease(6, dt); J.by *= Math.exp(-dt * 8); }
+    const say = seq > 2.35 && !fall && !home; if (say !== told) { told = say; html.classList.toggle('told', say); } const show = seq >= 0 && !home && fall < .12; if (show !== live.show) { live.show = show; html.classList.toggle('stage-on', show); }
+    const dk = seq > .32 && home < .5 && st.y - scroll < 60 && st.y + st.h - scroll > 60; if (dk !== dark) { dark = dk; html.classList.toggle('dark', dk); $('tc').content = dk ? '#0a0f19' : '#e6e9e9'; }
+  }
+
+  /* ---------- draw. The canvas is taller than the screen and sits in the page itself, so drops can't slip against the text ---------- */
+  let light = [.62, .78], base = 0;
   function frame(dt) {
-    clock += dt; born += dt; scroll = scrollY; if (ptr.seen) { ptr.speed = mix(ptr.speed, Math.hypot(ptr.x - ptr.px, ptr.y - ptr.py) / dt, .3); ptr.px = ptr.x; ptr.py = ptr.y; }
+    clock += dt; born += dt; scroll = scrollY; advance(dt); scroll = scrollY; live(dt);
+    if (ptr.seen) { ptr.speed = mix(ptr.speed, Math.hypot(ptr.x - ptr.px, ptr.y - ptr.py) / Math.max(dt, .004), .3); ptr.px = ptr.x; ptr.py = ptr.y; } ptr.sx += (ptr.x - ptr.sx) * ease(16, dt); ptr.sy += (ptr.y - ptr.sy) * ease(16, dt); ptr.push += ((ptr.seen && seq > 2.4 && !act ? 1 : 0) - ptr.push) * ease(7, dt);
     const e = ease(2.2, dt); ptr.lx += ((ptr.seen ? ptr.x / W - .5 : 0) - ptr.lx) * e; ptr.ly += ((ptr.seen ? ptr.y / H - .5 : 0) - ptr.ly) * e; { const a = Math.atan2(.78, .62) - ptr.lx * .6 + ptr.ly * .3; light = [Math.cos(a), Math.sin(a)]; }
-    story(dt); tickDew(dt); const sy = stageY(), hp = hit();
-
-    gl.bindFramebuffer(gl.FRAMEBUFFER, pageF); gl.viewport(0, 0, cv.width, cv.height); gl.disable(gl.BLEND); gl.bindVertexArray(quad);
-    gl.useProgram(paper.p); { const u = paper.u; gl.uniform2f(u.uRes, W, H); gl.uniform2f(u.uLight, ...light); gl.uniform2f(u.uHit, hp[0], hp[1] + sy); gl.uniform3f(u.uStage, sy > 0 ? sy : -50, sy + H, Math.min(105, W * .14) * ss(0, -H * .45, sy)); gl.uniform1f(u.uFlood, sy < -H - 160 ? 0 : flood); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
-    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.useProgram(pen.p); { const u = pen.u; tex(0, sheet, u.uSheet); gl.uniform2f(u.uRes, W, H);
-      for (const w of words) { const [x, y, bw, bh] = w.m.box, s = w.em / w.m.k, X = w.x - w.m.ox * w.em, Y = w.y - w.m.oy * w.em + (w.pin ? sy : -scroll); if (!w.pen || w.dim < .004 || Y > H + 40 || Y + bh * s < -40) continue;
-        gl.uniform4f(u.uBox, X, Y, bw * s, bh * s); gl.uniform4f(u.uUV, x / SHEET[0], y / SHEET[1], bw / SHEET[0], bh / SHEET[1]); gl.uniform1f(u.uPen, w.pen); gl.uniform1f(u.uPxEm, w.em * dpr); gl.uniform1f(u.uDim, w.dim); gl.uniform3f(u.uCol, ...(w.pin ? RGB.foam : RGB.ink)); gl.uniform1f(u.uFat, w.hot * .006 + mix(.009, .004, clamp((w.em - 40) / 200))); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } }
-
-    let n = 0; const put = (x, y, r, w, bx, by, fill, z) => { if (n >= MAX || r < .15 || y < -r * 3 - 60 || y > H + r * 3 + 60) return; const i = n++ * F; data[i] = x; data[i + 1] = y; data[i + 2] = r; data[i + 3] = w; data[i + 4] = bx; data[i + 5] = by; data[i + 6] = fill; data[i + 7] = z; };
-    for (const p of dew) put(p.x, p.y - scroll, p.r, p.w, p.vx * .0006, clamp(p.vy * .0022, -.3, .3), .2, 0);
-    if (flood && sy > -H * 1.3) for (const o of who) { const v = Math.hypot(o.vx, o.vy), s = v > 30 ? Math.min(.45, v / 2400) / v : 0; put(o.x, o.y + sy, o.r, 0, o.vx * s, o.vy * s, 1, 0); }
-    if (drop.z <= 5.8) put(drop.x, drop.y - scroll, drop.r, drop.wob, drop.bx, drop.by, drop.r < 16 ? .7 : .2, Math.max(0, drop.z));
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.disable(gl.BLEND); gl.useProgram(blit.p); tex(0, pageT, blit.u.uPage); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    if (n) { gl.enable(gl.BLEND); gl.useProgram(dropP.p); const u = dropP.u; tex(0, pageT, u.uPage); gl.uniform2f(u.uRes, W, H); gl.uniform2f(u.uLight, ...light); gl.uniform1f(u.uT, clock); gl.bindBuffer(gl.ARRAY_BUFFER, inst); gl.bufferSubData(gl.ARRAY_BUFFER, 0, data, 0, n * F); gl.bindVertexArray(dropV); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); }
+    tickDew(dt);
+    const want = Math.round(clamp(scroll - M, 0, Math.max(0, docH - Hc)) * dpr) / dpr; if (act || Math.abs(want - base) > M * .55 || base > docH - Hc) { if (want !== base) { base = want; cv.style.transform = `translate3d(0,${base}px,0)`; } } gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    const view = u => { gl.uniform3f(u.uView, W, Hc, base); gl.uniform2f(u.uLight, ...light); }, [hx, hy] = hit(), seen = seq >= 0 && st.y < base + Hc && st.y + st.h + 140 > base;
+    if (seen) { const far = Math.hypot(W, st.h) * .78, t = clamp(seq / 1.15), R = far * (1 - Math.pow(1 - t, 2.6)) * (1 - soft((home - .25) / .75)); if (R > .5) { gl.bindVertexArray(quad); gl.useProgram(flood.p); const u = flood.u; view(u); gl.uniform4f(u.uBox, 0, st.y, W, st.h + 130); gl.uniform2f(u.uHit, hx, hy); gl.uniform3f(u.uFlood, R, st.y + st.h, Math.min(105, W * .14) * soft(fall / 1.3)); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } }
+    if (seen && fall < FALL) { gl.useProgram(all.p); const u = all.u; view(u); gl.uniform1f(u.uT, clock); gl.uniform4f(u.uTime, seq, fall, home, clock); gl.uniform4f(u.uStage, 0, st.y, W, st.h); gl.uniform2f(u.uHit, hx, hy); gl.uniform4f(u.uPtr, ptr.sx, ptr.sy + scroll, fine ? 74 : 60, ptr.push * .55); gl.bindVertexArray(many.v); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, N); }
+    let n = 0; const D = few.data, put = (x, y, r, w, bx, by, dp, z) => { if (n >= 318 || r < .15 || y < base - r * 3 - 60 || y > base + Hc + r * 3 + 60) return; D.set([x, y, r, w, bx, by, dp, z], n++ * 8); };
+    for (const p of dew) put(p.x, p.y, p.r, p.w, p.vx * .0006, clamp(p.vy * .0022, -.3, .3), 0, 0); for (const o of [J, S]) if (o.on && o.z <= 5.8) put(o.x, o.y, o.r, o.wob, o.bx, o.by, o === J && home > .05 && home < 1 && J.y > st.y ? 1 - home : 0, Math.max(0, o.z));
+    if (n) { gl.useProgram(one.p); const u = one.u; view(u); gl.uniform1f(u.uT, clock); gl.bindVertexArray(few.v); gl.bindBuffer(gl.ARRAY_BUFFER, few.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, D, 0, n * 8); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); }
   }
 
-  /* ---------- run ---------- */
-  layout(); let lw = innerWidth, lh = innerHeight, last = 0, raf = 0, sum = 0, cnt = 0, held = false;
-  addEventListener('resize', () => { if (innerWidth === lw && Math.abs(innerHeight - lh) < 130) return; lw = innerWidth; lh = innerHeight; layout(); });
-  const loop = now => { raf = requestAnimationFrame(loop); const ms = last ? now - last : 16; last = now; if (ms < 250) { cnt++; sum += ms; } if (cnt === 50) { const a = sum / cnt; cnt = sum = 0; if (a > 21 && dpr > .9) { dpr = Math.max(.9, dpr * (a > 34 ? .7 : .84)); const k = dew; layout(); dew = k; } } frame(clamp(ms, 4, 50) / 1000); };
-  const go = () => { if (held || raf || d.hidden) return; last = 0; raf = requestAnimationFrame(loop); }, stop = () => { cancelAnimationFrame(raf); raf = 0; };
-  d.addEventListener('visibilitychange', () => d.hidden ? stop() : go());
-  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); stop(); html.classList.remove('gl'); html.classList.add('flat'); });
-  frame(.016); born = 0;
-  return { go, layout, state: () => ({ fell, burst, signed, people: who.length, at: +q().toFixed(2), dew: dew.length, drop: [drop.x | 0, (drop.y - scroll) | 0, drop.r | 0], dpr }),
-    // for stills: jump somewhere and let it run
-    still(y, secs = 3, o = {}) { held = true; stop(); if (o.done) { fell = true; drop.z = 0; words.forEach(w => { if (!w.pin) { w.on = true; w.t0 = -99; } }); const D = dot('josh'); drop.x = D[0]; drop.y = D[1]; drop.r = D[2]; html.classList.add('landed'); } scrollTo({ top: y, behavior: 'instant' }); if (o.at) { ptr.seen = true; ptr.x = ptr.px = o.at[0]; ptr.y = ptr.py = o.at[1]; } if (o.hover) hover = word[o.hover]; const gd = gl.drawArraysInstanced; const n = Math.round(secs * 60); for (let i = 0; i < n; i++) { if (i === 0) gl.drawArraysInstanced = () => {}; if (i === n - 1) gl.drawArraysInstanced = gd; frame(1 / 60); } gl.drawArraysInstanced = gd; if (!n) frame(.001); gl.finish(); } };
+  /* ---------- run. A slow frame makes the scene a touch longer, never jumpier ---------- */
+  layout(); arm(scrollY < tagY + H * .7); if (scrollY > 40) { born = 9; landed = true; J.z = 0; html.classList.add('landed'); if (scrollY >= st.y - 6) { seq = 99; J.on = false; if (scrollY > st.y + 6) fall = FALL; } }
+  let lw = innerWidth, lh = innerHeight, last = 0, raf = 0, sum = 0, cnt = 0, held = false;
+  const relayout = () => { const inStage = Math.abs(scrollY - st.y) < 8 && seq >= 0; layout(); if (inStage && !act) go(st.y); if (seq >= 0) J.on = false; };
+  addEventListener('resize', () => { if (innerWidth === lw && Math.abs(innerHeight - lh) < 130) return; lw = innerWidth; lh = innerHeight; relayout(); }); addEventListener('load', () => { if (html.scrollHeight !== docH) relayout(); });
+  const loop = now => { raf = requestAnimationFrame(loop); const ms = last ? now - last : 16; last = now; if (ms < 250) { cnt++; sum += ms; } if (cnt === 40) { const a = sum / cnt; cnt = sum = 0; if (a > 20 && dpr > 1) { dpr = Math.max(1, dpr * (a > 32 ? .7 : .84)); cv.width = Math.round(W * dpr); cv.height = Math.round(Hc * dpr); } } frame(clamp(ms, 4, 34) / 1000); };
+  const run = () => { if (held || raf || d.hidden) return; last = 0; raf = requestAnimationFrame(loop); }, stop = () => { cancelAnimationFrame(raf); raf = 0; };
+  d.addEventListener('visibilitychange', () => d.hidden ? stop() : run());
+  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); stop(); html.classList.remove('gl', 'hold'); html.classList.add('flat'); });
+  frame(.016); born = Math.max(0, born - .016);
+  return { go: run, toTop, step, state: () => ({ scene: act?.name || '', t: act ? +act.t.toFixed(2) : 0, seq: +seq.toFixed(2), fall: +fall.toFixed(2), home, landed, y: Math.round(scrollY), stops: [Math.round(st.y), Math.round(tagY)], people: N, dpr }),
+    // for stills
+    still(o = {}) { held = true; stop(); if (o.done) { born = 9; ink.words.forEach(w => { if (!w.pale) w.t0 = -99; }); landed = true; J.z = 0; J.vz = 0; html.classList.add('landed'); place(); } if (o.y != null) { act = null; mine = o.y; if (o.y >= tagY - 6) { seq = 99; fall = FALL; J.on = false; } go(o.y); mine = scrollY; } if (o.play) play(o.play); for (let i = 0, n = Math.round((o.secs || 0) * 60); i < n; i++) frame(1 / 60); frame(.0001); gl.finish(); } };
 }

@@ -3,12 +3,10 @@ import { TAG, BEAM } from './demo-data.js';
 
 const INK = '10,15,25', ICE = '169,198,216', FOAM = '230,233,233', clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), mix = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, TAU = Math.PI * 2;
 const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-// a small drop of water, drawn flat
-function bead(g, x, y, r, a = 1) {
-  g.globalAlpha = a; let s = g.createRadialGradient(x + r * .35, y + r * .45, 0, x + r * .35, y + r * .45, r * 1.35); s.addColorStop(0, `rgba(${INK},.30)`); s.addColorStop(1, `rgba(${INK},0)`); g.fillStyle = s; g.beginPath(); g.arc(x + r * .35, y + r * .45, r * 1.35, 0, TAU); g.fill();
-  s = g.createRadialGradient(x + r * .4, y + r * .45, r * .1, x, y, r); s.addColorStop(0, '#fff'); s.addColorStop(.45, `rgb(${ICE})`); s.addColorStop(1, '#6f97b0'); g.fillStyle = s; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
-  g.fillStyle = '#fff'; g.beginPath(); g.ellipse(x - r * .35, y - r * .4, r * .24, r * .15, -.7, 0, TAU); g.fill(); g.globalAlpha = 1;
-}
+// a small drop of water. Painted once, then stamped
+const stamp = (() => { const c = document.createElement('canvas'), g = c.getContext('2d'), r = 40, x = 60, y = 60; c.width = c.height = 160; let s = g.createRadialGradient(x + 14, y + 18, 0, x + 14, y + 18, r * 1.35); s.addColorStop(0, `rgba(${INK},.30)`); s.addColorStop(1, `rgba(${INK},0)`); g.fillStyle = s; g.fillRect(0, 0, 160, 160);
+  s = g.createRadialGradient(x + 16, y + 18, 4, x, y, r); s.addColorStop(0, '#fff'); s.addColorStop(.45, `rgb(${ICE})`); s.addColorStop(1, '#6f97b0'); g.fillStyle = s; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.ellipse(x - 14, y - 16, r * .24, r * .15, -.7, 0, TAU); g.fill(); return c; })();
+function bead(g, x, y, r, a = 1) { if (r < .2) return; g.globalAlpha = a; const k = r / 40; g.drawImage(stamp, x - 60 * k, y - 60 * k, 160 * k, 160 * k); g.globalAlpha = 1; }
 
 /* ---------- Autonomous Tag: one round, seen from outside the room ---------- */
 export function tagDemo() {
@@ -35,7 +33,7 @@ export function tagDemo() {
     // the two hunters: what each camera sees, and where it plans to meet its target
     [0, 1].forEach(b => { const p = pos(t, b), o = 21 + b * 6, dir = [at(t, o), at(t, o + 1), at(t, o + 2)], aim = [at(t, o + 3), at(t, o + 4), at(t, o + 5)], s = pr(p);
       items.push([s[3] + 3, () => { const l = Math.hypot(...dir) || 1, f = dir.map(v => v / l), h = Math.hypot(f[0], f[1]) || 1, rt = [-f[1] / h, f[0] / h, 0], up = [-f[2] * f[0] / h, -f[2] * f[1] / h, h], L = 3.1, w = 1.55, q = Array.from({ length: 22 }, (_, k) => { const a = k / 22 * TAU; return pr(p.map((v, j) => v + f[j] * L + (rt[j] * Math.cos(a) * 1.25 + up[j] * Math.sin(a)) * w)); });
-        g.fillStyle = `rgba(${ICE},.30)`; for (let k = 0; k < 22; k++) { const m = q[(k + 1) % 22]; g.globalAlpha = .28; g.beginPath(); g.moveTo(s[0], s[1]); g.lineTo(q[k][0], q[k][1]); g.lineTo(m[0], m[1]); g.closePath(); g.fill(); } g.globalAlpha = 1; }]);
+        g.fillStyle = `rgba(${ICE},.30)`; g.beginPath(); for (let k = 0; k < 22; k++) { const m = q[(k + 1) % 22], ar = (q[k][0] - s[0]) * (m[1] - s[1]) - (m[0] - s[0]) * (q[k][1] - s[1]); g.moveTo(s[0], s[1]); ar > 0 ? (g.lineTo(q[k][0], q[k][1]), g.lineTo(m[0], m[1])) : (g.lineTo(m[0], m[1]), g.lineTo(q[k][0], q[k][1])); g.closePath(); } g.fill(); }]);
       items.push([s[3], () => { line(p, [p[0], p[1], 0], `rgba(${INK},.13)`, px); trail(b, INK, 1.1, S * .10); if (aim[0] > 0) { g.setLineDash([S * .16, S * .16]); line(p, aim, `rgba(${INK},.55)`, px * 1.3); g.setLineDash([]); const a = pr(aim), c = S * .15; g.strokeStyle = `rgba(${INK},.75)`; g.lineWidth = px * 1.5; g.beginPath(); g.moveTo(a[0] - c, a[1] - c); g.lineTo(a[0] + c, a[1] + c); g.moveTo(a[0] + c, a[1] - c); g.lineTo(a[0] - c, a[1] + c); g.stroke(); }
         const k = S * s[2], R = .40; g.strokeStyle = g.fillStyle = `rgb(${INK})`; g.lineWidth = k * .08; for (const [u, v] of [[1, 1], [-1, 1], [-1, -1], [1, -1]]) { const m = pr([p[0] + u * R * .72, p[1] + v * R * .72, p[2]]); g.beginPath(); g.moveTo(s[0], s[1]); g.lineTo(m[0], m[1]); g.stroke(); g.beginPath(); g.ellipse(m[0], m[1], k * .24, k * .13, 0, 0, TAU); g.stroke(); } g.beginPath(); g.arc(s[0], s[1], k * .17, 0, TAU); g.fill(); }]); });
     items.sort((a, b) => b[0] - a[0]).forEach(i => i[1]());

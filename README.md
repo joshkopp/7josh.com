@@ -14,10 +14,13 @@ Every colour is one of the logo's three (navy `#0a0f19`, ice `#a9c6d8`, foam `#e
 Plain HTML, CSS and JavaScript with no build step and no libraries, hosted on GitHub Pages. In `drops/`:
 
 - `shaders.js` draws the page and the drops. Each drop is a lens that bends the page under it, with the light going in on one side and out on the other.
-- `app.js` moves them: the drop with a job, the crowd, and the few on the page that sometimes get heavy and run.
+- `app.js` runs the scenes: the drop with a job, the crowd, and the few on the page that sometimes get heavy and run.
+- `ink-words.js` writes the words, each into its own small picture in the page.
 - `demos.js` draws the two demos from the recordings in `demo-data.js`, only while they're on screen.
 - `page.js` is the page around it: links, the "used by" count, moving around.
 - `bake/ink.py` works out how each word is written. It finds the middle line of every letter, walks it like a pen would and saves when each bit of ink appears (`ink.webp`, `ink.js`).
+
+The opening scenes are timed moves, not tied to how far you've scrolled. One push starts a scene, the page travels with it, and it always plays to the end. Everyone's path is a formula of time worked out on the GPU, so it's smooth at any refresh rate. Below the first project, scrolling is left alone. The handwriting and the drops sit in the page itself, so nothing slides against anything else when you scroll.
 
 It lowers its own resolution to stay smooth and stops when the tab is hidden. With reduced motion or data saver on, or without WebGL2 or JavaScript, the same page shows as a still.
 
