@@ -2,16 +2,22 @@
 
 All my links in one place: [7josh.com](https://7josh.com).
 
-The logo is a 7 with a dot, which makes it a j. The home page is ink under shallow water. "hey, i'm josh" writes itself in handwriting, and the dot of the j is a real drop of water that falls in last. Your pointer leaves ripples that bend the letters. Below it are the two current projects, by name with a line about each. Then pale water gives way to deep water for the links, and at the very end the drop dots the i in the signature.
+The logo is a 7 with a dot, which makes it a j. On the home page that dot is a drop of water, and drops run through everything:
+
+1. "hey, i'm josh" writes itself, and a drop falls in as the dot of the j.
+2. Scroll and that drop hits the page as ink and bursts into one drop for every person in the "used by" count. They gather into the number itself. The count is live, and the number of drops always matches it.
+3. **Autonomous Tag** and **Beam** each run inside a big drop, and clicking anywhere on one opens it. Neither demo is made up: Tag plays back a real round from `tag/engine.js`, and Beam flashes real codes recorded from its own page.
+4. Every link has its icon in a drop, and the last drop dots the i in the signature.
 
 Every colour is one of the logo's three (navy `#0a0f19`, ice `#a9c6d8`, foam `#e6e9e9`) or a shade between them. The handwriting is Nothing You Could Do, the plain text is Familjen Grotesk, and Martian Mono is there for the other pages. All are SIL Open Font License and self-hosted in `/fonts`. The link icons are Bootstrap Icons (MIT License).
 
-Plain HTML, CSS and JavaScript with no build step and no libraries, hosted on GitHub Pages. In `water/`:
+Plain HTML, CSS and JavaScript with no build step and no libraries, hosted on GitHub Pages. In `drops/`:
 
-- `shaders.js` is the water. Ripples are a wave equation solved on the GPU. The light on the floor is worked out properly: a sheet of rays is bent by the surface and gets brighter where they bunch up. Then the page is drawn looking down through all of it, bent by the same surface.
-- `app.js` runs it: what touches the water, where the drop goes, when each word gets written. The words on the page are still real text underneath, for reading, selecting and tapping.
+- `shaders.js` draws the page and the drops. Each drop is a lens that bends the page under it, with the light going in on one side and out on the other.
+- `app.js` moves them: the drop with a job, the crowd, and the few on the page that sometimes get heavy and run.
+- `demos.js` draws the two demos from the recordings in `demo-data.js`, only while they're on screen.
 - `page.js` is the page around it: links, the "used by" count, moving around.
-- `bake/ink.py` works out how each word is written. It finds the middle line of every letter, walks it like a pen would (going straight on at crossings, dotting i's last) and saves when each bit of ink appears (`ink.webp`, `ink.js`).
+- `bake/ink.py` works out how each word is written. It finds the middle line of every letter, walks it like a pen would and saves when each bit of ink appears (`ink.webp`, `ink.js`).
 
 It lowers its own resolution to stay smooth and stops when the tab is hidden. With reduced motion or data saver on, or without WebGL2 or JavaScript, the same page shows as a still.
 
