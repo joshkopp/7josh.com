@@ -14,9 +14,10 @@ import { BODY, g as GR } from './drone.js';
 import { HABITS } from './habits.js';
 const { ROOM, R, ENV } = G;
 
-export const STORIES = 24, FUTURES = 12, STEP = 1 / 30, STEPS = 36; // how many stories it keeps, futures it plays out, and how finely and far
+export const STORIES = 24, FUTURES = 12, STEP = 1 / 30, STEPS = 36, OWN = 3, SPREAD = 22; // how many stories it keeps, futures it plays out, and how finely and far
 export const WAIT = 0.25; // s, how long after seeing something the reds act on it (also learned: this fits what they do best)
-const WAYS = 24, S = 22; // ways to go that it tells apart, and numbers per story: where 3, how fast 3, its up 3, how it rolls 3, push 1, | heading it wants 3, heading it asks for 3, since when 1, just dodged 1, how likely 1
+export const SIZE = 23; // numbers per story: where 3, how fast 3, its up 3, how it rolls 3, push 1, | heading it wants 3, heading it asks for 3, since when 1, just dodged 1, how likely 1, | holding the stick 1
+const WAYS = 24, S = SIZE, HOLD = 0.025, lets = (age) => 0.1 / (age + 0.6); // ways to go that it tells apart. HOLD: how much each picture believes it may be holding the stick, lets: the chance it lets go in the next tenth of a second. The longer it's been holding, the longer it'll go on
 
 // ---------------- flying in its head ----------------
 // Everybody has the same drone, so it can imagine anyone's: the same flight controller, motors and drag as the real thing
@@ -105,6 +106,9 @@ export function likely(w, t, p, v, dodged) {
 // it asks its flight controller for top speed that way. How fast it goes up and down at most is something it was seen doing
 const ask = new Float64Array(3);
 function asks(A, o, top, climb, sink, k) {
+  if (A[o + 22]) { // holding the stick: what it wants swings round with it, always as far off straight ahead as before
+    const x = A[o + 3], y = A[o + 4], z = A[o + 5], sp = Math.sqrt(x * x + y * y + z * z); if (sp > 3) { const ux = x / sp, uy = y / sp, uz = z / sp, d = A[o + 13] * ux + A[o + 14] * uy + A[o + 15] * uz, nx = A[o + 13] - ux * d, ny = A[o + 14] - uy * d, nz = A[o + 15] - uz * d, l = Math.sqrt(nx * nx + ny * ny + nz * nz), c = A[o + 22] - 2; if (l > 1e-4) { const q = Math.sqrt(Math.max(0, 1 - c * c)) / l; A[o + 13] = ux * c + nx * q; A[o + 14] = uy * c + ny * q; A[o + 15] = uz * c + nz * q; } }
+  }
   A[o + 16] += (A[o + 13] - A[o + 16]) * k; A[o + 17] += (A[o + 14] - A[o + 17]) * k; A[o + 18] += (A[o + 15] - A[o + 18]) * k;
   const s = top / (Math.sqrt(A[o + 16] * A[o + 16] + A[o + 17] * A[o + 17] + A[o + 18] * A[o + 18]) + 1e-6), z = A[o + 18] * s; ask[0] = A[o + 16] * s; ask[1] = A[o + 17] * s; ask[2] = z < -sink ? -sink : z > climb ? climb : z;
 }
@@ -112,15 +116,17 @@ function asks(A, o, top, climb, sink, k) {
 // ---------------- what's it up to? ----------------
 // A few stories side by side: which way it wants to go and since when. Every picture, each could have turned any which way since the
 // last one. A second later most of those have died out, because they'd have it leaning differently from what the camera saw.
-const pool = new Float64Array((STORIES + WAYS) * S), eye = new Float64Array(12), KEEP = 0.28;
+const pool = new Float64Array((STORIES + WAYS + 1) * S), eye = new Float64Array(12), want = new Float64Array(3);
+// it wants to end up at top speed and it's pushing this way, so this is where it's headed
+function headed(v, up, T, top) {
+  const x = up[0] * T, y = up[1] * T, z = up[2] * T - GR, a = x * x + y * y + z * z, b = x * v[0] + y * v[1] + z * v[2], c = v[0] * v[0] + v[1] * v[1] + v[2] * v[2] - top * top, d = b * b - a * c, s = d > 0 && a > 1e-9 ? Math.max(0, (Math.sqrt(d) - b) / a) : 0;
+  want[0] = v[0] + s * x; want[1] = v[1] + s * y; want[2] = v[2] + s * z; const l = Math.sqrt(want[0] * want[0] + want[1] * want[1] + want[2] * want[2]) || 1; for (let i = 0; i < 3; i++) want[i] /= l;
+}
 export class Mind {
   constructor(A, n, t) { this.A = A; this.n = n; this.t = t; }
   clone() { return new Mind(this.A.slice(), this.n, this.t); }
   static start(t, p, v, up, T, top) {
-    const A = new Float64Array(STORIES * S); for (let i = 0; i < 3; i++) { A[i] = p[i]; A[3 + i] = v[i]; A[6 + i] = up[i]; } A[12] = T; const m = new Mind(A, 1, t), q = [up[0] * T, up[1] * T, up[2] * T - GR];
-    // it wants to end up at top speed and it's pushing this way, so this is where it's headed
-    const a = q[0] * q[0] + q[1] * q[1] + q[2] * q[2], b = q[0] * v[0] + q[1] * v[1] + q[2] * v[2], c = v[0] * v[0] + v[1] * v[1] + v[2] * v[2] - top * top, d = b * b - a * c, s = d > 0 && a > 1e-9 ? Math.max(0, (Math.sqrt(d) - b) / a) : 0; let l = 0;
-    for (let i = 0; i < 3; i++) { q[i] = v[i] + s * q[i]; l += q[i] * q[i]; } l = Math.sqrt(l) || 1; for (let i = 0; i < 3; i++) A[13 + i] = A[16 + i] = q[i] / l; A[19] = 0.2; A[21] = 1; return m;
+    const A = new Float64Array(STORIES * S); for (let i = 0; i < 3; i++) { A[i] = p[i]; A[3 + i] = v[i]; A[6 + i] = up[i]; } A[12] = T; const m = new Mind(A, 1, t); headed(v, up, T, top); for (let i = 0; i < 3; i++) A[13 + i] = A[16 + i] = want[i]; A[19] = 0.2; A[21] = 1; return m;
   }
   // a new picture: where it is, how fast, which way its up points (give or take `fuzz`), how hard it pushes
   see(t, p, v, up, T, fuzz, w) {
@@ -128,15 +134,18 @@ export class Mind {
     const px = A[0], py = A[1], pz = A[2], vx = A[3], vy = A[4], vz = A[5], k = w.past(t - dt / 2 - WAIT, eye, 0), on = facing(eye, 0, k, px, py, pz, vx, vy, vz, w.speed), H = w.habits; let n = 0, best = 0; const turn = [0, 0];
     for (let i = 0; i < this.n; i++) {
       const o = i * S, a = n * S; for (let c = 0; c < S; c++) L[a + c] = A[o + c]; if (A[o + 21] > A[best * S + 21]) best = i;
-      if (on) { const h = Math.min(0.9, Math.max(0.02, H.h[(alarm * 2 + A[o + 20]) * 8 + ageBin(A[o + 19])])) * dt * 10, g = A[o + 21] * h; turn[A[o + 20]] += g; L[a + 21] -= g; } L[a + 19] += dt; n++;
+      if (on) { const h = A[o + 22] ? lets(A[o + 19]) * dt * 10 : Math.min(0.9, Math.max(0.02, H.h[(alarm * 2 + A[o + 20]) * 8 + ageBin(A[o + 19])])) * dt * 10, g = A[o + 21] * h; turn[A[o + 20]] += g; L[a + 21] -= g; } L[a + 19] += dt; n++;
     }
     const all = turn[0] + turn[1];
     if (all > 1e-4) { // it may have turned: one new story for every way it could have gone
       const b = best * S; branch.fill(0); for (let q = 0; q < 2; q++) if (turn[q] > 1e-5) { odds(H, q, px, py, pz, w.top, w.speed); for (let j = 0; j < WAYS; j++) branch[j] += 0.9 * turn[q] * P[j]; }
       for (let j = 0; j < WAYS; j++) {
         const g = branch[j] + (0.1 * all) / WAYS; if (g < 0.006 * all) continue; const a = n * S; for (let c = 0; c < 13; c++) L[a + c] = A[b + c];
-        let x = W[j * 3] + G.gauss(w.rng) * 0.05, y = W[j * 3 + 1] + G.gauss(w.rng) * 0.05, z = W[j * 3 + 2] + G.gauss(w.rng) * 0.05; const l = 1 / Math.sqrt(x * x + y * y + z * z); L[a + 13] = x * l; L[a + 14] = y * l; L[a + 15] = z * l; L[a + 16] = A[b + 16]; L[a + 17] = A[b + 17]; L[a + 18] = A[b + 18]; L[a + 19] = dt / 2; L[a + 20] = sideways(j); L[a + 21] = g; n++;
+        let x = W[j * 3] + G.gauss(w.rng) * 0.05, y = W[j * 3 + 1] + G.gauss(w.rng) * 0.05, z = W[j * 3 + 2] + G.gauss(w.rng) * 0.05; const l = 1 / Math.sqrt(x * x + y * y + z * z); L[a + 13] = x * l; L[a + 14] = y * l; L[a + 15] = z * l; L[a + 16] = A[b + 16]; L[a + 17] = A[b + 17]; L[a + 18] = A[b + 18]; L[a + 19] = dt / 2; L[a + 20] = sideways(j); L[a + 21] = g; L[a + 22] = 0; n++;
       }
+    }
+    if (w.person) { // or it isn't after anything and just holds the stick: the same push, as seen from where it sits
+      const b = best * S, a = n * S, sp = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]); if (sp > 8) { headed(v, up, T, w.top); for (let c = 0; c < 13; c++) L[a + c] = A[b + c]; for (let c = 0; c < 3; c++) L[a + 13 + c] = L[a + 16 + c] = want[c]; L[a + 19] = 0.2; L[a + 20] = 0; L[a + 21] = HOLD; L[a + 22] = 2 + Math.max(-0.2, Math.min(0.9995, (want[0] * v[0] + want[1] * v[1] + want[2] * v[2]) / sp)); n++; }
     }
     const m = dt > 0.034 ? 2 : 1, d = dt / m, kh = 1 - Math.exp(-d / 0.06), kT = 1 - Math.exp(-d / 0.04), f2 = 1 / (fuzz * fuzz); let sum = 0;
     for (let i = 0; i < n; i++) {
@@ -151,22 +160,33 @@ export class Mind {
     this.n = keep; this.t = t;
   }
 }
-const branch = new Float64Array(WAYS), rank = new Int32Array(STORIES + WAYS);
+const branch = new Float64Array(WAYS), rank = new Int32Array(STORIES + WAYS + 1);
 
 // ---------------- what could come next? ----------------
 const herd = new Float64Array(FUTURES * S), seen = new Float64Array((STEPS + 12) * 12), counts = new Int32Array(STEPS + 12), beat = new Int32Array(FUTURES);
 // let a dozen of the stories fly on. X gets where each is, step by step. The first `lead` steps only catch up with now
-function futures(X, lead, w, rnd) {
+function futures(X, lead, w, rnd, own) {
   const N = STEPS + lead, kh = 1 - Math.exp(-STEP / 0.06), kT = 1 - Math.exp(-STEP / 0.04), H = w.habits, HZ = H.h, V = w.speed, { top, climb, sink } = w;
   for (let k = 0; k < N; k++) {
-    for (let m = 0; m < FUTURES; m++) {
+    for (let m = 0; m < own; m++) {
       const o = m * S;
-      if ((k + beat[m]) % 3 === 0 && facing(seen, k * 12, counts[k], herd[o], herd[o + 1], herd[o + 2], herd[o + 3], herd[o + 4], herd[o + 5], V) && rnd() < HZ[(alarm * 2 + herd[o + 20]) * 8 + ageBin(herd[o + 19])] * 30 * STEP) {
-        odds(H, herd[o + 20], herd[o], herd[o + 1], herd[o + 2], top, V); let q = rnd(), i = 0; while (i < WAYS - 1 && (q -= P[i]) > 0) i++; herd[o + 13] = W[i * 3]; herd[o + 14] = W[i * 3 + 1]; herd[o + 15] = W[i * 3 + 2]; herd[o + 20] = sideways(i); herd[o + 19] = 0;
+      if ((k + beat[m]) % 3 === 0 && facing(seen, k * 12, counts[k], herd[o], herd[o + 1], herd[o + 2], herd[o + 3], herd[o + 4], herd[o + 5], V) && rnd() < (herd[o + 22] ? lets(herd[o + 19]) : HZ[(alarm * 2 + herd[o + 20]) * 8 + ageBin(herd[o + 19])]) * 30 * STEP) {
+        odds(H, herd[o + 20], herd[o], herd[o + 1], herd[o + 2], top, V); let q = rnd(), i = 0; while (i < WAYS - 1 && (q -= P[i]) > 0) i++; herd[o + 13] = W[i * 3]; herd[o + 14] = W[i * 3 + 1]; herd[o + 15] = W[i * 3 + 2]; herd[o + 20] = sideways(i); herd[o + 19] = 0; herd[o + 22] = 0;
       }
       asks(herd, o, top, climb, sink, kh); fly(herd, o, ask[0], ask[1], ask[2], STEP, kT); herd[o + 19] += STEP;
       if (k >= lead) { const q = (m * STEPS + k - lead) * 3; X[q] = herd[o]; X[q + 1] = herd[o + 1]; X[q + 2] = herd[o + 2]; }
     }
+  }
+}
+
+// The habits belong to one pilot. When it's a person flying, only OWN of the dozen are stories. The rest know nothing about pilots: they keep
+// going the way it's rolling right now, give or take an odd push of SPREAD m/s^2, in pairs so together they stay centred. Against people that
+// catches sooner. Against the pilot they know it's far worse, because that one's habits are worth more than any physics
+const odd = [0, 0, 0];
+function plain(X, roll, rnd) { // roll: where it's going, a point every 0.05 s
+  for (let m = OWN; m < FUTURES; m++) {
+    const s = (m - OWN) % 2 ? -1 : 1; if (s > 0) for (let c = 0; c < 3; c++) odd[c] = G.gauss(rnd) * SPREAD;
+    for (let k = 0; k < STEPS; k++) { const t = (k + 1) * STEP, f = t / 0.05, i = Math.min(roll.length - 2, Math.floor(f)), u = Math.min(1, f - i), q = (m * STEPS + k) * 3; for (let c = 0; c < 3; c++) { const x = roll[i][c] + (roll[i + 1][c] - roll[i][c]) * u + (s * odd[c] * t * t) / 2; X[q + c] = x < R ? R : x > ROOM[c] - R ? ROOM[c] - R : x; } }
   }
 }
 
@@ -175,9 +195,9 @@ function futures(X, lead, w, rnd) {
 const mover = new Float64Array(S), kSpin = 1 - Math.exp(-STEP / 0.04);
 function path(Y, y, body, px, py, pz, V) { for (let c = 0; c < 13; c++) mover[c] = body[c]; for (let k = 0; k < STEPS; k++, y += 6) { flyPush(mover, 0, px, py, pz, V, STEP, kSpin); for (let c = 0; c < 6; c++) Y[y + c] = mover[c]; } }
 // how far off a meeting still counts: soon, only a tag does. Later there's time to correct, once it's clear which future it is
-const REACH = new Float64Array(STEPS), R2 = new Float64Array(STEPS), LATER = new Float64Array(STEPS), PUSH = 75; let when = 0;
+const REACH = new Float64Array(STEPS), R2 = new Float64Array(STEPS), LATER = new Float64Array(STEPS), PUSH = 75, LINE = 0.35; let when = 0, line = 0; // LINE: against a person, being well lined up already is worth something too
 function meets(X, m, Y, y) { // 0 to 1: how well one path meets one future. Sooner is better
-  let best = 14; for (let k = 0, a = m * STEPS * 3, b = y; k < STEPS && LATER[k] < best; k++, a += 3, b += 6) { const dx = X[a] - Y[b], dy = X[a + 1] - Y[b + 1], dz = X[a + 2] - Y[b + 2], d2 = dx * dx + dy * dy + dz * dz; let c = LATER[k]; if (d2 > R2[k]) { const e = Math.sqrt(d2) - REACH[k]; if (e > 5) continue; c += e * e * 0.694; } if (c < best) { best = c; when = k; } } return best < 14 ? Math.exp(-best) : 0;
+  let best = 14; for (let k = 0, a = m * STEPS * 3, b = y; k < STEPS && LATER[k] < best; k++, a += 3, b += 6) { const dx = X[a] - Y[b], dy = X[a + 1] - Y[b + 1], dz = X[a + 2] - Y[b + 2], d2 = dx * dx + dy * dy + dz * dz; let c = LATER[k] + (line * d2) / R2[k]; if (d2 > R2[k]) { const e = Math.sqrt(d2) - REACH[k]; if (e > 5) continue; c += e * e * 0.694; } if (c < best) { best = c; when = k; } } return best < 14 ? Math.exp(-best) : 0;
 }
 // fly somebody's last word forward by a few hundredths of a second, to where they must be by now
 export function catchUp(body, push, secs, V) { const n = Math.max(1, Math.round(secs * 60)), dt = secs / n, k = 1 - Math.exp(-dt / 0.04), p = push || [0, 0, 0]; for (let i = 0; i < n; i++) flyPush(body, 0, p[0], p[1], p[2], V, dt, k); return body; }
@@ -216,13 +236,13 @@ export class Tell {
     }
     return n;
   }
-  // me: 13 numbers. mate: { body, push } or null, as it last said over the radio. w: what's known about the red and who it can see
-  think(mind, now, me, mate, w) {
-    const { X, Y, Z, J, best, mine, theirs, rng } = this, V = this.speed, lead = Math.max(0, Math.min(11, Math.round((now - mind.t) / STEP))); this.t = now;
+  // me: 13 numbers. mate: { body, push } or null, as it last said over the radio. w: what's known about the red and who it can see. roll: where it's going if nothing changes
+  think(mind, now, me, mate, w, roll) {
+    const { X, Y, Z, J, best, mine, theirs, rng } = this, V = this.speed, lead = Math.max(0, Math.min(11, Math.round((now - mind.t) / STEP))), own = w.person && roll ? OWN : FUTURES; this.t = now; line = w.person ? LINE : 0;
     const p0 = this.push || [0, 0, 0]; path(Y, 0, me, p0[0], p0[1], p0[2], V); if (mate) { const q = mate.push || [0, 0, 0]; path(Z, 0, mate.body, q[0], q[1], q[2], V); }
     this.look(lead, now, w, Y, mate ? Z : null);
-    { const A = mind.A; let u = rng() / FUTURES, s = A[21], j = 0; for (let m = 0; m < FUTURES; m++) { while (s < u + m / FUTURES && j < mind.n - 1) s += A[++j * S + 21]; for (let c = 0; c < S; c++) herd[m * S + c] = A[j * S + c]; beat[m] = Math.floor(rng() * 3); } }
-    futures(X, lead, w, rng);
+    { const A = mind.A; let u = rng() / own, s = A[21], j = 0; for (let m = 0; m < own; m++) { while (s < u + m / own && j < mind.n - 1) s += A[++j * S + 21]; for (let c = 0; c < S; c++) herd[m * S + c] = A[j * S + c]; beat[m] = Math.floor(rng() * 3); } }
+    futures(X, lead, w, rng, own); if (own < FUTURES) plain(X, roll, rng);
     // Its word is a moment old by the time it's here. So first work out what the partner will be doing by now, then fill in around that
     theirs.fill(0);
     if (mate) {

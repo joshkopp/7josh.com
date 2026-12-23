@@ -13,6 +13,16 @@ const EDGES = []; for (let a = 0; a < 3; a++) for (const u of [0, 1]) for (const
 const RING = Array.from({ length: 25 }, (_, i) => [Math.cos((i * TAU) / 24), Math.sin((i * TAU) / 24)]);
 export const fence = (S) => { for (const [p, q, low] of EDGES) S.line([p, p.map((x, i) => (x + q[i]) / 2), q], 1, [0.62, 0.72, 0.86], low ? 0.30 : 0.13); };
 export function below(S, p, c) { const z = clamp(p[2] * 0.03, 1, 2.4); S.line([p, [p[0], p[1], 0]], 1, c, (u) => 0.34 - 0.2 * u); S.line(RING.map(([x, y]) => [p[0] + x * z, p[1] + y * z, 0.1]), 1.2, c, 0.55); } // how high is it? A line down to the ground
+// The sky has an edge, and nobody can fly past it. For whoever flies by hand it shows up as a net of lines, brighter the closer it gets
+export function rim(S, p) {
+  const far = 42, gap = 7; for (let a = 0; a < 3; a++) for (const end of a === 2 ? [ROOM[2]] : [0, ROOM[a]]) {
+    const k = step(70, 12, Math.abs(end - p[a])); if (k < 0.02) continue;
+    for (const [u, w] of [[(a + 1) % 3, (a + 2) % 3], [(a + 2) % 3, (a + 1) % 3]]) for (let i = Math.ceil(Math.max(0, p[u] - far) / gap); i * gap <= Math.min(ROOM[u], p[u] + far); i++) {
+      const x = i * gap, l = Math.sqrt(Math.max(0, far * far - (x - p[u]) ** 2)), lo = Math.max(0, p[w] - l), hi = Math.min(ROOM[w], p[w] + l); if (hi - lo < 2) continue;
+      S.line(Array.from({ length: 9 }, (_, n) => { const q = [0, 0, 0]; q[a] = end; q[u] = x; q[w] = lo + ((hi - lo) * n) / 8; return q; }), 1.2, [0.62, 0.72, 0.86], (t) => 0.62 * k * Math.max(0, 1 - Math.hypot(x - p[u], lo + (hi - lo) * t - p[w]) / far));
+    }
+  }
+}
 // newest first. eye: where the camera is, if a trail shouldn't run right through it
 export const trail = (S, L, c, eye) => { const n = L.length - 1, k = eye && L.map((p) => step(3, 13, len(sub(p, eye)))); S.line(L, (u) => 3 - 2.3 * u, c, (u) => 0.85 * (1 - u) ** 1.5 * (k ? k[Math.round(u * n)] : 1)); };
 // Dust and seeds hanging in the evening air. They stay where they are, so the faster the camera goes, the longer the streaks

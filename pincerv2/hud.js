@@ -19,18 +19,24 @@ export function lock(g, s, r, has, say, low) {
 export function aim(g, s, r, has, d, closing, low) {
   lock(g, s, r, has, '', low); const x = s[0], y = low ? s[1] + r + 24 : s[1] - r - 27, to = Math.round(Math.abs(closing)); text(g, `${d < 10 ? d.toFixed(1) : Math.round(d)} m`, x, y, 20, BONE, 'center', true); text(g, to < 2 ? 'keeping up' : closing > 0 ? `closing in, ${to} m/s` : `getting away, ${to} m/s`, x, y + 17, 12, BONE, 'center');
 }
-// something that's out of the picture: an arrow at the edge, pointing to it. box: the part of the picture nothing covers. e: where it is, seen from the camera
-export function edge(g, box, e, c, letter, say) {
-  const l = Math.hypot(e[0], e[1]) || 1, u = e[0] / l, v = -e[1] / l, cx = box[0] + box[2] / 2, cy = box[1] + box[3] / 2, k = Math.min((box[2] / 2 - 26) / Math.max(1e-6, Math.abs(u)), (box[3] / 2 - 22) / Math.max(1e-6, Math.abs(v))), x = cx + u * k, y = cy + v * k, z = 10;
+// something that's out of the picture: an arrow at the edge, pointing to it. box: the part of the picture nothing covers. e: where it is, seen from the camera. k0: how big. clear: boxes to stay out of. taken: where the other arrows are
+export function edge(g, box, e, c, letter, say, k0 = 1, clear = [], taken = []) {
+  const l = Math.hypot(e[0], e[1]) || 1, u = e[0] / l, v = -e[1] / l, cx = box[0] + box[2] / 2, cy = box[1] + box[3] / 2, k = Math.min((box[2] / 2 - 26) / Math.max(1e-6, Math.abs(u)), (box[3] / 2 - 22) / Math.max(1e-6, Math.abs(v))), z = 10 * k0, side = Math.abs(u) > Math.abs(v) * 0.6; let x = cx + u * k, y = cy + v * k; for (const q of clear) if (x > q[0] - 34 && x < q[0] + q[2] + 34 && y > q[1] - 34 && y < q[1] + q[3] + 34) y = q[1] + q[3] / 2 > cy ? q[1] - 34 : q[1] + q[3] + 34;
+  for (const [a, b] of taken) if (Math.abs(x - a) < 50 && Math.abs(y - b) < 38) { if (side) y = b + (y < b ? -38 : 38); else x = a + (x < a ? -50 : 50); } taken.push([x, y]);
   g.fillStyle = c; g.strokeStyle = NIGHT + '.6)'; g.lineWidth = 3; g.lineJoin = 'round'; g.beginPath(); g.moveTo(x + u * (z + 11), y + v * (z + 11)); g.lineTo(x + u * z - v * 9, y + v * z + u * 9); g.lineTo(x + u * z + v * 9, y + v * z - u * 9); g.closePath(); g.stroke(); g.fill();
   if (letter) { g.fillRect(x - z, y - z, 2 * z, 2 * z); g.fillStyle = '#07101d'; g.font = font(13, true); g.textAlign = 'center'; g.fillText(letter, x, y + 4.8); } else { g.beginPath(); g.arc(x, y, z * 0.8, 0, 7); g.fill(); }
-  if (say) { const side = Math.abs(u) > Math.abs(v) * 0.6; text(g, say, side ? x - Math.sign(u) * (z + 6) : x, side ? y + 4.5 : y - Math.sign(v) * (z + 8) + (v > 0 ? 0 : 9), 12, BONE, side ? (u > 0 ? 'right' : 'left') : 'center'); }
+  if (say) { text(g, say, side ? x - Math.sign(u) * (z + 6) : x, side ? y + 4.5 : y - Math.sign(v) * (z + 8) + (v > 0 ? 0 : 9), 12, BONE, side ? (u > 0 ? 'right' : 'left') : 'center'); }
 }
 export function lostAt(g, s, r) { g.setLineDash([3, 5]); under(g, 1.4, 'rgba(238,242,244,.7)', () => { g.beginPath(); g.arc(s[0], s[1], r, 0, 7); g.stroke(); }); g.setLineDash([]); }
+// flying it yourself: the stick under your thumb. t: { x0, y0 } where it went down, { x, y } how far it has been pushed, -1 to 1
+export function stick(g, t, r, say) {
+  if (t.mouse) { under(g, 1.6, 'rgba(238,242,244,.75)', () => path(g, [[t.x0, t.y0], [t.x0 + t.x * r, t.y0 - t.y * r]])); g.beginPath(); g.arc(t.x0, t.y0, 3.5, 0, 7); g.fillStyle = BONE; g.fill(); return; } // you can see a mouse, so a line will do
+  g.globalAlpha = say ? 0.75 : 1; under(g, 1.5, 'rgba(238,242,244,.6)', () => { g.beginPath(); g.arc(t.x0, t.y0, r, 0, 7); g.stroke(); }); g.beginPath(); g.arc(t.x0 + t.x * r, t.y0 - t.y * r, 25, 0, 7); g.fillStyle = 'rgba(238,242,244,.3)'; g.fill(); g.lineWidth = 2; g.strokeStyle = BONE; g.stroke(); if (say) { text(g, say, t.x0, t.y0 + r + 20, 13, BONE, 'center'); for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) arrow(g, [t.x0 + x * 30, t.y0 + y * 30], [t.x0 + x * (r - 9), t.y0 + y * (r - 9)], BONE); } g.globalAlpha = 1;
+}
 export function arrow(g, a, b, c) { const x = b[0] - a[0], y = b[1] - a[1], l = Math.hypot(x, y); if (l < 16) return; const u = x / l, v = y / l; g.fillStyle = c; g.beginPath(); g.moveTo(b[0] + u * 7, b[1] + v * 7); g.lineTo(b[0] - v * 4.6 - u * 3, b[1] + u * 4.6 - v * 3); g.lineTo(b[0] + v * 4.6 - u * 3, b[1] - u * 4.6 - v * 3); g.fill(); }
 export function ring(g, s, r, c, a) { g.globalAlpha = a; under(g, 2, c, () => { g.beginPath(); g.arc(s[0], s[1], r, 0, 7); g.stroke(); }); g.globalAlpha = 1; }
 
-// what a pilot would see in the goggles. V: the lens, x0 y0: where on the page. o: { i, zoom, speed, height, motors, dets, has, told, busy, big }
+// what a pilot would see in the goggles. V: the lens, x0 y0: where on the page. o: { i, zoom, speed, height, motors, dets, has, told, busy, big, you: is it you they're after? }
 export function goggles(g, V, x0, y0, o) {
   const { w, h } = V, big = o.big; g.save(); g.beginPath(); g.rect(x0, y0, w, h); g.clip(); g.translate(x0, y0);
   const cx = V.cx, cy = V.cy, flat = Math.hypot(V.F[0], V.F[1]) || 1e-6, tilt = Math.asin(clamp(V.F[2], -1, 1)), at = (e) => cy - V.f * Math.tan(clamp(e * DEG - tilt, -1.5, 1.5));
@@ -40,7 +46,7 @@ export function goggles(g, V, x0, y0, o) {
   } else { const y = at(0); if (y > 16 && y < h - 8) under(g, 1.1, 'rgba(238,242,244,.5)', () => { path(g, [[w * 0.12, y], [w * 0.30, y]]); path(g, [[w * 0.70, y], [w * 0.88, y]]); }); }
   under(g, 1.3, 'rgba(238,242,244,.8)', () => { path(g, [[cx - 11, cy], [cx - 5, cy]]); path(g, [[cx + 5, cy], [cx + 11, cy]]); path(g, [[cx, cy - 11], [cx, cy - 5]]); });
   for (const d of o.dets) { const s = V.see(d.p || [0, 1, 2].map((k) => V.eye[k] + d.dir[k])); if (!s) continue; if (d.p) { s[0] += d.off[0] * V.f; s[1] -= d.off[1] * V.f; } const r = clamp(d.wide * V.f * 0.5 + 5, big ? 13 : 9, 200); if (d.it) { const c = HUE[o.i]; under(g, big ? 2.4 : 1.8, c, () => { for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) path(g, [[s[0] + i * r, s[1] + j * r * 0.45], [s[0] + i * r, s[1] + j * r], [s[0] + i * r * 0.45, s[1] + j * r]]); }); } else under(g, 1, 'rgba(238,242,244,.55)', () => g.strokeRect(s[0] - 5, s[1] - 5, 10, 10)); } // everything it thinks it sees, birds and glints too
-  const p = big ? 13 : w < 220 ? 11 : 12, X = big ? V.box[0] + 16 : 0, Y = big ? V.box[1] + 6 : 0, W = big ? V.box[0] + V.box[2] - 16 : w - 7, say = o.has ? 'has it' : o.told ? `${'BA'[o.i]} has it` : o.busy ? 'lost it' : 'looking';
+  const p = big ? 13 : w < 220 ? 11 : 12, X = big ? V.box[0] + 16 : 0, Y = big ? V.box[1] + 6 : 0, W = big ? V.box[0] + V.box[2] - 16 : w - 7, it = o.you ? 'you' : 'it', say = o.has ? `has ${it}` : o.told ? `${'BA'[o.i]} has ${it}` : o.busy ? `lost ${it}` : 'looking';
   g.fillStyle = HUE[o.i]; g.fillRect(X, Y, 19, 19); g.fillStyle = '#07101d'; g.font = font(13, true); g.textAlign = 'center'; g.fillText('AB'[o.i], X + 9.5, Y + 14.2); text(g, say, X + 26, Y + 14, p); text(g, `${o.zoom.toFixed(o.zoom < 9.95 ? 1 : 0)}×`, W, Y + 14, p, BONE, 'right');
   if (!big) { text(g, `${Math.round(o.height)} m`, 7, h - 8, p); text(g, `${Math.round(o.speed)} m/s`, w - 7, h - 8, p, BONE, 'right'); }
   { const k = big ? 34 : 17, u = big ? 5 : 3, e = big ? 5 : 3, x = (big ? cx : w / 2) - 2 * u - 1.5 * e, y = big ? V.box[1] + V.box[3] - 8 : h - 7; o.motors.forEach((m, i) => { const X = x + i * (u + e); g.fillStyle = NIGHT + '.55)'; g.fillRect(X - 1, y - k - 1, u + 2, k + 2); g.fillStyle = 'rgba(238,242,244,.28)'; g.fillRect(X, y - k, u, k); g.fillStyle = BONE; g.fillRect(X, y - k * clamp(m, 0, 1), u, k * clamp(m, 0, 1)); }); } // its four motors

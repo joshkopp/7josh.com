@@ -18,6 +18,8 @@ const TUNE = {
   swing: 0.78, gas: 3.2, tu: 0.11, tr: 0.13, qr: 138,
   // path filter: how hard drones push around and for how long, how far to trust the lean, how odd a sighting may be and still count as the same drone
   one: 4.7, tone: 0.22, leanr: 0.016, gate: 36,
+  think: 1.25, act: 0.95, // reading it, and going by what was read, from this many seconds before they'd meet
+  bend: 0.2, bendT: 0.25, steady: 0.5, round: 2.5, dull: 0.06, // somebody holding the stick: from what turn rate (rad/s) and after how long it counts, when it's sure to come round again, and below what chance there's nothing left to read
   ta: 0.56, ts: 1, // how long a push lasts, and how soon a drone is back at its usual speed
   react: 0.12, tau: 0.11, // steering: its own delay, and how briskly it takes up a new course
   frame: 20, frameFar: 18, other: 0.2, around: 0.6, nearby: 3, // camera: pixels to aim for up close and far off, what other drones are worth while hunting one, how long to look around after a catch
@@ -159,7 +161,8 @@ export class Swarm {
 }
 
 export class Brain {
-  constructor({ id, map, spec, share, team, start, count, tell, habits }) {
+  constructor({ id, map, spec, share, team, start, count, tell, habits, person }) {
+    this.person = !!person; // told before take-off: this time it's a person flying, not the pilot whose habits it knows
     this.id = id; this.map = map; this.spec = spec; this.share = share; this.nav = new Nav(start, spec.nav);
     this.tracks = []; this.wasAt = [null, null]; this.log = []; // recent pictures with the memory from just before each, to slot late radio in
     this.count = count; this.caught = 0; this.hope = count; // told at the start: how many there are, not where
@@ -178,8 +181,8 @@ export class Brain {
     this.teams = team !== false; this.always = team === 'always'; this.team = false; this.fast = false; this.fastAt = -99; // may they gang up, are they, and when a red last outflew them
     this.most = 0.92 * spec.drone.power * GR; // every drone has the same motors as its own
     this.top = 2.2 * ENV.spd; this.climb = this.sink = 0.5 * this.top;
-    this.tell = tell !== false ? new Tell(spec.drone, spec.speed, 104729 * (id + 1)) : null; this.habits = habits || new Habits(); this.mateLog = []; this.move = null; this.callAt = 0; this.wasUp = null; this.spin = [0, 0, 0]; this.did = null; this.out = [];
-    this.world = { past: (t, E, e) => this.past(t, E, e), top: 0, climb: 0, sink: 0, speed: spec.speed, habits: this.habits, rng: this.rng }; this.knows();
+    this.tell = tell !== false ? new Tell(spec.drone, spec.speed, 104729 * (id + 1)) : null; this.habits = habits || new Habits(); this.mateLog = []; this.move = null; this.callAt = 0; this.wasUp = null; this.spin = [0, 0, 0]; this.did = null; this.out = []; this.runs = 0; this.cutting = null; this.bend = null; this.sharp = 0;
+    this.world = { past: (t, E, e) => this.past(t, E, e), top: 0, climb: 0, sink: 0, speed: spec.speed, habits: this.habits, rng: this.rng, person: this.person }; this.knows();
   }
   get turnA() { return TUNE.reach * authority(this.spec.drone, [0.6 * this.spec.speed, 0, 0], [0, 1, 0]); }
   get target() { return this.key === null ? null : this.tracks.find((t) => t.key === this.key) || null; }
@@ -555,12 +558,19 @@ export class Brain {
   body(p, v, up, spin, T) { return [...p, ...v, ...up, ...spin, T]; }
   call(tr, now) {
     const { p, v } = this.nav, T = this.tell, at = this.peek(tr, now).p, d = dist(at, p), m = this.teams ? this.move : null, k = m ? now - m.t : 9, mate = m && k < 0.25 && m.on && dist(add(m.on, this.off), at) < 2 * ENV.near ? m : null, md = mate ? dist(add(add(m.pos, m.vel, k), this.off), at) : Infinity;
-    if (!tr.mind || now - tr.mind.t > 0.3 || Math.min(d, md) > 43) { T.clear(); return null; }
+    // how near is near? In a chase it's metres. Coming straight at each other it's time: there's no second try
+    const shut = (q, w, r) => (!this.person ? 0 : Math.max(0, dot(sub(w, tr.v), sub(at, q)) / (r || 1))), mine = shut(p, v, d), theirs = mate ? shut(add(add(m.pos, m.vel, k), this.off), m.vel, md) : 0;
+    if (!tr.mind || now - tr.mind.t > 0.3 || (d > Math.max(43, TUNE.think * mine) && md > Math.max(43, TUNE.think * theirs))) { T.clear(); return null; }
     if (now >= this.callAt) {
       this.callAt = now + 1 / 60 - 1e-6; const me = this.body(p, v, this.wasUp, this.spin, this.pushing), pal = mate ? { push: m.push, body: catchUp(this.body(add(m.pos, this.off), m.vel, m.up, m.spin, m.pushing), m.doing, k, this.spec.speed) } : null;
-      T.think(tr.mind, now, me, pal, this.world); this.out.push({ kind: 'move', t: now, pos: p.slice(), vel: v.slice(), up: this.wasUp, spin: this.spin.slice(), pushing: this.pushing, push: T.push, doing: this.did, on: at });
+      T.think(tr.mind, now, me, pal, this.world, this.roll); this.out.push({ kind: 'move', t: now, pos: p.slice(), vel: v.slice(), up: this.wasUp, spin: this.spin.slice(), pushing: this.pushing, push: T.push, doing: this.did, on: at });
     }
-    if (!T.push || d > 28) return null; const l = len(T.push), u = mul(T.push, 1 / (l || 1)); return mul(u, Math.min(1.15 * l, authority(this.spec.drone, v, u)));
+    if (!T.push || d > Math.max(28, TUNE.act * mine) || (this.person && this.pointless(now, d, mine))) return null; const l = len(T.push), u = mul(T.push, 1 / (l || 1)); return mul(u, Math.min(1.15 * l, authority(this.spec.drone, v, u)));
+  }
+
+  // Stuck behind somebody who's faster and just keeps turning, there's nothing left to read. Then getting ahead of them is worth more
+  pointless(now, d, shut) {
+    const L = this.tell.mine, B = this.bend; let h = 0; for (const m of L) h += m / L.length; if (h > TUNE.dull || !B || !B.way || now - B.since < TUNE.steady || d < 5 || d < 1.25 * shut) this.sharp = now; return now - this.sharp > 0.25;
   }
 
   // ---- working together ----
@@ -603,6 +613,36 @@ export class Brain {
     const T = TUNE, V = this.spec.speed, at = now + T.ahead, e = this.peek(tr, at), x = this.bolt(e), team = this.pair(at), me = team[0], far = team[1] ? dist(team[1].p, e.p) : Infinity, h = 0.3 * ENV.near;
     const cost = (p) => { const d = dist(p, e.p); team[0] = { p, v: me.v }; return this.headStart(x, team) + (T.pull * d + T.nearer * Math.min(d, far)) / V; };
     const g = [0, 1, 2].map((i) => { const a = me.p.slice(), b = me.p.slice(); a[i] += h; b[i] -= h; return (cost(a) - cost(b)) / (2 * h); }); return mul(g, -V / (len(g) || 1)); // straight down the slope
+  }
+
+  // Which way has it been turning, how fast, and since when? People fly in circles. w: rad/s, to the left is positive
+  watchTurn(tr, now) {
+    const B = this.bend, a = Math.atan2(tr.v[1], tr.v[0]); if (!B || B.key !== tr.key || now - B.t > 0.5) { this.bend = { key: tr.key, w: 0, a, t: tr.t, way: 0, since: now }; return; } // not seen for a while: start over
+    const dt = tr.t - B.t; if (dt < 0.02) return; const d = Math.atan2(Math.sin(a - B.a), Math.cos(a - B.a)); if (Math.hypot(tr.v[0], tr.v[1]) > 8) B.w += (d / dt - B.w) * (1 - Math.exp(-dt / TUNE.bendT)); B.a = a; B.t = tr.t;
+    const way = B.w > TUNE.bend ? 1 : B.w < -TUNE.bend ? -1 : 0; if (way !== B.way) { B.way = way; B.since = now; }
+  }
+  // Against a person: it's running and both of them are behind it, or it keeps flying round in a circle. Either way following it goes nowhere,
+  // because it's faster. But then it's easy to tell where it'll be. So whoever can get onto that path first stops chasing, flies straight across
+  // and then comes back along it, right at the red. Crossing it at the right moment would be a matter of luck. Head-on, only the line has to be right
+  ahead(tr, now) {
+    const V = this.spec.speed, A = this.turnA, e = this.peek(tr, now), sp = len(e.v), team = this.pair(now), gone = () => { this.runs = 0; this.cutting = null; return null; }; if (team.length < 2 || sp < 0.65 * V) return gone(); const B = this.bend, held = B && B.way ? now - B.since : 0, steady = held > TUNE.steady;
+    if (!steady) { const u = mul(e.v, 1 / sp), far = team.map((q) => dist(q.p, e.p)), nose = team.map((q, i) => dot(sub(q.p, e.p), u) / (far[i] || 1)); if (nose[1] > 0.4 || (!this.cutting && (nose[0] > 0.25 || Math.min(...far) < 9))) return gone(); } // one of them is in front of it already
+    this.runs = this.runs || now; if (now - this.runs < 0.3) return null;
+    // when could somebody be on its path with a second to spare? As a number of quarter seconds, or none at all
+    const P = this.course(e.p, e.v, Math.max(sp, this.top), steady ? B.w : 0, held + 0.6), spot = (q, from) => { for (let k = from; k < P.length; k++) { const T = (k + 1) * 0.25; if (flyTime(q.p, q.v, V, A, P[k][0], P[k][1], P[k][2]) <= T - Math.min(1.1, 0.4 * T)) return k; } return -1; }, to = (k) => mul(unit(sub(P[k], team[0].p)), V), [mine, other] = team.map((q) => spot(q, 0)), T = (k) => (k < 0 ? 99 : (k + 1) * 0.25), m = T(mine) - (this.cutting ? 1 : 0), first = mine >= 0 && (Math.abs(m - T(other)) < 0.15 ? !this.id : m <= T(other));
+    if (first) { this.cutting = P[mine]; return to(mine); } this.cutting = null;
+    if (held < TUNE.round || other < 0) return null; const k = spot(team[0], other + 5); return k < 0 ? null : to(k); // it's sure to come round again, so the other one waits at the next spot along
+  }
+  // where it gets to if it keeps doing what it does: round and round at w for `hold` more seconds, then straight on, and along the edge once it
+  // gets there. Every quarter second for 12 s
+  course(p0, v0, top, w, hold) {
+    const p = p0.slice(), W = 0.8 * (this.turnA / top), M = 42, out = []; let a = Math.atan2(v0[1], v0[0]), sp = w ? len(v0) : top, z = clamp(v0[2] / (len(v0) || 1), -0.9, 0.9), side = 0; const room = (b) => { const x = Math.cos(b), y = Math.sin(b); return Math.min(x > 1e-6 ? (ROOM[0] - p[0]) / x : x < -1e-6 ? -p[0] / x : 1e9, y > 1e-6 ? (ROOM[1] - p[1]) / y : y < -1e-6 ? -p[1] / y : 1e9); };
+    for (let k = 0; k < 96; k++) {
+      const bent = w && k * 0.125 < hold; if (bent) a += w * 0.125; else sp += (top - sp) * 0.15; const r = room(a);
+      if (r < (bent ? 0.5 * M : M)) { side = side || (room(a + 0.8) > room(a - 0.8) ? 1 : -1); a += side * W * 0.125; } else side = 0;
+      z *= 0.93; const c = Math.sqrt(1 - z * z) * sp * 0.125; p[0] = clamp(p[0] + Math.cos(a) * c, 3, ROOM[0] - 3); p[1] = clamp(p[1] + Math.sin(a) * c, 3, ROOM[1] - 3); p[2] = clamp(p[2] + z * sp * 0.125, 6, ROOM[2] - 6); if (k % 2) out.push(p.slice());
+    }
+    return out;
   }
 
   // ---- looking ----
@@ -660,12 +700,13 @@ export class Brain {
     const lost = tr && this.swarms.get(tr.key);
     if (lost) { goal = this.aim = this.hunt(lost) || lost.p; this.roll = null; this.hit = null; this.rollT = 0; }
     else if (tr) { // re-solve the catch with the latest picture
+      if (this.person) this.watchTurn(tr, now);
       if (now - this.rollT > 0.024 || this.rollN !== tr.hits) { this.roll = this.rollout(tr, now); this.rollT = now; this.rollN = tr.hits; this.hit = this.intercept(this.roll); }
       goal = this.aim = this.hit.p; vf = this.hit.vf;
     }
     if (lost) { const e = sub(goal, pos); return push(mul(unit(e), speed * (this.pace || 1))); }
     if (vf && this.tell) { const a = this.call(tr, now); if (a) return a; }
-    if (vf && this.team && dist(tr.p, pos) > TUNE.grab * ENV.near) { if (now >= this.trapAt) { this.trapAt = now + 1 / 40 - 1e-6; this.squeeze = this.trap(tr, now); } return push(this.squeeze); }
+    if (vf && this.team && dist(tr.p, pos) > TUNE.grab * ENV.near) { if (now >= this.trapAt) { this.trapAt = now + 1 / 40 - 1e-6; this.squeeze = (this.person && this.ahead(tr, now)) || this.trap(tr, now); } return push(this.squeeze); }
     if (vf && dist(tr.p, pos) < TUNE.stick * ENV.near) { // close: stop thinking about a meeting point, stay on it
       // match the velocity it's about to have and add all the closing speed that's left, straight along the line
       // between them. If that line stops turning, the two must meet

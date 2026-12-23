@@ -34,7 +34,7 @@ export class View {
 // Right behind one of ours, always looking past it at what it's after. The drone stays put in the picture and the world swings around
 // it, a moment late, so every dodge shows
 export class Tail {
-  constructor() { this.L = null; }
+  constructor(give = 0.45) { this.L = null; this.give = give; } // give: how far a hard push may shift it in the picture, m
   // me, v: the one it rides behind. it: what that one is after, or null. px: how many pixels wide it should look. turn, tip: where somebody dragged the view to
   follow(me, v, it, dt, ds, f, px, turn = 0, tip = 0) {
     const sp = len(v), want = it && dist(it, me) > 0.4 ? sub(it, me) : sp > 4 ? v : this.L || [1, 0, 0], l = len(want) || 1, z = clamp(want[2] / l, -0.88, 0.88), m = Math.sqrt(1 - z * z) / (Math.hypot(want[0], want[1]) || 1e-6), to = [want[0] * m, want[1] * m, z];
@@ -42,7 +42,7 @@ export class Tail {
     const k = 1 - Math.exp(-ds / 0.08), pull = v.map((x, i) => (x - this.was[i]) / 0.08); for (let i = 0; i < 3; i++) this.was[i] += (v[i] - this.was[i]) * k; // how hard it's pushing right now
     const a = Math.atan2(this.L[1], this.L[0]) + turn, e = clamp(Math.asin(this.L[2]) + tip, -1.25, 1.25), c = Math.cos(e), B = basis([c * Math.cos(a), c * Math.sin(a), Math.sin(e)]);
     this.roll += (clamp(dot(pull, B.R) / 75, -1, 1) * 0.28 - this.roll) * (1 - Math.exp(-ds / 0.16)); f *= 1 - 0.16 * clamp(sp / 50, 0, 1); // faster looks wider
-    const back = (SPAN * f) / px, up = back * 0.36, t = 0.115, eye = me.map((x, i) => x - B.F[i] * back + B.U[i] * up - clamp(pull[i] * 0.0055, -0.45, 0.45)); eye[2] = Math.max(0.7, eye[2]);
+    const back = (SPAN * f) / px, up = back * 0.36, t = 0.115, eye = me.map((x, i) => x - B.F[i] * back + B.U[i] * up - clamp(pull[i] * 0.0122, -1, 1) * this.give); eye[2] = Math.max(0.7, eye[2]);
     return { eye, F: B.F.map((x, i) => x * Math.cos(t) - B.U[i] * Math.sin(t)), roll: this.roll, f };
   }
 }
@@ -54,7 +54,7 @@ export class Orbit {
 // The one the picture is really taken from. When it changes hands it flies over instead of jumping, and never takes its eyes off the red
 export class Shot {
   constructor() { this.cut(); }
-  cut() { this.what = this.at = null; this.u = 1; this.speed = [0, 0, 0]; }
+  cut() { this.what = this.at = this.now = null; this.u = 1; this.speed = [0, 0, 0]; }
   // what: whose view this is. P: { eye, F, roll, f }. secs: how long it takes to get there. V: the size of the picture. at: the red, or where one was
   take(what, P, dt, secs, V, at) {
     if (this.u < 1 && this.at && dist(at, this.at) > 12) for (let i = 0; i < 3; i++) this.from.off[i] += this.at[i] - at[i]; this.at = at.slice(); // a new red somewhere else is no reason to jerk its head around

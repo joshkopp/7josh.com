@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Pincer V2 | 7josh</title>
-<meta name="description" content="Two drones work together to catch a faster one, live in your browser. Real quadcopter physics, and all they get is their own cameras, sensors and a radio.">
+<meta name="description" content="Two drones work together to catch a faster one, live in your browser. Fly it yourself and try to escape. Real quadcopter physics, and all they get is their own cameras, sensors and a radio.">
 <link rel="canonical" href="https://7josh.com/pincerv2/">
 <meta name="theme-color" content="#0b1220">
 <meta name="color-scheme" content="dark">
@@ -14,7 +14,7 @@
 <meta property="og:url" content="https://7josh.com/pincerv2/">
 <meta property="og:title" content="Pincer V2">
 <meta property="og:site_name" content="7josh">
-<meta property="og:description" content="Two drones work together to catch a faster one, live in your browser.">
+<meta property="og:description" content="Two drones work together to catch a faster one, live in your browser. Fly it yourself and try to escape.">
 <meta property="og:image" content="https://7josh.com/pincerv2/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -36,6 +36,8 @@
 <link rel="modulepreload" href="./panel.js">
 <link rel="modulepreload" href="./results.js">
 <link rel="modulepreload" href="./sound.js">
+<link rel="modulepreload" href="./escape.js">
+<link rel="modulepreload" href="./stick.js">
 <script>window.goatcounter={path:function(p){return location.host+p}}</script>
 <script data-goatcounter="https://joshkopp.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 <style>
@@ -83,6 +85,16 @@ canvas{display:block}
 dl{margin:10px 0 0;max-width:46em}dt{font-weight:700;margin-top:18px}dd{margin:4px 0 0;color:#d3dbe5}code{font:inherit;color:var(--bone);background:#16223a;border-radius:4px;padding:2px 8px;-webkit-box-decoration-break:clone;box-decoration-break:clone}dd>code:first-child{display:block;width:fit-content;max-width:100%;margin-bottom:7px;overflow-wrap:anywhere}.math{margin-top:30px}
 details{margin-top:12px}summary{cursor:pointer;width:max-content;color:var(--soft);padding:9px 0}table{border-collapse:collapse;font-size:15px}th,td{text-align:right;padding:6px 0 6px 26px;font-weight:400}th:first-child,td:first-child{text-align:left;padding-left:0}thead th{color:var(--soft)}tbody tr{border-top:1px solid var(--rule)}
 
+/* flying red yourself */
+.me,.fly .see{display:none!important}.fly .me{display:inline!important}
+#fly{flex:none;height:44px;padding:0 18px;border-radius:6px;background:var(--r);color:#07101d;font-weight:700;white-space:nowrap}.fly #fly{background:rgba(7,12,22,.58);color:var(--bone)}
+.fly .cam{cursor:default;pointer-events:none}.fly #stage{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.fly #hud{touch-action:none;cursor:default}
+#card{position:absolute;inset:0;display:grid;place-items:end center;padding:20px 16px calc(18px + var(--sb));pointer-events:none}@media (min-width:641px){#card{place-items:start;padding:86px 0 0 calc(var(--g) + var(--sl))}}#card[hidden]{display:none}
+#card>div{pointer-events:auto;width:min(410px,100%);padding:24px 26px 14px;border-radius:8px;background:rgba(9,15,27,.93)}#card h2{font-size:32px;letter-spacing:-.015em;line-height:1.15}#card p{margin-top:9px;font-size:16px;line-height:1.5;color:#d3dbe5}#card .go{margin-top:20px}
+#cv{width:100%;height:92px;margin-top:16px}#cv[hidden]{display:none}#cs{display:block;width:100%;height:48px;margin-top:2px;color:var(--soft)}
+#how .go{width:auto;padding:0 28px;background:var(--r)}
+#brake{display:none;position:absolute;right:calc(22px + var(--sr));bottom:calc(30px + var(--sb));width:92px;height:92px;border-radius:50%;background:rgba(7,12,22,.5);border:2px solid rgba(238,242,244,.75);font-weight:700;touch-action:none;-webkit-touch-callout:none}#brake.down{background:var(--bone);color:#07101d}.thumbs.air #brake{display:block}
+
 /* settings */
 dialog{position:fixed;inset:0 0 0 auto;width:min(384px,100vw);max-width:none;height:100%;max-height:none;margin:0;padding:calc(14px + var(--st)) 24px calc(26px + var(--sb));border:0;background:#121b2c;color:var(--bone);overflow:auto;overscroll-behavior:contain}
 dialog::backdrop{background:rgba(4,8,16,.45)}
@@ -96,18 +108,25 @@ input[type=range]::-webkit-slider-runnable-track{height:4px;background:var(--c);
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:28px;margin-top:-12px;border-radius:3px;background:var(--bone);border:0}input[type=range]::-moz-range-thumb{width:16px;height:28px;border-radius:3px;background:var(--bone);border:0}
 .go{width:100%;height:50px;margin-top:24px;border-radius:6px;background:var(--bone);color:#07101d;font-weight:700}
 
-.flat #sky,.flat #hud,.flat .cam,.flat #panel,.flat .tools,.flat #score{display:none}.flat #top{grid-template-columns:minmax(0,1fr);height:50vh;min-height:0}
+.flat #sky,.flat #hud,.flat .cam,.flat #panel,.flat .tools,.flat #score,.flat #fly,.flat #card,.flat #now{display:none}.flat #top{grid-template-columns:minmax(0,1fr);height:50vh;min-height:0}
 @media (max-width:900px){
   #top{display:block;height:auto;min-height:0}#stage{height:76vh;height:76svh;min-height:500px;max-height:900px}
   #panel{overflow:visible;padding:18px var(--g) 8px;gap:18px;max-width:640px;margin:0 auto}#math{display:block}#dial{height:min(74vw,320px);max-height:none}#sums div{padding:6px 0;font-size:15px}
   .steps{grid-template-columns:minmax(0,1fr)}
 }
 @media (max-width:640px){
-  .top{flex-wrap:wrap;gap:4px 12px;padding-bottom:26px;padding-top:calc(10px + var(--st))}#score{order:3;flex-basis:100%;display:flex;align-items:baseline;gap:10px;text-align:left}#score b{font-size:22px}#score #time{min-width:0}.name p{font-size:12.5px}.tools span{display:none}.tools{gap:6px}
+  .top{flex-wrap:wrap;gap:4px 12px;padding-bottom:26px;padding-top:calc(10px + var(--st))}#score{order:3;flex:1 1 calc(100% - 160px);display:flex;align-items:baseline;gap:10px;text-align:left;white-space:nowrap}#fly{order:4;padding:0 14px}#score b{font-size:22px}#score #time{min-width:0}.name p{font-size:12.5px}.tools span{display:none}.tools{gap:6px}
   .cam{width:calc(50% - var(--g) - 4px);aspect-ratio:3/2;bottom:calc(12px + var(--sb))}#say{left:var(--g);right:var(--g);bottom:calc(12px + (50vw - var(--g) - 4px)*.6667 + 12px);font-size:17px}#say.got{transform:scale(1.3)}
 }
 @media (min-width:641px) and (max-width:1180px){#say{left:var(--g);right:var(--g);bottom:calc(var(--g) + var(--sb) + 174px)}#say.got{transform:scale(1.3)}}
 @media (max-height:500px) and (orientation:landscape){#stage{height:100svh;min-height:300px}.name p{display:none}.cam{width:170px;bottom:12px}#say{bottom:14px;font-size:16px}.top{padding-top:8px}}
+@media (min-width:641px) and (max-width:780px),(min-width:901px) and (max-width:1140px){.name p{display:none}}
+/* thumbs need the bottom of the picture, so the cameras move up */
+.thumbs .cam{bottom:auto;top:calc(var(--st) + 82px);width:clamp(112px,31%,210px);aspect-ratio:3/2}.thumbs #say{bottom:auto;top:calc(var(--st) + 82px);left:calc(clamp(112px,31%,210px) + var(--g) + 14px);right:calc(clamp(112px,31%,210px) + var(--g) + 14px);transform-origin:50% 0}
+@media (max-width:900px){.fly{overflow:hidden}.fly #stage{height:100svh;max-height:none}}
+@media (max-width:640px){.thumbs .cam{top:calc(var(--st) + 114px)}.thumbs #say{left:var(--g);right:var(--g);top:calc(var(--st) + 114px + 20.7vw + 10px)}.thumbs .name p{display:none}}
+@media (max-height:500px) and (orientation:landscape){.thumbs .cam{top:calc(var(--st) + 58px);width:132px}.thumbs #say{top:calc(var(--st) + 62px);left:170px;right:170px}#card>div{padding:14px 22px 6px}#card h2{font-size:25px}#card p{margin-top:4px;font-size:14.5px}#card .go{margin-top:12px;height:44px}#cv{height:64px;margin-top:8px}#cs{height:40px}#card{place-items:center start;padding:52px 0 6px calc(var(--g) + var(--sl))}#card>div{background:#0b1220}.ask #say{visibility:hidden}#brake{width:82px;height:82px;bottom:18px}}
+@media (min-width:641px) and (min-height:501px){.thumbs #card{padding-top:calc(var(--st) + 244px)}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}#dial,#sums,#say{transition:none}}
 </style>
 </head>
@@ -120,6 +139,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
       <a class="logo" href="/" aria-label="7josh, home"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M36 22H80L56.5 63C50.5 73.4 40 89 23 80"/><circle cx="22" cy="22" r="7"/></svg></a>
       <div class="name"><h1>Pincer V2</h1><p>Two drones work together to catch a faster one.</p></div>
       <p id="score"><b><span id="time">0.0</span> s</b><span id="count">none caught yet</span></p>
+      <button id="fly">Try to escape</button>
       <div class="tools">
         <button id="play" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
         <button id="open" aria-haspopup="dialog" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h9M18 7h3M3 17h3M12 17h9"/><circle cx="15" cy="7" r="3"/><circle cx="9" cy="17" r="3"/></svg><span>Settings</span></button>
@@ -128,6 +148,11 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
     <button class="cam" id="ca" aria-pressed="false" aria-label="Fly with A"></button>
     <button class="cam" id="cb" aria-pressed="false" aria-label="Fly with B"></button>
     <p id="say">&nbsp;</p>
+    <button id="brake" tabindex="-1">Brake</button>
+    <div id="card" role="dialog" aria-labelledby="ct" hidden><div>
+      <h2 id="ct"></h2><div id="cp"></div><canvas id="cv" role="img" aria-label="Your time next to 360 simulated pilots’" hidden></canvas>
+      <button class="go" id="cg">Start</button><button id="cs">Back to watching</button>
+    </div></div>
   </section>
   <aside id="panel" aria-label="What they’re working out">
     <canvas id="track" role="img" aria-label="How far A and B are from red"></canvas>
@@ -138,9 +163,9 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
     </div>
     <div class="with">
       <h2>What they have to go on</h2>
-      <div id="know"><div class="r"><span>Where red is</span><b id="kr">–</b></div><div class="a"><span>Where A thinks it is</span><b id="ka">–</b></div><div class="b"><span>Where B thinks it is</span><b id="kb">–</b></div><div><span>Their newest picture</span><b id="kp">–</b></div><div><span>What the radio says</span><b>60 ms late</b></div></div>
+      <div id="know"><div class="r"><span class="see">Where red is</span><span class="me">Where you are</span><b id="kr">–</b></div><div class="a"><span>Where A thinks it is</span><b id="ka">–</b></div><div class="b"><span>Where B thinks it is</span><b id="kb">–</b></div><div><span>Their newest picture</span><b id="kp">–</b></div><div><span>What the radio says</span><b>60 ms late</b></div></div>
     </div>
-    <div class="meanwhile">
+    <div class="meanwhile see">
       <h2>Racing the first Pincer</h2><p>V1 is hunting in its own copy of this sky.</p>
       <div class="lanes"><span>V2</span><span>V1</span><canvas id="race" aria-hidden="true"></canvas><div><b id="r0">0</b><i id="e0"></i></div><div><b id="r1">0</b><i id="e1"></i></div></div>
     </div>
@@ -166,6 +191,11 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
     </dl>
   </details>
 
+  <h2>Can you get away?</h2>
+  <p>You can fly red yourself. It has the same motors as always and it’s faster than both of them, so it sounds easy. Nine kinds of simulated pilots flew it 40 times each, with your controls and eyes as slow as a person’s. Half were caught within <span id="half"></span> seconds, and only one in twenty made it past <span id="few"></span>.</p>
+  <p>A and B are told that a person is flying, and nothing else. People don’t have red’s habits, so they trust physics over habit: where can those motors still take you? And if you just run, or keep flying in circles, one of them cuts across and meets you head-on.</p>
+  <button class="go" id="now">Try to escape</button>
+
   <h2>Compared to the first Pincer</h2>
   <p>Same drones, same cameras, same skies. <span id="gain"></span></p>
   <div id="plot"></div>
@@ -182,10 +212,10 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
 
 <dialog id="set" aria-labelledby="st">
   <header><h2 id="st">Settings</h2><button class="x" id="shut" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></header>
-  <fieldset><legend>Watch from</legend><div class="seg"><label><input type="radio" name="view" value="chase" checked>Chase</label><label><input type="radio" name="view" value="above">Above</label><label><input type="radio" name="view" value="a">A</label><label><input type="radio" name="view" value="b">B</label></div></fieldset>
+  <fieldset class="see"><legend>Watch from</legend><div class="seg"><label><input type="radio" name="view" value="chase" checked>Chase</label><label><input type="radio" name="view" value="above">Above</label><label><input type="radio" name="view" value="a">A</label><label><input type="radio" name="view" value="b">B</label></div></fieldset>
   <fieldset><legend>How they hunt</legend><div class="seg"><label><input type="radio" name="tell" value="1" checked>Pincer V2</label><label><input type="radio" name="tell" value="">The first one</label></div></fieldset>
   <fieldset><legend>A and B</legend><div class="seg"><label><input type="radio" name="team" value="1" checked>Together</label><label><input type="radio" name="team" value="">On their own</label></div></fieldset>
-  <fieldset><legend>Reds at once</legend><div class="seg"><label><input type="radio" name="reds" value="1" checked>1</label><label><input type="radio" name="reds" value="3">3</label><label><input type="radio" name="reds" value="6">6</label></div></fieldset>
+  <fieldset class="see"><legend>Reds at once</legend><div class="seg"><label><input type="radio" name="reds" value="1" checked>1</label><label><input type="radio" name="reds" value="3">3</label><label><input type="radio" name="reds" value="6">6</label></div></fieldset>
   <fieldset><label class="lab" for="red">Red’s top speed <output id="redo"></output></label><input type="range" id="red" min="25" max="60" step="1" value="55" style="--c:var(--r)"></fieldset>
   <fieldset><label class="lab" for="blue">A and B’s top speed <output id="blueo"></output></label><input type="range" id="blue" min="25" max="60" step="1" value="45" style="--c:var(--a)"></fieldset>
   <fieldset><legend>Close calls</legend><div class="seg"><label><input type="radio" name="slow" value="1" checked>Slow motion</label><label><input type="radio" name="slow" value="">Real speed</label></div></fieldset>

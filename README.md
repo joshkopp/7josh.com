@@ -34,7 +34,7 @@ It lowers its own resolution to stay smooth and stops when the tab is hidden. Wi
 
 ## Pincer V2
 
-[7josh.com/pincerv2](https://7josh.com/pincerv2/) is two drones, A and B, working together to catch one that's faster than both of them, live in the browser. A bubble shows everywhere red can still get to first, and turns blue or green wherever A or B shuts it. Up close it gives way to twelve guesses at red's next second, in the colour of whoever can meet each one. You watch it from right behind whichever of the two is nearest, like in a chase game: it opens from above, drops in on its tail, slows down for close calls and goes once round every catch. Both of their cameras are on screen too, and tapping one shows what it sees. It grew out of Autonomous Tag, the first Pincer and The Tell, and their old links (`/tag`, `/tag/pincer`, `/tell`) end up here.
+[7josh.com/pincerv2](https://7josh.com/pincerv2/) is two drones, A and B, working together to catch one that's faster than both of them, live in the browser. A bubble shows everywhere red can still get to first, and turns blue or green wherever A or B shuts it. Up close it gives way to twelve guesses at red's next second, in the colour of whoever can meet each one. You watch it from right behind whichever of the two is nearest, like in a chase game: it opens from above, drops in on its tail, slows down for close calls and goes once round every catch. Both of their cameras are on screen too, and tapping one shows what it sees. You can also press **Try to escape** and fly red yourself. It grew out of Autonomous Tag, the first Pincer and The Tell, and their old links (`/tag`, `/tag/pincer`, `/tell`) end up here.
 
 ### The idea
 
@@ -68,14 +68,42 @@ Seconds per catch with A and B at 45 m/s, the same twelve skies for both, five m
 When the two don't work together, red at 55 m/s: 60 s for the first Pincer, 17 s for V2. With no habits learned V2 needs 27 s, so without them it's worse than the first one. It costs about three times the computing, still under a tenth of one laptop core. Looking twice at anything odd and ignoring blurred pictures gets V2 onto a new red in 1.17 ± 0.04 s instead of 1.39 ± 0.05 s.
 <!-- /race -->
 
+### Try to escape
+
+[7josh.com/pincerv2/?escape](https://7josh.com/pincerv2/?escape) puts you in red's seat, with the camera right behind you. On a phone you drag anywhere to steer and hold Brake to turn on the spot. On a computer it's the arrow keys or WASD, or dragging with the mouse, and Space brakes. Red keeps the motors, limits and flight controller it always had: `stick.js` only turns a thumb into the direction and speed that red's own pilot would otherwise ask for. You see both of their cameras, the ways out you have left, the twelve futures they expect of you, arrows to whichever of them you can't see (at the bottom means behind you), and a net of lines where the sky ends.
+
+A and B are told that a person is flying and nothing else. That matters, because the habits they learned belong to one pilot, and people don't have them. The way they hunt that pilot was weak against anybody else: flying laps or gentle circles could go on for a minute. So against a person they do four things differently (`person` in `brain.js` and `tell.js`):
+
+1. Nine of the twelve futures are plain physics: where it's rolling now, give or take a push. Only three come from what they learned.
+2. They think in time instead of meters. Coming straight at each other there's no second try, so they read from 1.25 s and act from 0.95 s before they'd meet.
+3. They notice when you hold the stick. How fast you're turning and for how long says where you'll be, and the longer it's been, the longer it'll go on.
+4. When you run or go round in circles, nobody follows you. Whoever can be on your path first flies straight across and comes back along it, head-on. If you're sure to come round again, the other one waits at the next spot.
+
+None of that is switched on when they hunt the usual red, because there it makes them slower. Its numbers above haven't changed.
+
+How hard is it? Nine kinds of simple pilots flew red with the same stick and eyes that are 0.3 s late, 40 flights each, on skies nobody had tuned anything on (`node pincerv2/testers.mjs`). They lasted 9.6 s on average. Half were caught within 8.9 s, 95% within 18.2 s, and the longest flight took 44.4 s. That's what the page compares you to. A person learns from one flight to the next and these don't, so with some practice you can probably beat most of them.
+
+| how it flies | caught after |
+| --- | --- |
+| holds the stick all the way | 4.9 s |
+| random stick | 5.2 s |
+| wide turns | 6.9 s |
+| climbing turns | 9.0 s |
+| runs away with a nervous thumb | 9.5 s |
+| weaves | 10.8 s |
+| dodges at the last moment | 12.5 s |
+| runs from whoever is nearest | 13.2 s |
+| straight on, turning at the edges | 14.2 s |
+
 ### The files
 
 - `pincerv2/drone.js` is one quadcopter as a rigid body: four motors with lag, thrust `kf * w * (w - u / pitch)` along its own up (so the props lose grip as air rushes through them at `u`), drag, gravity and `I^-1 (torque - w x Iw)`, stepped 480 times a second. A flight controller turns a wanted velocity into lean, torque and motor speeds. They weigh half a kilo, push nine times their weight and may roll upside down to pull themselves into a dive. Everybody has the same hardware. No wind.
 - `pincerv2/engine.js` is the world: 400 x 260 x 120 m of sky. A picture holds only where in the frame something is and how many pixels wide, plus which way it leans once it's big enough to tell. Under three pixels it's mostly missed, and fast ones smear. A and B also get motion sensors that drift, late GPS fixes that are a few meters off, and a radio that takes 0.06 s. Reds look around ten times a second, only see what's in range, and react a quarter second late. Within 3 m a net takes it down. After a crash a drone has to flip itself upright before it can fly on.
 - `pincerv2/brain.js` is one of the two, walled off from the world. A Kalman filter for itself, one per red (position, velocity, acceleration, full 3D covariance, fed with directions and pixel sizes), 56 loose guesses for a red it has lost, the trap, and where to point the camera. While searching it knows that a picture taken mid-swing is too blurred to rule anything out, and it goes back for a second look at anything odd. `tell.js` is the up-close part, `habits.js` what they learned.
+- `pincerv2/escape.js` is escape mode: thumbs, keys, the cards and how you compare. `stick.js` turns a thumb into a flight path.
 - `pincerv2/scene.js` draws everything in plain WebGL2 with no library: the evening light, the ground, trees, houses, the drones, the bubble and every line. `land.js` grows the countryside from a seed, `bubble.js` stretches the skin over the 44 ways out, `show.js` is the trails, futures, nets, parachutes and the dust that streaks past, `view.js` the cameras: from above, on a tail, round a catch, and flying from one to the next. `sound.js` makes the sound out of the motor speeds, with Doppler and slow motion (it's off until you turn it on).
 - `pincerv2/hud.js` writes the names, lock marks and camera readouts, `panel.js` draws the instruments, `results.js` holds the measurements and the chart, and `app.js` runs it all. The chance of a catch in the next second is measured too: how often one really came after each score, over an hour of chases.
-- `node pincerv2/cheat-test.mjs` secretly moves drones that neither camera can see and confirms A and B do exactly the same thing anyway. It also checks that no file they're made of loads the one the reds are programmed in. `node pincerv2/drone-test.mjs` checks the flight physics against hand calculations.
+- `node pincerv2/cheat-test.mjs` secretly moves drones that neither camera can see and confirms A and B do exactly the same thing anyway. With a person flying it also moves the stick the other way while nobody can see it. It also checks that no file they're made of loads the one the reds are programmed in. `node pincerv2/drone-test.mjs` checks the flight physics against hand calculations.
 - Add `?seed=123` to the URL to replay a sky.
 
 ## Spacion

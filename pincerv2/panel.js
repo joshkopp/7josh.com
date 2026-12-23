@@ -47,3 +47,12 @@ export function dial(c, s) { // s: { v, trap: the bubble or null, a: how much of
 export function race(c, s) { // s: { t, rows: [[{ at, by }], [...]] }
   const [g, w, h] = fit(c); if (w < 20) return; const span = Math.max(60, s.t), y = [h * 0.25, h * 0.75]; s.rows.forEach((L, i) => { g.fillStyle = DIM + '.22)'; g.fillRect(0, y[i] - 1, w, 2); const X = (s.t / span) * w; g.fillStyle = DIM + '.6)'; g.fillRect(0, y[i] - 1, X, 2); for (const k of L) { const x = (k.at / span) * w; g.fillStyle = HUE[k.by]; g.fillRect(x - 1.5, y[i] - 8, 3, 16); } });
 }
+
+// ---------------- you and the simulated pilots ----------------
+// How many of them lasted how long, one bar a second. The bright ones didn't last as long as you did
+export function compare(c, all, mine) {
+  const [g, w, h] = fit(c), n = 30, H = Array(n).fill(0); if (w < 40) return; for (const t of all) H[Math.min(n - 1, Math.floor(t))]++; const top = Math.max(...H), base = h - 20, k = w / n, x = Math.min(mine, n) * k, X = clamp(x, 1.5, w - 1.5);
+  H.forEach((m, i) => { const l = Math.max(m ? 2 : 0, (m / top) * (base - 24)); g.fillStyle = i + 0.5 < mine ? 'rgba(238,242,244,.88)' : DIM + '.34)'; g.beginPath(); g.roundRect(i * k + 1, base - l, k - 2, l, [Math.min(2, l), Math.min(2, l), 0, 0]); g.fill(); }); g.fillStyle = DIM + '.4)'; g.fillRect(0, base, w, 1);
+  for (let t = 0; t <= n; t += 10) put(g, t < n ? String(t) : '30 s or more', t * k, h - 3, 12.5, DIM + '.8)', t === 0 ? 'left' : t === n ? 'right' : 'center');
+  g.fillStyle = HUE[2]; g.fillRect(X - 1.5, 16, 3, base - 16); const left = X > w - 24 ? 'right' : X < 14 ? 'left' : 'center'; put(g, 'you', left === 'right' ? w : left === 'left' ? 0 : X, 11, 13, BONE, left, true); const who = `${all.length} simulated pilots`; g.font = font(12.5); if (X + 22 < w - g.measureText(who).width) put(g, who, w, 11, 12.5, DIM + '.8)', 'right');
+}
