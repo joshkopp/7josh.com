@@ -1,4 +1,4 @@
-// Can the taggers cheat? Run: node tell/cheat-test.mjs
+// Can the taggers cheat? Run: node pincerv2/cheat-test.mjs
 // 1. Two identical worlds. In one, secretly move red drones that neither camera can see. As long as none of
 //    them shows up in a picture in either world, every command of both taggers has to stay exactly the same.
 //    If anything differs, a brain knew something it shouldn't.
@@ -12,7 +12,7 @@ const cmds = (s) => JSON.stringify(s.balls.slice(0, 2).map((b) => b.cmd));
 // anywhere near the edge of a picture counts as in view, and so does being close enough to touch
 const inView = (s, p, room) => s.balls.slice(0, 2).some((t) => { const q = E.toPicture(t.p, t.dir, Math.min(150, t.fov + room), p); return E.dist(t.p, p) < 2 * E.ENV.tag || (Math.abs(q.x) < 1 && Math.abs(q.y) < 1); });
 let bad = 0;
-const CASES = [['the tell, one red at a time', { reds: 1 }], ['the tell, six reds at once', { reds: 6 }], ['the tell, twelve reds and clouds', { reds: 12, clouds: true, red: 30 }], ['each on its own', { reds: 6, team: false }], ['the old pincer', { reds: 6, tell: false }]];
+const CASES = [['V2, one red at a time', { reds: 1 }], ['V2, six reds at once', { reds: 6 }], ['V2, twelve reds and clouds', { reds: 12, clouds: true, red: 30 }], ['each on its own', { reds: 6, team: false }], ['the first Pincer', { reds: 6, tell: false }]];
 for (const [name, more] of CASES) {
   let worlds = 0, same = 0, moved = 0, ticks = 0;
   for (let seed = 1; seed <= 40; seed++) {

@@ -46,9 +46,11 @@ export const CROWD_V = HEAD + VIEW + OUT + `
 in vec2 a; in vec4 d0, d1;                                 // d0: resting place, size there, luck   d1: place in the number, size there, luck
 uniform vec4 uTime;                                        // seconds since the splash, seconds falling, how far back home (0 to 1), clock
 uniform vec4 uStage, uPtr; uniform vec2 uHit;              // stage: x, y, w, h
+uniform float uSwap;                                       // seconds since the number changed, -1 when it hasn't: then d0 is where they stood in the old one
 float inOut(float t){ t = clamp(t, 0., 1.); return t < .5 ? 4. * t * t * t : 1. - pow(-2. * t + 2., 3.) * .5; }
-vec3 at(float t, float fall, float home){
-  float b = d0.w, c = d1.w, e = 1. - pow(1. - clamp(t / (1.05 + .5 * c), 0., 1.), 4.), g = inOut((t - .95 - .46 * (d1.x / uStage.z) - .10 * b) / 1.25);
+vec3 at(float t, float fall, float home, float swap){
+  float b = d0.w, c = d1.w; if (swap >= 0.) { float g = inOut((swap - .30 * b) / 1.15); vec2 way = d1.xy - d0.xy; return vec3(mix(d0.xy, d1.xy, g) + vec2(-way.y, way.x) * sin(g * 3.14159) * .05 * (b > .5 ? 1. : -1.), mix(d0.z, d1.z, g)); }
+  float e = 1. - pow(1. - clamp(t / (1.05 + .5 * c), 0., 1.), 4.), g = inOut((t - .95 - .46 * (d1.x / uStage.z) - .10 * b) / 1.25);
   vec2 out0 = d0.xy - uHit; float far = max(length(out0), 1.), ring = sqrt(c) * uStage.w * .62;       // leaves as a circle, ends up filling the screen
   vec2 s = uHit + out0 * e * mix(ring / far, 1., e * e), q = d1.xy, way = q - d0.xy; float r = mix(.5, d0.z, smoothstep(0., .55, e));
   s += vec2(sin(t * .9 + b * 40.), cos(t * .8 + c * 40.)) * 5. * e * (1. - g);
@@ -58,7 +60,7 @@ vec3 at(float t, float fall, float home){
   home = home * home * (3. - 2. * home); return vec3(mix(p, uHit, home), r * (1. - home * .75) * step(home, .995));
 }
 void main(){
-  vec3 p = at(uTime.x, uTime.y, uTime.z), w = at(uTime.x - .016, max(0., uTime.y - .016), uTime.z); vec2 v = (p.xy - w.xy) / .016; float sp = length(v);
+  vec3 p = at(uTime.x, uTime.y, uTime.z, uSwap), w = at(uTime.x - .016, max(0., uTime.y - .016), uTime.z, uSwap < 0. ? -1. : max(0., uSwap - .016)); vec2 v = (p.xy - w.xy) / .016; float sp = length(v);
   vec2 o = p.xy - uPtr.xy; float l = length(o); p.xy += o / max(l, 1.) * uPtr.z * uPtr.w * exp(-l * l / (uPtr.z * uPtr.z) * 1.4);
   drop(p.xy, uTime.x < 0. ? 0. : p.z, 0., sp > 20. ? v / sp * min(.45, sp / 2400.) : vec2(0.), 1., 0., 1. - smoothstep(uStage.y + uStage.w - 2., uStage.y + uStage.w + 12., p.y), a);
 }`;

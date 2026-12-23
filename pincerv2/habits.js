@@ -1,6 +1,6 @@
 // What the taggers know about how reds behave. None of it was written by hand or copied from the reds' code: tagger A watched them
 // through its own camera for a few hours, starting from "anything is possible", and this is what it came away with.
-// To learn it again: node tell/learn/watch.mjs, then python3 -I tell/learn/habits.py
+// To learn it again: node pincerv2/learn/watch.mjs, then python3 -I pincerv2/learn/habits.py
 export const HABITS = {
   seen: 22681, // changes of mind it learned from
   // how much each reason counts when a red picks a way to go. One row per level of danger, first without and then with a dodge just behind it

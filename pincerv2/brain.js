@@ -9,7 +9,7 @@
 import * as G from './geom.js';
 import { authority, BODY, DROP, g as GR } from './drone.js';
 import { Tell, Mind, Habits, WAIT, catchUp } from './tell.js';
-const { clamp, dot, len, sub, dist, cross, unit, focal, spot, flyTime, DEG, R, SPAN, ROOM, ENV } = G;
+const { clamp, dot, len, sub, dist, cross, unit, focal, spot, flyTime, DEG, R, SPAN, ROOM, ENV, WAYS } = G;
 
 export const ROLL_DT = 0.05, HORIZON = 3;
 // found by measuring thousands of chases
@@ -33,8 +33,7 @@ const TUNE = {
   whim: 2.2, turn: 1.3, jink: 9, scare: 8, flee: 1.5, // the guesses: how often and how sharply they change course, how hard, and how they run from a tagger
 };
 const AROUND = [[0, 0, 1], [0, 0, -1]]; for (const e of [-0.6, 0, 0.6]) for (let k = 0; k < 8; k++) { const a = (k * Math.PI) / 4, c = Math.cos(e); AROUND.push([Math.cos(a) * c, Math.sin(a) * c, Math.sin(e)]); }
-// ways a drone could bolt, spread evenly all round, and the moments ahead at which somebody might be there first
-export const WAYS = []; for (const [z, n] of [[-0.9, 5], [-0.45, 10], [0, 14], [0.45, 10], [0.9, 5]]) for (let k = 0; k < n; k++) { const a = ((k + (z ? 0.5 : 0)) * 2 * Math.PI) / n, c = Math.sqrt(1 - z * z); WAYS.push([Math.cos(a) * c, Math.sin(a) * c, z]); }
+// the moments ahead at which somebody might be at the end of one of those ways first
 const WHEN = [0.25, 0.5, 0.8, 1.2, 1.7, 2.3, 3, 4]; // s
 const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 const mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
@@ -162,7 +161,7 @@ export class Swarm {
 export class Brain {
   constructor({ id, map, spec, share, team, start, count, tell, habits }) {
     this.id = id; this.map = map; this.spec = spec; this.share = share; this.nav = new Nav(start, spec.nav);
-    this.tracks = []; this.log = []; // recent pictures with the memory from just before each, to slot late radio in
+    this.tracks = []; this.wasAt = [null, null]; this.log = []; // recent pictures with the memory from just before each, to slot late radio in
     this.count = count; this.caught = 0; this.hope = count; // told at the start: how many there are, not where
     this.labels = new Map(); this.nLabel = 0; this.dead = new Set(); this.tagged = [];
     // how likely a drone nobody has found yet is to be in each patch of air
@@ -212,7 +211,8 @@ export class Brain {
   // Radio pictures arrive after newer ones of its own. Rewind to just before, then replay in order.
   ingest(fr) {
     // every sighting is a ray: a direction, and a rough distance from how many pixels wide it is
-    const ax = G.camAxes(fr.dir), t = Math.tan((fr.fov * DEG) / 2), f = focal(fr.cam.px, fr.fov); fr.ax = ax; fr.f = f;
+    const ax = G.camAxes(fr.dir), t = Math.tan((fr.fov * DEG) / 2), f = focal(fr.cam.px, fr.fov); fr.ax = ax; fr.f = f; fr.blur = 0;
+    if (this.tell) { const q = this.wasAt[fr.from], dt = q ? fr.t - q.t : 0; if (dt > 0 && dt < 0.06) fr.blur = (Math.acos(clamp(dot(q.dir, fr.dir), -1, 1)) / dt) * fr.cam.shutter * f; if (!q || dt > 0) this.wasAt[fr.from] = { t: fr.t, dir: fr.dir }; } // how many pixels things smear over, because the camera was turning
     fr.rays = fr.dets.map((d) => { const u = unit([0, 1, 2].map((i) => fr.dir[i] + ax.right[i] * d.x * t + (ax.up[i] * d.y * t) / G.ASPECT)), [e1, e2] = side(u); return { u, e1, e2, px: d.px, col: d.col, up: d.up, sb: ((fr.cam.noise * (0.35 + 0.01 * d.px)) / f) ** 2 + (0.05 * DEG) ** 2, sr: ((0.5 * fr.cam.noise) / d.px) ** 2 + (0.03 * fr.cam.noise) ** 2 }; });
     let i = this.log.length;
     while (i > 0 && this.log[i - 1].fr.t > fr.t) i--;
@@ -306,10 +306,10 @@ export class Brain {
     if (tr.hits > 4 && tr.vv < (0.3 * ENV.spd) ** 2) { tr.avg += ((tr.sp - tr.avg) * 2) / Math.min(tr.hits, 5 * fr.cam.fps); if (tr.conf) { const q = tr.sp - 2 * Math.sqrt(tr.vv); if (q > this.top) this.top = q; const e = 2 * Math.sqrt(tr.vv); if (tr.v[2] - e > this.climb) this.climb = tr.v[2] - e; if (-tr.v[2] - e > this.sink) this.sink = -tr.v[2] - e; if (this.tell) this.knows(); tr.run = tr.hits > 50 && q > TUNE.duo * this.spec.speed ? tr.run + 1 : 0; if (tr.run >= TUNE.sure) this.fastAt = t; } }
     if (tr.hits >= 3 && tr.sure > 0.9 && !tr.conf) { tr.conf = true; tr.fresh = true; }
   }
-  // chance that a drone at p would have been picked out of this picture
-  chance(fr, o, p, m = 0.96) {
+  // chance that a drone at p would have been picked out of this picture. blur: mind how much it's smeared
+  chance(fr, o, p, m = 0.96, blur = false) {
     const e = sub(p, o), z = dot(e, fr.dir); if (z <= 0) return 0; const t = Math.tan((fr.fov * DEG) / 2) * m; if (Math.abs(dot(e, fr.ax.right)) > z * t || Math.abs(dot(e, fr.ax.up)) * G.ASPECT > z * t) return 0;
-    const c = spot((fr.f * SPAN * 0.9) / len(e)) * (1 - fr.cam.miss / 100); return c < 0.02 || G.blocked(this.map.sight, o, p) ? 0 : c;
+    const c = spot((fr.f * SPAN * 0.9) / len(e) - (blur ? 0.5 * fr.blur : 0)) * (1 - fr.cam.miss / 100); return c < 0.02 || G.blocked(this.map.sight, o, p) ? 0 : c;
   }
   process(fr, fresh) {
     const t = fr.t, mine = fr.from === this.id, trs = this.tracks, o = mine ? fr.pos : add(fr.pos, this.off);
@@ -339,7 +339,7 @@ export class Brain {
     rays.forEach(({ ray, i: di }, i) => { if (ud.has(i) || ray.col === 'blue' || this.tagged.some((g) => t <= g.t + 0.05 && this.along(ray, o, g.p))) return; const tr = this.born(`${fr.from}.${fr.n}.${di}`, ray, fr, o, t); tr[mine ? 'own' : 'mate'] = t; });
     // not where it should be visible: that's information too
     for (let j = 0; j < n; j++) {
-      const tr = trs[j]; if (ut.has(j)) continue; const c = this.chance(fr, o, tr.p, 0.9); if (!c) continue; tr.gap += c;
+      const tr = trs[j]; if (ut.has(j)) continue; const c = this.chance(fr, o, tr.p, 0.9, !tr.conf); if (!c) continue; tr.gap += c;
       const wide = Math.sqrt((tr.C[0] + tr.C[4] + tr.C[8]) / 3) / (dist(tr.p, o) * Math.tan((fr.fov * DEG) / 2)); tr.sure = 1 / (1 + (1 - tr.sure) / tr.sure / (1 - 0.8 * c * clamp(1.3 - 2 * wide, 0.1, 1)));
     }
     const spreadMax = (0.12 * ROOM[0]) ** 2;
@@ -347,7 +347,7 @@ export class Brain {
       if (this.dead.has(tr.key) || tr.blue > 2) return false; const big = (tr.C[0] + tr.C[4] + tr.C[8]) / 3 > spreadMax && t - tr.lastSeen > 0.7, sw = tr.conf && this.swarms.get(tr.key), keep = sw ? sw.sig < TUNE.give * ROOM[0] && t - tr.lastSeen < TUNE.quit : tr.sure > (tr.conf ? 0.08 : 0.03) && !big && t - tr.lastSeen < (tr.conf ? 9 : 1.2);
       if (!keep && tr.conf && fresh) this.drop(tr); return keep; });
     this.merge(t); for (const tr of this.tracks) if (tr.fresh) { tr.fresh = false; if (this.swarms.size) this.found(tr); }
-    if (fresh && fr.n % 4 === 0) this.cells.forEach((c, i) => { const k = this.chance(fr, o, c, 1.05); if (k) this.odds[i] *= 1 - 0.85 * k; });
+    if (fresh && (this.tell ? fr.n % 2 === 0 && fr.blur < 5 : fr.n % 4 === 0)) { const much = this.tell ? 0.61 : 0.85; this.cells.forEach((c, i) => { const k = this.chance(fr, o, c, 1.05, true); if (k) this.odds[i] *= 1 - much * k; }); }
   }
   along(ray, o, p) { const q = sub(p, o), d = len(q); return dot(q, ray.u) > d * Math.cos(Math.atan2(2.5 * ENV.tag, d) + 0.01); }
   // where the other tagger should show up in this picture, as seen by whoever took it
@@ -536,7 +536,7 @@ export class Brain {
     return this.way;
   }
 
-  // ---- the tell ----
+  // ---- up close: reading it ----
   feelRoll() { // which way its own up points, and how fast that's turning, from what its motion sensors feel
     const F = this.leanOf(this.nav.v, this.nav.a), T = len(F) || 1, up = mul(F, 1 / T), dt = 1 / 120; if (this.wasUp) { const w = cross(this.wasUp, up); for (let i = 0; i < 3; i++) this.spin[i] += (w[i] / dt - this.spin[i]) * 0.35; } this.wasUp = up; this.pushing = T;
   }
@@ -587,6 +587,18 @@ export class Brain {
     }
     return T * Math.log(sum / WAYS.length);
   }
+  bubble(tr, now) { // only for drawing it on the page: how far each way out goes before one of us cuts it off, looking 1.7 s ahead
+    const e = this.peek(tr, now), x = this.bolt(e), team = this.pair(now), V = this.spec.speed, A = this.turnA, n = WHEN.length, show = 4, end = [], who = [];
+    for (let j = 0; j < WAYS.length; j++) {
+      let was = 1, cut = null, by = -1;
+      for (let k = 0; k < n && by < 0; k++) {
+        let m = Infinity, i = 0; const o = (j * n + k) * 3; team.forEach((q, c) => { const s = flyTime(q.p, q.v, V, A, x[o], x[o + 1], x[o + 2]) - WHEN[k] * TUNE.span; if (s < m) { m = s; i = c; } });
+        if (m <= 0) { by = i; if (k <= show) { const f = was / (was - m || 1), a = k ? o - 3 : -1; cut = [0, 1, 2].map((c) => { const p = a < 0 ? e.p[c] : x[a + c]; return p + (x[o + c] - p) * f; }); } } was = m;
+      }
+      const o = (j * n + show) * 3; end.push(cut || [x[o], x[o + 1], x[o + 2]]); who.push(by < 0 ? -1 : by ? 1 - this.id : this.id);
+    }
+    return { p: e.p, v: e.v, end, who, x, n, show, mean: this.headStart(x, team), open: who.filter((w) => w < 0).length };
+  }
   trap(tr, now) {
     const T = TUNE, V = this.spec.speed, at = now + T.ahead, e = this.peek(tr, at), x = this.bolt(e), team = this.pair(at), me = team[0], far = team[1] ? dist(team[1].p, e.p) : Infinity, h = 0.3 * ENV.near;
     const cost = (p) => { const d = dist(p, e.p); team[0] = { p, v: me.v }; return this.headStart(x, team) + (T.pull * d + T.nearer * Math.min(d, far)) / V; };
@@ -600,7 +612,15 @@ export class Brain {
     if (tr && now >= this.around) {
       const s = this.swarms.get(tr.key); if (s) { if (now >= this.lookAt) { const g = this.bestShot(now, s); this.look = g.dir; this.fov = g.fov; this.lookAt = now + 0.1; } return; }
       const at = this.peek(tr, now + 0.01).p, e = sub(at, pos), d = Math.max(0.2, len(e)); this.look = mul(e, 1 / d); this.fov = this.zoomFor(tr, d, now);
-    } else if (now >= this.lookAt) { const g = this.bestShot(now); if (g) { this.look = g.dir; this.fov = g.fov; this.lookAt = now + g.time + 0.12; } else this.lookAt = now + 0.2; }
+    } else if (this.tell && this.doubleTake(now, pos)) return;
+    else if (now >= this.lookAt) { const g = this.bestShot(now); if (g) { this.look = g.dir; this.fov = g.fov; this.lookAt = now + g.time + 0.12; } else this.lookAt = now + 0.2; }
+  }
+  // With nothing to chase, one odd dot is worth a second look. Its picture is 0.1 s old by the time it's here and the camera has moved
+  // on, so go straight back and zoom in: either it's there again, or it was a bird
+  doubleTake(now, pos) {
+    let best = null; for (const tr of this.tracks) if (!tr.conf && !tr.blue && tr.sure > 0.08 && now - tr.lastSeen < 0.7 && (!best || tr.sure > best.sure)) best = tr; if (!best || this.tracks.some((tr) => tr.conf && !this.swarms.has(tr.key))) return false;
+    const cam = this.spec.cam, tr = best, e = sub(this.peek(tr, now).p, pos), d = Math.max(1, len(e)), u = mul(e, 1 / d), own = tr.own > now - 0.7, off = Math.sqrt(Math.max(0, own ? quad3(tr.C, side(u)[0]) : (tr.C[0] + tr.C[4] + tr.C[8]) / 3)), age = now - tr.t + 0.12, slip = 1.6 * off + 0.8 * this.top * age;
+    this.look = u; this.fov = clamp((2 * Math.atan(slip / d / 0.8)) / DEG, Math.max(14, cam.fov / cam.zoom), 50); this.lookAt = now + 0.03; return true;
   }
   // zoom in until the drone is a good size in the picture, but never so far that it could slip out of the frame
   zoomFor(tr, d, now) {

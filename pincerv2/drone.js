@@ -91,8 +91,9 @@ export class Drone {
     let e0 = d(z0, z1, z2, c1), e1 = -d(z0, z1, z2, c0); const el = Math.sqrt(e0 * e0 + e1 * e1);
     if (d(z0, z1, z2, c2) < 0) { if (el > 1e-6) { e0 /= el; e1 /= el; } else e0 = 1; } // more than 90 deg out: full effort
     if (this.hits > 0.1 && c2[2] < 0.5) this.turtle = true; else if (c2[2] > 0.94) this.turtle = false;
-    if (this.turtle) { // crashed and tipped over: motors spin backwards on one side to flip it upright, like real turtle mode
-      for (let i = 0; i < 4; i++) this.f[i] = cl(((0.16 * (-5 * e0 - w[0])) * Y[i] - (0.16 * (-5 * e1 - w[1])) * X[i]) / (4 * L), -0.5 * M * g, 0.5 * M * g);
+    if (this.turtle) { // crashed and tipped over: motors spin backwards on one side to flip it upright, like real turtle mode. Only then can it lean anywhere again
+      let a = c1[2], b = -c0[2]; const l = Math.sqrt(a * a + b * b); if (c2[2] < 0) { a = l > 1e-6 ? a / l : 1; b = l > 1e-6 ? b / l : 0; }
+      for (let i = 0; i < 4; i++) this.f[i] = cl(((0.16 * (-5 * a - w[0])) * Y[i] - (0.16 * (-5 * b - w[1])) * X[i]) / (4 * L), -0.5 * M * g, 0.5 * M * g);
       return;
     }
     const e2 = k < 0.25 ? 0 : Math.atan2(-d(x0, x1, x2, c1), d(x0, x1, x2, c0)); // pointing straight along its heading, there's no heading to speak of

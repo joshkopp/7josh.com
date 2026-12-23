@@ -85,12 +85,13 @@ main{position:relative;overflow-x:clip}
 .body{position:absolute;inset:0;overflow:hidden;border-radius:54% 46% 48% 52% / 52% 47% 53% 48%;background:linear-gradient(150deg,#d3dcdf,#eef2f2 70%);box-shadow:26px 34px 60px -12px rgba(10,15,25,.34),8px 10px 18px rgba(10,15,25,.12);will-change:transform;animation:wob 9s ease-in-out infinite alternate}
 @keyframes wob{from{transform:rotate(-1.1deg) scale(1.008,.994)}to{transform:rotate(1.1deg) scale(.994,1.008)}}
 .body canvas{position:absolute;inset:0;width:100%;height:100%}
+.pincer .body{background:linear-gradient(#4b4668,#c47d58 33%,#3d4a30 36%,#232c1c)}.pincer .body canvas{opacity:0;transition:opacity 1.1s}.pincer .body canvas.on{opacity:1}
 /* the water itself: dark where the lamp goes in, bright where it comes out, a window in the shine */
 .body::before{content:"";position:absolute;inset:0;z-index:2;border-radius:inherit;pointer-events:none;box-shadow:inset 18px 22px 44px -8px rgba(10,15,25,.42),inset 3px 4px 9px rgba(10,15,25,.30),inset -22px -26px 48px -10px rgba(255,255,255,.95),inset -3px -4px 8px rgba(255,255,255,.9)}
 .body::after{content:"";position:absolute;z-index:3;left:17%;top:11%;width:15%;height:8.5%;border-radius:46% 54% 40% 60%/60% 60% 40% 40%;background:linear-gradient(120deg,#fff,rgba(255,255,255,.55));transform:rotate(-27deg);opacity:.8;pointer-events:none}
 .go{position:absolute;z-index:4;right:0;bottom:1%;display:grid;place-items:center;width:clamp(96px,9.4vw,140px);aspect-ratio:1;border-radius:52% 48% 50% 50%/50% 52% 48% 50%;background:radial-gradient(circle at 66% 72%,#fff,var(--ice) 58%,#7fa5bc);box-shadow:10px 14px 26px -6px rgba(10,15,25,.42),inset 5px 7px 14px -3px rgba(10,15,25,.32),inset -6px -8px 14px -3px #fff;color:var(--ink);font:400 clamp(22px,2vw,31px)/1 var(--hand);transition:transform .6s var(--ease)}
 .go::after{content:"";position:absolute;left:22%;top:15%;width:20%;height:11%;border-radius:50%;background:#fff;transform:rotate(-30deg)}
-.say{position:absolute;z-index:4;left:50%;bottom:7.5%;transform:translateX(-50%);font-size:clamp(14px,1.1vw,17px);line-height:1;color:var(--ink);white-space:nowrap}
+.say{position:absolute;z-index:4;left:50%;bottom:7.5%;transform:translateX(-50%);font-size:clamp(14px,1.1vw,17px);line-height:1;color:var(--ink);white-space:nowrap}.pincer .say{bottom:11%;font-size:clamp(14px,1.15vw,18px);font-weight:600;color:#fff;text-shadow:0 0 3px rgba(7,12,22,.8),0 1px 10px rgba(7,12,22,.8)}
 @media (hover:hover){.proj:hover .lens{transform:scale(1.022) rotate(-.6deg)}.proj:hover .go{transform:scale(1.12)}}
 .proj:active .lens{transform:scale(.985)}
 
@@ -147,13 +148,13 @@ main{position:relative;overflow-x:clip}
 
   <section class="crowd" id="crowd"><div id="stage">
     <p><span class="w u" data-ink="usedby" data-speed="7">used by</span> <b class="num" id="num">3,525</b> <span class="w p" data-ink="people" data-speed="7">people</span></p>
-    <p class="t each">Every drop is one of them.</p>
+    <p class="t each" id="each">Every drop is one of them.</p>
   </div></section>
 
-  <a class="proj tell" href="/tell/">
-    <div class="txt"><p class="now"><span class="w" data-ink="now" data-speed="14">currently working on</span></p><h2><span class="w" data-ink="tell" data-wait=".9" data-speed="9">The Tell</span></h2>
-      <p class="t">Two drones catch a faster one by knowing its next dodge before it does.</p></div>
-    <div class="lens"><div class="body"><canvas data-demo="tell" role="img" aria-label="Two drones, blue and green, closing in on a red one, painted in ink"></canvas></div><span class="say" aria-hidden="true"></span><span class="go">try it</span></div>
+  <a class="proj pincer" href="/pincerv2/">
+    <div class="txt"><p class="now"><span class="w" data-ink="now" data-speed="14">currently working on</span></p><h2><span class="w" data-ink="pincer" data-wait=".9" data-speed="9">Pincer V2</span></h2>
+    <p class="t">Two drones team up to catch a faster one, with real drone physics and only what their own cameras see.</p></div>
+    <div class="lens"><div class="body"><canvas data-demo="pincer" role="img" aria-label="Two drones, blue and green, closing in on a faster red one above fields at dusk"></canvas></div><span class="say" aria-hidden="true"></span><span class="go">try it</span></div>
   </a>
 
   <a class="proj spacion" href="/spacion/">

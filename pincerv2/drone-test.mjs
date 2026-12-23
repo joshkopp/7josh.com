@@ -1,6 +1,6 @@
-// Does a drone obey physics? Run: node tell/drone-test.mjs
+// Does a drone obey physics? Run: node pincerv2/drone-test.mjs
 import { Drone, DRONE, BODY, HOVER, g } from './drone.js';
-import { SKY } from './geom.js';
+import { SKY, R } from './geom.js';
 const dt = 1 / 480, deg = 180 / Math.PI;
 let bad = 0;
 const check = (what, got, want, tol) => { const ok = Math.abs(got - want) <= tol; if (!ok) bad++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}: ${got.toFixed(3)} (expect ${want.toFixed(3)})`); };
@@ -35,4 +35,8 @@ d = fresh(sky); fly(d, [90, 0, 0], 12); check('sky drone flat out: top speed, m/
 let over = 0; d = fresh(sky); fly(d, [0, 0, -30], 0.8, () => { over = Math.max(over, d.tilt * deg); }); const down = d.v[2]; fly(d, [0, 0, 0], 3);
 console.log(`     told to dive at 30 m/s: rolls to ${over.toFixed(0)} deg and pulls itself down to ${(-down).toFixed(0)} m/s in 0.8 s (falling alone gives ${(g * 0.8).toFixed(0)})`);
 check('  then rights itself, tilt deg', d.tilt * deg, 0, 1); check('  and holds still, m/s', Math.hypot(...d.v), 0, 0.05);
+// crashed, on its back, and still being told to chase something: it has to get upright before it can lean that way again
+d = fresh(sky); d.p = [0, 0, R]; d.q = [Math.cos(1.45), Math.sin(1.45), 0, 0]; d.mat(); d.hits = 0.3; let again = null;
+for (let i = 0; i < 480 * 10 && again === null; i++) { d.control([25, -18, 8], 0); d.physics(dt); if (d.p[2] < R) { d.p[2] = R; d.bump([0, 0, 1], R); } if (d.p[2] > 3) again = i * dt; }
+console.log(`     crashed on its back while chasing: back in the air after ${again === null ? 'never' : again.toFixed(1) + ' s'}`); check('  which takes less than 5 s', again !== null && again < 5 ? 1 : 0, 1, 0);
 if (bad) process.exit(1);

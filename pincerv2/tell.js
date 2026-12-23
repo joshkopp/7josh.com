@@ -1,4 +1,4 @@
-// The tell: what gives a drone away before it goes anywhere.
+// What gives a drone away before it goes anywhere: the up-close half of Pincer V2.
 //
 // A red drone that's faster and just as nimble can't be run down, and it can't be cornered by reacting to it either: by the
 // time a camera has seen it dodge, it's metres away. But every dodge has a tell, three of them:
@@ -97,10 +97,10 @@ function odds(H, dodged, px, py, pz, top, V) { // fills P (chances) and W (the w
   for (let j = 0; j < WAYS; j++) sum += P[j] = Math.exp(P[j] - big); for (let j = 0; j < WAYS; j++) P[j] /= sum;
 }
 const sideways = (j) => (level <= 1 && RING[j] === 2 ? 1 : 0);
-// the same chances spelled out for the page: 24 ways, each with how far off straight away it is (deg) and where around
+// the same chances spelled out for the page: 24 ways, each with its direction and how far off straight away it is (deg)
 export function likely(w, t, p, v, dodged) {
   if (!facing(eye, 0, w.past(t - WAIT, eye, 0), ...p, ...v, w.speed)) return null; odds(w.habits, dodged, ...p, w.top, w.speed);
-  return Array.from(P, (chance, j) => ({ chance, off: RINGS[RING[j]][0], around: Math.atan2(WAY[j * 3 + 2], WAY[j * 3 + 1]) }));
+  return Array.from(P, (chance, j) => ({ chance, off: RINGS[RING[j]][0], dir: [W[j * 3], W[j * 3 + 1], W[j * 3 + 2]] }));
 }
 // it asks its flight controller for top speed that way. How fast it goes up and down at most is something it was seen doing
 const ask = new Float64Array(3);

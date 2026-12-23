@@ -1,6 +1,6 @@
 """Step 2 of learning how reds behave: from what tagger A wrote down (watch.mjs), when does a red change its mind, and which way does it go?
 
-    python3 -I tell/learn/habits.py seen1.bin seen2.bin ...      writes habits.json here and ../habits.js
+    python3 -I pincerv2/learn/habits.py seen1.bin seen2.bin ...      writes habits.json here and ../habits.js
 
 The first is a table: how close is a hit, has it just dodged, how long has it been going this way -> chance that it turns in the next 0.1 s.
 The second is a choice between 24 ways, all relative to the nearest tagger. Every way gets a score out of a few simple things (away or
@@ -117,7 +117,7 @@ json.dump(dict(seen=len(turns), w=w, h=h), open(os.path.join(HERE, 'habits.json'
 table = lambda v, n: ',\n    '.join(', '.join(('%.3f' % x).rstrip('0').rstrip('.') if x else '0' for x in v[i:i + n]) for i in range(0, len(v), n))
 open(os.path.join(HERE, '..', 'habits.js'), 'w').write(f'''// What the taggers know about how reds behave. None of it was written by hand or copied from the reds' code: tagger A watched them
 // through its own camera for a few hours, starting from "anything is possible", and this is what it came away with.
-// To learn it again: node tell/learn/watch.mjs, then python3 -I tell/learn/habits.py
+// To learn it again: node pincerv2/learn/watch.mjs, then python3 -I pincerv2/learn/habits.py
 export const HABITS = {{
   seen: {len(turns)}, // changes of mind it learned from
   // how much each reason counts when a red picks a way to go. One row per level of danger, first without and then with a dodge just behind it

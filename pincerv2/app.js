@@ -1,0 +1,199 @@
+// The page: runs the chase, draws it, and reads out of the two drones' heads what they're thinking. It only ever looks, it never tells them anything.
+import * as E from './engine.js';
+import { likely } from './tell.js';
+import { HABITS } from './habits.js';
+import { Scene } from './scene.js';
+import { View, Tail, Orbit, Shot, lens, step } from './view.js';
+import { Bubble } from './bubble.js';
+import * as D from './show.js';
+import * as U from './hud.js';
+import * as I from './panel.js';
+import { plot, chance, GAIN, SOLO, WEAK } from './results.js';
+import { Sound } from './sound.js';
+const { DT, SPAN, DEG, WAYS, clamp, dist, dot, len, sub, unit } = E, { INK, blend, craft } = D, $ = (id) => document.getElementById(id), Q = new URLSearchParams(location.search), all = (s) => [...document.querySelectorAll(s)];
+
+const opt = { red: 55, blue: 45, reds: 1, tell: true, team: true, slow: true, view: 'chase', sound: false };
+const NAME = ['A', 'B'], NEAR = 4.7, MEETS = 0.25, FLAT = Math.sqrt((E.DRONE.power * E.BODY.m * E.g) / 4 / E.BODY.kf), LATE = E.CAM.latency / 1000;
+const stage = $('stage'), hud = $('hud'), g = hud.getContext('2d'), cams = [$('ca'), $('cb')], V = new View(), skin = new Bubble(INK.flat()), tails = [new Tail(), new Tail()], orbit = new Orbit(), shot = new Shot(), dust = new D.Dust(), calm = matchMedia('(prefers-reduced-motion: reduce)').matches; let scene;
+let sim, twin, low = false, W = 0, H = 0, k0 = 1, wide = true, slots = [[0, 0, 9, 9], [0, 0, 9, 9]], free = [0, 0, 9, 9];
+let acc = 0, rate = 1, clock = 0, trails, prev, falls = [], lead = 0, got = null, plan = null, look = null, lookAt = 0, panelAt = 0, sure = 0, heading = [1, 0, 0], said = '', saidAt = -9, playing = true, eye = [], phase = 'look', turned = 0, readA = 0;
+let C = V, home = 'chase', who = 0, swap = 0, swapped = -9, began = 0, circled = null, flew = [0, 0, 0], moved = [0, 0, 0], noise = null, gaps = [], missed = null; // the camera, whose tail it's on, since when, and the last close call
+
+function start(seed) {
+  const o = { seed: seed || Math.floor(Math.random() * 1e6), reds: opt.reds, speed: opt.blue, red: opt.red, team: opt.team ? 'always' : false }; sim = new E.Sim({ ...o, tell: opt.tell }); twin = new E.Sim({ ...o, tell: !opt.tell });
+  prev = sim.balls.map(pose); trails = sim.balls.map(() => []); falls = []; got = plan = look = missed = circled = null; acc = sure = 0; said = ''; V.at = null; tails.forEach((t) => { t.L = null; }); shot.cut(); gaps = [[], []]; began = clock; swapped = -9; eye = [0, 1].map(() => ({ fov: 60, lock: 0, n: -1, dets: [], seen: [] })); skin.a = 0;
+}
+
+// ---------------- time ----------------
+const pose = (b) => ({ p: b.p.slice(), q: b.drone.q.slice() });
+const now = (i) => blend(prev[i], { p: sim.balls[i].p, q: sim.balls[i].drone.q }, acc / DT); // in between two steps of the physics
+const flying = () => sim.balls.map((b, i) => [b, i]).filter(([b]) => b.kind === 'red');
+// Is somebody about to get it, or to miss it by a hair? 0 to 1. That's the moment to slow down for
+function tense() {
+  let k = 0; for (const [r] of flying()) for (const b of sim.balls.slice(0, 2)) { const e = sub(r.p, b.p), w = sub(r.v, b.v), t = clamp(-dot(e, w) / (dot(w, w) || 1e-6), 0, 0.5), m = len(e.map((x, i) => x + w[i] * t)); k = Math.max(k, step(7, 4, m) * step(0.32, 0.12, t)); } return k;
+}
+function tick(dt) {
+  clock += dt; const since = got ? clock - got.t : 9, to = since < 0.7 ? 0.3 : since < 1.6 ? 0.6 : since < 2.5 ? 1.6 : opt.slow ? 1 - 0.64 * tense() : 1; rate += (to - rate) * (1 - Math.exp(-dt / (to < rate ? 0.06 : 0.17))); acc += dt * rate;
+  for (let n = 0; acc >= DT && n < 12; n++) {
+    prev = sim.balls.map(pose); const before = sim.took.length; sim.step(); twin.step(); acc -= DT;
+    sim.balls.forEach((b, i) => { const t = trails[i]; if (b.kind === 'out' || (t.length && dist(t[t.length - 1], b.p) > 20)) t.length = 0; if (b.kind === 'out') return; t.push(b.p.slice()); if (t.length > 220) t.shift(); });
+    for (const [r, j] of flying()) for (const i of [0, 1]) { const d = dist(r.p, sim.balls[i].p), h = (gaps[i][j] = gaps[i][j] || [99, 99]); if (h[1] < h[0] && h[1] <= d && h[1] < NEAR && h[1] > E.ENV.tag) missed = { t: clock, by: i, m: h[1] - E.ENV.tag }; h[0] = h[1]; h[1] = d; } // it got close and it's further off again
+    if (sim.took.length > before) { const k = sim.took[sim.took.length - 1], b = sim.balls.find((x) => x.kind === 'out' && x.tagT === k.at); got = { t: clock, p: b.p.slice(), v: b.v.slice(), by: k.by, s: k.s, best: sim.took.length > 1 && sim.took.every((x) => x.s >= k.s) }; falls.push(new D.Fall(b.p, b.v, b.drone.q, b.drone.w, sim.balls[k.by].p, k.by)); if (falls.length > 7) falls.shift(); plan = missed = null; for (const h of gaps) h.length = 0; began = clock + 1.6; if (noise && opt.sound) noise.caught(); }
+  }
+  if (acc >= DT) acc = 0; for (const f of falls) f.step(dt * rate); falls = falls.filter((f) => f.down < 9); return dt * rate;
+}
+
+// ---------------- what they're thinking ----------------
+// The one nearest to its red: where it believes the red is, and where it believes the two of them are. off: how wrong it is about its own position
+function mind() {
+  const near = (b) => { const t = b.brain.target; return t ? dist(b.brain.peek(t, sim.t).p, b.brain.nav.p) : 999; }, da = near(sim.balls[0]), db = near(sim.balls[1]); if (lead ? da < db - 3 : db < da - 3) lead = 1 - lead;
+  const me = sim.balls[lead], br = me.brain, tr = br.target, T = br.tell, off = sub(br.nav.p, me.p); if (!tr) return { phase: 'look', br, off }; if (br.swarms.has(tr.key)) return { phase: 'lost', br, off, tr, p: sub(br.peek(tr, sim.t).p, off), sig: br.sigma(tr, sim.t) };
+  const e = br.peek(tr, sim.t), team = br.pair(sim.t).map((q) => ({ p: sub(q.p, off), v: q.v })); return { phase: T && T.push && sim.t - T.t < 0.1 ? 'tell' : 'trap', br, tr, T, off, p: sub(e.p, off), v: e.v, team };
+}
+const shift = (P, off) => [P[0] - off[0], P[1] - off[1], P[2] - off[2]];
+
+// ---------------- their cameras ----------------
+// What was where a moment ago, for pictures that arrive late
+function past(t) {
+  const h = sim.hist; if (h.length < 2) return null; let k = h.length - 1; while (k > 1 && h[k - 1].t >= t) k--; const a = h[k - 1], b = h[k], u = clamp((t - a.t) / (b.t - a.t || 1), 0, 1); return { at: (j) => blend({ p: a.p[j], q: a.q[j] }, { p: b.p[j], q: b.q[j] }, u), dir: (i) => unit(a.dir[i].map((x, c) => x + (b.dir[i][c] - x) * u)) };
+}
+// go through a tagger's newest picture: which of the things in it is really a red?
+function sight(i) {
+  const b = sim.balls[i], fr = b.brain.last, me = eye[i]; if (!fr || fr.n === me.n) return; me.n = fr.n; const at = b.shots.find((s) => s.n === fr.n), P = at && past(fr.t - DT); if (!P) return;
+  const ax = E.camAxes(at.dir), tn = Math.tan((at.fov * DEG) / 2), half = fr.cam.px / 2, D = fr.dets.map((d) => ({ x: d.x * half, y: (d.y * half) / E.ASPECT, dir: [0, 1, 2].map((c) => at.dir[c] + ax.right[c] * d.x * tn + (ax.up[c] * d.y * tn) / E.ASPECT), wide: (d.px * tn) / half, it: false }));
+  for (const [, j] of flying()) { const e = sub(P.at(j).p, at.pos), z = dot(e, at.dir); if (z < 0.2) continue; const x = (dot(e, ax.right) / z / tn) * half, y = (dot(e, ax.up) / z / tn) * half; let n = null, m = 9; for (const d of D) { const q = Math.hypot(d.x - x, d.y - y); if (q < m) { m = q; n = d; } } if (n) { n.it = true; n.j = j; n.off = [((n.x - x) / half) * tn, ((n.y - y) / half) * tn]; me.seen[j] = sim.t; } } me.dets = D; me.at = sim.t;
+}
+const has = (i, j) => sim.t - (eye[i].seen[j] ?? -9) < 0.11;
+// its picture, cropped around where it thinks its red is
+function through(i, w, h, ds) {
+  const b = sim.balls[i], me = eye[i], br = b.brain, t = sim.t - DT + acc - LATE, P = past(t); let pos = now(i).p, dir = b.dir, fov = b.fov; if (P) { pos = P.at(i).p; dir = P.dir(i); const s = b.shots.findLast((x) => x.t <= t); if (s) fov = s.fov; }
+  const tr = br.target, on = tr && !br.swarms.has(tr.key) && tr.conf; me.lock += ((on ? 1 : 0) - me.lock) * (1 - Math.exp(-ds / 0.12)); let want = Math.min(fov, 58); if (on) { const e = sub(sub(br.peek(tr, t).p, sub(br.nav.p, b.p)), pos), d = len(e); want = clamp((2 * Math.atan(SPAN / (d * 0.17))) / DEG, 3.4, 46); me.to = unit(e); }
+  me.fov *= Math.exp(Math.log(want / me.fov) * (1 - Math.exp(-ds / 0.22))); if (me.to && me.lock > 0.02) dir = unit(dir.map((x, c) => x + (me.to[c] - x) * me.lock)); return { L: lens(pos, dir, me.fov, w, h), P };
+}
+
+// ---------------- the picture ----------------
+function draw(dt, ds, blind) { // blind: think it through without drawing it
+  const n = sim.balls.map((b, i) => (b.kind === 'out' ? null : now(i))), [a, b] = n, R = flying().map(([x, i]) => ({ ...n[i], v: x.v, i })), M = mind(), hold = got && clock - got.t < 1.6; [0, 1].forEach(sight); if (M.p && M.team && /trap|tell/.test(phase) && phase !== M.phase && (turned += dt) < 0.25) M.phase = phase; else { phase = M.phase; turned = 0; } let red = null, best = 1e9; for (const r of R) { const d = M.p ? dist(r.p, M.p) : dist(r.p, a.p); if (d < best) { best = d; red = r; } }
+  const last = falls[falls.length - 1], ride = opt.view === 'a' ? 0 : opt.view === 'b' ? 1 : -1, over = ride < 0 ? [0, 0, W, H] : slots[ride], S = scene, t = sim.t, reading = M.phase === 'tell'; if (ride < 0) V.frame(W, H, free); else V.frame(over[2], over[3], [6, 14, over[2] - 12, over[3] - 24]);
+  V.follow(a.p, b.p, hold && last ? last.p : red ? red.p : got ? got.p : [200, 130, 60], hold || !red ? [0, 0, 0] : red.v, dt, ds, hold ? 26 : wide ? 44 : 50, clock, hold ? [] : skin.a > 0.05 ? WAYS.map((_, j) => { const t = skin.tip(j); return skin.at.map((x, c) => x + (t[c] - x) * 0.9 * skin.a); }) : plan && red && readA > 0.3 ? Array.from({ length: 12 }, (_, m) => red.p.map((x, c) => x + (plan.X[(m * 36 + 34) * 3 + c] - plan.off[c] - x) * 0.6 * readA)) : []);
+  const from = ride < 0 ? camera(a, b, red, M, hold && last ? last : null, dt, ds) : (shot.cut(), (C = V), 'above'), tailing = from === 'tail0' ? 0 : from === 'tail1' ? 1 : -1, least = ride >= 0 ? 15 : from === 'above' ? (wide ? 34 : 27) : wide ? 28 : 22;
+  S.t = t; S.clear(); D.fence(S); [[a, 0], [b, 1], ...R.map((r) => [r, 2])].forEach(([o, i]) => { if (from === 'above') D.below(S, o.p, INK[i]); }); if (ride < 0) dust.draw(S, C, flew, calm ? 0 : 0.34);
+  const track = (i, c, p) => { const T = trails[i], L = [p]; for (let k = T.length - 2; k >= 0; k -= 4) L.push(T[k]); D.trail(S, L, INK[c], ride < 0 ? C.eye : null); }; track(0, 0, a.p); track(1, 1, b.p); for (const r of R) track(r.i, 2, r.p);
+  // from far: every way out, and who shuts it
+  if (M.p && red && (lookAt -= dt) <= 0) { lookAt = 0.045; look = M.br.bubble(M.tr, t); } if (!M.p) look = null; skin.move(look, red ? red.p : skin.at, !!(M.phase === 'trap' && look && !hold), Math.min(dt, 0.05)); S.skin = skin; if (skin.a > 0.03 && look && red) D.ways(S, skin, red.p, look);
+  // up close: a dozen futures, and the path each of them has picked
+  const T = M.T; if (reading && !hold && (!plan || clock - plan.t > 0.09)) plan = { t: clock, at: T.t, X: T.X.slice(), Y: T.Y.slice(), Z: T.pal ? T.Z.slice() : null, off: M.off, by: lead, cover: Array.from(T.mine, (m, i) => (m >= T.theirs[i] ? [lead, m] : [1 - lead, T.theirs[i]])) }; readA += ((reading && !hold ? 1 : 0) - readA) * (1 - Math.exp(-dt / 0.12));
+  if (plan && red && readA > 0.03 && clock - plan.t < 0.6) {
+    const q = plan, from = Math.max(0, (t - q.at) / E.STEP), at = (A, o, k, st) => { const i = Math.floor(k), u = k - i, x = o + i * st, y = o + Math.min(35, i + 1) * st; return [0, 1, 2].map((c) => A[x + c] + (A[y + c] - A[x + c]) * u - q.off[c]); };
+    q.cover.forEach(([who, c], m) => { const L = [red.p]; for (let k = Math.max(from, 1) + 1; k < 32; k += 2) L.push(at(q.X, m * 108, k, 3)); if (L.length > 2) D.fan(S, L, c > MEETS ? who : 2, readA); });
+    [[q.Y, q.by], [q.Z, 1 - q.by]].forEach(([A, i]) => { if (!A) return; const L = [n[i].p]; for (let k = from + 1; k < 30; k += 1.5) L.push(at(A, 0, k, 6)); D.dashes(S, L, INK[i], readA); });
+  }
+  const down = falls.flatMap((f) => f.crafts()), crafts = [craft(a, 0, t), craft(b, 1, t), ...R.map((r) => craft(r, 2, t)), ...down];
+  if (blind) return; for (const f of falls) f.strings(S, C, least); S.ready(); g.clearRect(0, 0, W, H); const views = [0, 1].map((i) => { const s = i === ride ? [0, 0, W, H] : slots[i], q = through(i, s[2], s[3], ds); if (i === ride) { Object.assign(q.L, { cx: free[0] + free[2] / 2, cy: free[1] + free[3] / 2, box: free, f: Math.min(free[2], free[3] * 1.3) / 2 / Math.tan((eye[i].fov * DEG) / 2) }); } return { ...q, i, s }; });
+  const film = (v) => { const P = v.P, L = P ? sim.balls.flatMap((x, j) => (j === v.i || x.kind === 'out' ? [] : [craft(P.at(j), Math.min(j, 2), t)])).concat(down) : crafts.filter((c, j) => j !== v.i); S.draw(v.L, v.s, { crafts: L, bare: true, k: 0.8, least: v.i === ride ? 7 : 0 }); };
+  if (ride >= 0) film(views[ride]); S.draw(C, over, { crafts, least, k: ride < 0 ? (wide ? 1 : 0.85) : 0.55 }); views.forEach((v) => { if (v.i !== ride) film(v); });
+  write({ a, b, R, M, red, hold, ride, views, over, least, tailing }); if ((panelAt -= dt) <= 0) { panelAt = 0.066; panel(M, red); tally(red); } speak(M, dt);
+}
+
+// ---------------- where to watch it from ----------------
+// It opens from high up, so you can see the two of them closing in. Then it dives in behind whoever is nearest and stays on its tail.
+// When it's caught it goes once round, and on to the next one
+function camera(a, b, red, M, caught, dt, ds) {
+  const d = red ? [dist(a.p, red.p), dist(b.p, red.p)] : [99, 99], chasing = opt.view === 'chase'; if (!red && !got) began = clock;
+  if (red && !caught) { if (!/^tail/.test(shot.what)) who = d[0] < d[1] ? 0 : 1; swap = d[who] > 22 && d[1 - who] < d[who] * 0.55 ? swap + dt : 0; if (swap > 0.25 && clock - swapped > 2.5) { who = 1 - who; swapped = clock; swap = 0; } }
+  if (caught && circled !== caught) { circled = caught; orbit.start(C.eye || V.eye, caught.p); }
+  const dive = clock - began > 2 || (clock - began > 1.2 && Math.min(...d) < 55), f = Math.max(W / 2 / Math.tan(0.628), H / 2 / Math.tan(0.663)), px = clamp(Math.min(W, H) * 0.17, 56, 108), P = [a, b].map((n, i) => tails[i].follow(n.p, sim.balls[i].v, red ? red.p : null, dt, ds, f, px, V.turn, V.tip)), round = caught ? orbit.follow(caught.p, dt, f * 1.15, wide ? 6.5 : 8) : null;
+  const from = !chasing ? 'above' : caught ? 'catch' : red && dive ? 'tail' + who : 'above', N = from === 'above' ? { eye: V.eye.slice(), F: V.F, roll: 0, f: V.f } : from === 'catch' ? round : P[who], was = C.eye;
+  if (from.startsWith('tail') && !calm) { const k = clamp((len(sim.balls[who].v) - 15) / 40, 0, 1) * 0.0022, s = sim.t; N.F = unit(N.F.map((x, i) => x + k * (Math.sin(s * 71 + i * 2.1) + Math.sin(s * 113 + i * 4.7)))); } // props shake things a little
+  C = shot.take(from, N, dt, from === 'above' ? 1.2 : from === 'catch' ? 0.35 : shot.what === 'above' || shot.u < 1 ? 1.25 : 1.05, V, caught ? caught.p : red ? red.p : got ? got.p : [200, 130, 60]); if (ds > 1e-4 && was) { moved = C.eye.map((x, i) => clamp((x - was[i]) / ds, -60, 60)); flew = moved.map((x) => x * Math.min(1, rate) * 0.016); } return from;
+}
+
+// ---------------- names and numbers over the picture ----------------
+function write({ a, b, R, M, red, hold, ride, views, over, least, tailing }) {
+  const [x0, y0] = over, see = (p) => { const s = C.see(p); return s && [s[0] + x0, s[1] + y0, s[2], s[3]]; }, rad = (s) => (Math.max(least, s[2] * SPAN) / 2) * 1.05, close = tailing >= 0, out = (s) => !s || s[0] < 8 || s[0] > W - 8 || s[1] < free[1] - 12 || s[1] > H - 8 || slots.some((q) => s[0] > q[0] && s[0] < q[0] + q[2] && s[1] > q[1] && s[1] < q[1] + q[3]); // out: outside the picture, or behind one of the camera views
+  if (ride < 0) {
+    for (const r of R) {
+      const s = see(r.p), it = red && r.i === red.i; if (hold) continue; if (close && it && out(s)) { const e = sub(r.p, C.eye); U.edge(g, free, [dot(e, C.R), dot(e, C.U)], U.HUE[2], '', `${Math.round(dist(r.p, close && tailing ? b.p : a.p))} m`); continue; } if (!s) continue; const on = [has(0, r.i), has(1, r.i)], w = Math.max(24, rad(s) * 1.5); if (!(on[0] || on[1] || (it && M.phase !== 'lost' && M.phase !== 'look'))) continue;
+      if (it) { const near = [a, b].map((n) => see(n.p)).filter((q) => q && Math.abs(q[0] - s[0]) < 190 && Math.abs(q[1] - s[1]) < 150); if (near.length) low = near.reduce((t, q) => t + s[1] - q[1], 0) > 0; if (close) low = s[1] - w * 1.5 - 46 < free[1]; }
+      if (close && it) { const me = tailing ? b : a, e = sub(r.p, me.p), d = len(e), c = dot(sub(sim.balls[tailing].v, r.v), e) / (d || 1); U.aim(g, s, w * (1 + 0.5 * step(20, 60, d)), on, d, c, low); } else U.lock(g, s, w, on, wide && it ? `${Math.round(len(r.v))} m/s, ${Math.round(r.p[2])} m up` : '', low);
+    }
+    if (M.phase === 'lost' && !hold && red) { const s = see(M.p); if (s) { const w = clamp(M.sig * s[2], 26, 150); U.lostAt(g, s, w); if (wide) U.text(g, 'could be here', s[0], s[1] - w - 9, 12, U.BONE, 'center'); } }
+    [a, b].forEach((n, i) => {
+      const s = see(n.p), v = sim.balls[i].v, e = s && see(n.p.map((x, k) => x + v[k] * 0.42)); if (close && i !== tailing && out(s)) { const q = sub(n.p, C.eye); U.edge(g, free, [dot(q, C.R), dot(q, C.U)], U.HUE[i], NAME[i], `${Math.round(dist(a.p, b.p))} m`); return; } if (!s) return;
+      if (e && i !== tailing) { g.lineCap = 'round'; g.strokeStyle = U.HUE[i]; g.lineWidth = 2; const l = Math.hypot(e[0] - s[0], e[1] - s[1]), r = rad(s) * 1.1; if (l > r + 12) { g.beginPath(); g.moveTo(s[0] + ((e[0] - s[0]) / l) * r, s[1] + ((e[1] - s[1]) / l) * r); g.lineTo(e[0], e[1]); g.stroke(); U.arrow(g, s, e, U.HUE[i]); } }
+      U.tag(g, s, rad(s), i, wide || i === tailing ? [`${Math.round(len(v))} m/s`, `${Math.round(n.p[2])} m up`] : []);
+    });
+    if (got && clock - got.t < 1.5 && !close) { const s = see(falls.length ? falls[falls.length - 1].p : got.p), t = clock - got.t; if (s) U.ring(g, s, 16 + 74 * (1 - Math.exp(-t / 0.28)), U.HUE[got.by], (1 - step(0.35, 1.3, t)) * 0.95); }
+  } else { g.fillStyle = 'rgba(7,12,22,.5)'; g.fillRect(x0, y0, 64, 19); U.text(g, 'from above', x0 + 7, y0 + 14, 11); g.strokeStyle = 'rgba(238,242,244,.8)'; g.lineWidth = 1.5; g.strokeRect(x0 + 0.75, y0 + 0.75, over[2] - 1.5, over[3] - 1.5); }
+  for (const v of views) { const b = sim.balls[v.i], me = eye[v.i]; U.goggles(g, v.L, v.s[0], v.s[1], { i: v.i, big: v.i === ride, zoom: E.CAM.fov / me.fov, speed: len(b.v), height: b.p[2], dets: sim.t - (me.at ?? -9) < 0.12 ? me.dets.map((d) => ({ ...d, p: d.it && v.P && sim.balls[d.j].kind === 'red' ? v.P.at(d.j).p : null })) : [], has: flying().some(([, j]) => has(v.i, j)), told: flying().some(([, j]) => has(1 - v.i, j)), busy: !!b.brain.target, motors: b.drone.motors.map((m) => m / FLAT) }); }
+}
+const put = (el, s) => { if (el.textContent !== s) el.textContent = s; };
+function speak(M, dt) {
+  const since = got ? clock - got.t : 9, open = look ? look.open : 0; if (M.phase === 'tell') sure += (chance(M.T.hope) - sure) * (1 - Math.exp(-dt / 0.2)); let s;
+  if (missed && clock - missed.t < 1.2) s = `${NAME[missed.by]} missed by ${missed.m.toFixed(1)} m`; else if (since < 2) s = `${NAME[got.by]} got it in ${got.s.toFixed(1)} s${got.best ? ', the fastest yet' : ''}`; else if (M.phase === 'look' || !flying().length) s = 'Looking for the next one'; else if (M.phase === 'lost') s = 'Lost it, checking where it could be';
+  else if (M.phase === 'tell') s = sure > 0.5 ? 'It has nowhere left to go' : 'Reading its next dodge'; else s = !opt.team ? 'Each on its own' : open ? `Shutting its ways out, ${open} left` : 'Every way out is shut';
+  if (s !== said && (clock - saidAt > 0.45 || since < 0.1 || (missed && clock - missed.t < 0.1))) { said = s; saidAt = clock; $('say').textContent = s; $('say').classList.toggle('got', since < 2); }
+}
+function tally(red) { // how long this one has been getting away, and how many didn't
+  const since = got ? clock - got.t : 9, n = sim.took.length; put($('time'), (since < 1.6 ? got.s : red ? sim.t - sim.balls[red.i].upAt : 0).toFixed(1)); put($('count'), n ? `${n} caught${n > 1 ? `, fastest ${Math.min(...sim.took.map((x) => x.s)).toFixed(1)} s` : ''}` : 'none caught yet');
+}
+
+// ---------------- the instruments ----------------
+const rows = all('#sums div').map((d) => [d, d.querySelector('span'), d.querySelector('b')]), sums = (L) => rows.forEach(([d, a, b], i) => { const r = L[i]; if (!r) return; put(a, r[0]); put(b, r[1]); if (d.className !== (r[2] || '')) d.className = r[2] || ''; }), three = (v) => v.map((x) => (x < 0 ? '−' : '') + Math.abs(x).toFixed(1)).join(', ');
+const ways = (n) => `${n} ${n === 1 ? 'way' : 'ways'}`;
+function panel(M, red) {
+  const far = [0, 1].map((i) => (red ? Math.min(...flying().map(([r]) => dist(r.p, sim.balls[i].p))) : null)); I.track($('track'), { d: far, phase: M.phase, words: ['Trap it', opt.tell ? 'Read it' : 'Chase it'] });
+  const live = M.phase === 'trap' || M.phase === 'tell'; $('math').classList.toggle('asleep', !live); if (live && len(M.v) > 1) { const v = unit(M.v); heading = unit(heading.map((x, i) => x + (v[i] - x) * 0.35 + 1e-6)); }
+  const from = live ? [0, 1].map((i) => { const q = M.team[lead === i ? 0 : 1]; return q ? sub(q.p, M.p) : null; }) : [null, null]; let read = null;
+  if (M.phase === 'tell' && M.tr.mind) {
+    const { tr, T, br } = M, A = tr.mind.A, S = 22; let b = 0; for (let j = 1; j < tr.mind.n; j++) if (A[j * S + 21] > A[b * S + 21]) b = j; const F = br.leanOf(tr.v, tr.a), push = Math.min(len(F), 0.92 * E.DRONE.power * E.g), drag = br.leanOf(tr.v, [0, 0, 0]), pull = tr.up.map((u, i) => u * push - drag[i]), sp = Math.max(3, len(tr.v)), al = dot(pull, tr.v) / sp / sp, bends = len(pull.map((x, i) => x - tr.v[i] * al)) / sp / DEG;
+    const cover = Array.from(T.mine, (m, i) => (m >= T.theirs[i] ? [lead, m] : [1 - lead, T.theirs[i]])), at = (m, k) => T.X.subarray((m * 36 + k) * 3, (m * 36 + k) * 3 + 3); read = { ways: likely(br.world, sim.t, tr.p, tr.v, A[b * S + 20]), lean: unit(pull), g: push / E.g, futures: cover.map(([by, c], m) => ({ by, cover: c, dir: unit([0, 1, 2].map((k) => at(m, 35)[k] - at(m, 30)[k])) })) }; panel.read = read;
+    const mine = [0, 1].map((i) => cover.filter(([w, c]) => w === i && c > MEETS).length); put($('what'), 'Which way will it dodge?'); put($('how1'), 'A glow is where its habits say it goes, a dot is one of 12 futures.'); sums([['It’s leaning', `${Math.round(Math.acos(clamp(tr.up[2], -1, 1)) / DEG)}°`], ['so it’s turning', `${Math.round(bends)}° a second`, 'r'], ['Futures A can meet', `${mine[0]} of 12`, 'a'], ['Futures B can meet', `${mine[1]} of 12`, 'b'], ['A catch in the next second', `${Math.round(sure * 100)}%`]]);
+  } else if (M.phase === 'trap' && look) {
+    const c = [0, 1].map((i) => look.who.filter((w) => w === i).length), q = sim.balls[lead].cmd.acc; put($('what'), 'Which way can it still go?'); put($('how1'), 'Head start = our flight time − its flight time, for 44 ways out.'); sums([['A gets there first', ways(c[0]), 'a'], ['B gets there first', ways(c[1]), 'b'], ['Red gets away', ways(look.open), 'r'], ['Its head start on average', `${(look.mean < 0 ? '−' : '+') + Math.abs(look.mean).toFixed(2)} s`], [`so ${NAME[lead]} pushes (x, y, up)`, `${three(q.map((x) => x / E.g))} g`]]);
+  } else if (!live) { const gone = M.phase === 'lost' && red; put($('what'), gone ? 'Where did it go?' : 'Where’s the next one?'); put($('how1'), gone ? 'It keeps flying in their heads until a camera has it again.' : 'Both cameras sweep the sky. Whoever sees it first tells the other.'); }
+  { const off = [0, 1].map((i) => len(sub(sim.balls[i].brain.nav.p, sim.balls[i].p))), fr = sim.balls[lead].brain.last; $('kr').textContent = M.tr ? `to ±${M.br.sigma(M.tr, sim.t).toFixed(1)} m` : 'no idea'; $('ka').textContent = `off by ${off[0].toFixed(1)} m`; $('kb').textContent = `off by ${off[1].toFixed(1)} m`; if (fr) $('kp').textContent = `${Math.round((sim.t - fr.t) * 1000)} ms old`; }
+  I.dial($('dial'), { v: heading, trap: skin, a: skin.a, read: panel.read, b: readA, from });
+  const N = [opt.tell ? sim : twin, opt.tell ? twin : sim]; I.race($('race'), { t: sim.t, rows: N.map((s) => s.took) }); N.forEach((s, i) => { const n = s.took.length; put($('r' + i), String(n)); put($('e' + i), n ? `${(s.took.reduce((q, x) => q + x.s, 0) / n).toFixed(1)} s each` : ''); });
+}
+
+// ---------------- sound ----------------
+const hush = () => { if (noise) noise.on(opt.sound && playing && seen.size > 0 && !document.hidden); };
+function sound(on) { opt.sound = on; try { if (on && !noise) noise = new Sound(new (window.AudioContext || window.webkitAudioContext)()); if (on) noise.A.resume(); } catch (e) { console.error(e); } hush(); }
+function ears() { // from where the camera is. Loudest matter first: the one it rides with, the other one, and the nearest red
+  const ride = opt.view === 'a' ? 0 : opt.view === 'b' ? 1 : -1, me = ride < 0 ? who : ride, at = ride < 0 ? C : { eye: sim.balls[ride].p, R: E.camAxes(sim.balls[ride].dir).right }, near = flying().map(([b]) => b).sort((a, b) => dist(a.p, at.eye) - dist(b.p, at.eye))[0], voice = (b) => b && { p: b.p, v: b.v, motors: b.drone.motors, on: b.kind !== 'out' };
+  return { list: [sim.balls[me], sim.balls[1 - me], near].map(voice), at, move: ride < 0 ? moved : sim.balls[ride].v, rate: clamp(rate, 0.1, 1.3) };
+}
+
+// ---------------- buttons ----------------
+const ICON = { stop: 'M8 5v14M16 5v14', go: 'M7 4.5v15l12-7.5z' };
+function play(on) { playing = on; $('play').setAttribute('aria-label', on ? 'Pause' : 'Play'); $('play').querySelector('path').setAttribute('d', on ? ICON.stop : ICON.go); if (on) wake(); hush(); }
+function view(v) { if ((opt.view.length === 1) !== (v.length === 1)) V.at = null; opt.view = v; if (v.length > 1) home = v; cams.forEach((b, i) => { const on = v === 'ab'[i]; b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? 'Back to the chase' : `See what ${NAME[i]} sees`); }); stage.classList.toggle('ride', v.length === 1); all('[name=view]').forEach((r) => (r.checked = r.value === v)); if (!playing) draw(0.001, 0); }
+const speeds = () => { for (const k of ['red', 'blue']) $(k + 'o').textContent = `${opt[k]} m/s, ${Math.round(opt[k] * 2.237)} mph`; };
+$('play').onclick = () => play(!playing); $('open').onclick = () => $('set').showModal(); $('shut').onclick = () => $('set').close(); $('set').onclick = (e) => { if (e.target === $('set')) $('set').close(); }; cams.forEach((b, i) => (b.onclick = () => view(opt.view === 'ab'[i] ? home : 'ab'[i]))); $('again').onclick = () => { $('set').close(); start(); play(true); };
+all('#set input').forEach((el) => { const k = el.name || el.id, drag = el.type === 'range', set = () => { if (k === 'view') return view(el.value); if (k === 'sound') return sound(!!el.value); opt[k] = drag || k === 'reds' ? +el.value : !!el.value; if (drag) speeds(); }, go = () => { if (k === 'view' || k === 'slow' || k === 'sound') return; start(); play(true); }; el.oninput = () => { set(); if (!drag) go(); }; if (drag) el.onchange = go; });
+addEventListener('keydown', (e) => { if (e.key === ' ' && !e.target.closest('button,input,a,dialog,summary')) { e.preventDefault(); play(!playing); } });
+{ let at = null; hud.addEventListener('pointerdown', (e) => { if (opt.view.length === 1) return; at = [e.clientX, e.clientY]; hud.setPointerCapture(e.pointerId); }); hud.addEventListener('pointermove', (e) => { if (!at) return; V.drag(e.clientX - at[0], e.clientY - at[1], clock); at = [e.clientX, e.clientY]; if (!playing) draw(0.001, 0); }); for (const t of ['pointerup', 'pointercancel']) hud.addEventListener(t, () => { at = null; }); } // turn the view
+
+// ---------------- go ----------------
+function size() {
+  W = stage.clientWidth; H = stage.clientHeight; wide = W > 640; const dpr = Math.min(devicePixelRatio || 1, 2), k = Math.min(dpr, Math.sqrt(3.6e6 / (W * H))) * k0; scene.size(W, H, k); const w = Math.round(W * dpr), h = Math.round(H * dpr); if (hud.width !== w || hud.height !== h) { hud.width = w; hud.height = h; } g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const o = stage.getBoundingClientRect(), box = (el) => { const r = el.getBoundingClientRect(); return [r.left - o.left, r.top - o.top, r.width, r.height]; }; slots = cams.map(box); const top = box(document.querySelector('.top')), say = box($('say')), y0 = top[1] + top[3] + (wide ? 4 : 0), y1 = wide ? Math.min(say[1], slots[0][1] + slots[0][3] * 0.45) : say[1] - 6; free = [wide ? 26 : 12, y0, W - (wide ? 52 : 24), Math.max(120, y1 - y0)];
+}
+let raf = 0, last = 0, seen = new Set(['stage']), slowFor = 0; const test = Q.has('test');
+function frame(t) {
+  raf = 0; if (!playing || !seen.size || scene.lost) return; const gap = last ? (t - last) / 1000 : 0.016, dt = Math.min(0.05, gap); last = t; wake();
+  slowFor = gap > 0.026 && gap < 0.3 ? slowFor + gap : Math.max(0, slowFor - gap); if (slowFor > 1.2 && k0 > 0.45) { k0 *= 0.8; scene.crowd *= 0.75; slowFor = 0; size(); } // too much for this device: draw it a little coarser
+  const ds = tick(dt); draw(dt, ds); if (noise && opt.sound) { const e = ears(); noise.play(e.list, e.at, e.move, e.rate); }
+}
+function wake() { if (!raf && !test && playing && seen.size) raf = requestAnimationFrame(frame); }
+const chart = () => plot($('plot'), $('table')); let was = 0;
+function go() {
+  try { scene = new Scene($('sky')); } catch (e) { console.error(e); document.documentElement.classList.add('flat'); $('say').textContent = 'This needs WebGL 2, and this browser doesn’t have it.'; chart(); return; }
+  $('sky').addEventListener('webglcontextrestored', () => setTimeout(() => { size(); last = 0; wake(); }, 0)); start(+Q.get('seed')); size(); new ResizeObserver(() => { size(); if (!playing) draw(0.001, 0); if (was !== innerWidth) { was = innerWidth; chart(); } }).observe(stage); document.fonts?.ready.then(() => { size(); chart(); });
+  new IntersectionObserver((L) => { for (const e of L) e.isIntersecting ? seen.add(e.target.id) : seen.delete(e.target.id); last = 0; wake(); hush(); }, { rootMargin: '40px' }).observe(stage); document.addEventListener('visibilitychange', hush);
+  if (calm && !test) { view('above'); run(3.2); play(false); } else wake(); // the chase swings around too much for whoever asked for less motion
+}
+const run = (secs, dt = 1 / 30) => { const n = Math.ceil(secs / dt); for (let i = 1; i <= n; i++) draw(dt, tick(dt), i < n - 3); return { t: +sim.t.toFixed(2), phase, open: look && look.open, sure: +sure.toFixed(2), took: sim.took.length, twin: twin.took.length }; };
+$('seen').textContent = HABITS.seen.toLocaleString('en-US'); $('gain').textContent = GAIN; $('solo').textContent = SOLO; $('weak').textContent = WEAK; speeds(); go();
+if (test) window.pincer = { ears, get missed() { return missed; }, get C() { return C; }, get rate() { return rate; }, shot, get sim() { return sim; }, get twin() { return twin; }, get scene() { return scene; }, V, opt, run, start, view, tick, draw, size };

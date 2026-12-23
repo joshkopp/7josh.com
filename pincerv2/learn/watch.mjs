@@ -1,6 +1,6 @@
 // Step 1 of learning how reds behave: watch. Tagger A hunts as usual and this writes down what its own reading said the red did, and
 // where the two taggers were at the time. Nothing in here looks at the real red.
-// node tell/learn/watch.mjs first-seed chases out.bin [habits.json]     The first time leave the habits out: it starts from "anything goes"
+// node pincerv2/learn/watch.mjs first-seed chases out.bin [habits.json]     The first time leave the habits out: it starts from "anything goes"
 import fs from 'node:fs';
 import * as E from '../engine.js';
 const [from, runs, out, file] = [+process.argv[2] || 1, +process.argv[3] || 8, process.argv[4] || 'seen.bin', process.argv[5]], known = file ? JSON.parse(fs.readFileSync(file)) : { w: new Array(176).fill(0), h: new Array(96).fill(0.25) };

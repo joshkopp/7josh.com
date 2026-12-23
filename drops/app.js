@@ -26,24 +26,27 @@ export async function start() {
   }
 
   /* ---------- everyone: one drop each, exactly as many as the number says ---------- */
-  let N = 0, luck = [], built = '';
-  function setPeople(n) { n = Math.min(n, 9000); if (n === N) return; N = n; while (luck.length < N) luck.push([Math.random(), Math.random(), Math.random(), Math.random(), Math.random()]); if (W) aim(); }
-  function aim() {
+  let N = 0, luck = [], built = '', spots = [], swap = null;           // spots: where each of them stands in the number
+  function setPeople(n) { n = Math.min(n, 9000); if (n === N) return; const old = N; N = n; while (luck.length < N) luck.push([Math.random(), Math.random(), Math.random(), Math.random(), Math.random()]); if (W) aim(old); }
+  const tidy = (l, n = l.length) => { const per = Math.ceil(n / Math.round(Math.sqrt(n * 1.6))); l.sort((p, q) => p[0] - q[0]); const o = []; for (let i = 0; i < l.length; i += per) o.push(...l.slice(i, i + per).sort((p, q) => p[1] - q[1])); return o; };
+  const load = (from, to) => { const D = many.data; for (let n = 0; n < N; n++) D.set([from[n][0], from[n][1], from[n][2], from[n][3], to[n][0], to[n][1], to[n][2], from[n][4]], n * 8); gl.bindBuffer(gl.ARRAY_BUFFER, many.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, D, 0, N * 8); };
+  // everyone takes the spot nearest to where they already are, so paths don't cross: match both clouds column by column
+  const settle = () => { swap = null; const roam = Math.sqrt(W * st.h / N) * .30; spots = tidy(spots); load(tidy(luck.slice(0, N).map(([a, b, c1, e, f]) => [b * W, st.y + c1 * st.h, roam * (.35 + 1.25 * a ** 4 + .45 * a), e, f])), spots); };
+  function aim(old = 0) { // old: how many there were, if somebody new just walked in
     const el = $('num'), s = stageEl.getBoundingClientRect(), r = el.getBoundingClientRect(), key = [W, st.y, st.h, N, el.textContent].join(); if (!N || key === built) return; built = key;
     const fs = parseFloat(getComputedStyle(el).fontSize), q = W < 700 ? 3 : 1.5, c = d.createElement('canvas'), pad = fs * .5; c.width = Math.ceil((r.width + pad * 2) * q); c.height = Math.ceil((r.height + pad * 2) * q); const g = c.getContext('2d', { willReadFrequently: true });
     g.scale(q, q); g.font = `${fs}px "Nothing You Could Do"`; g.textBaseline = 'middle'; g.lineJoin = g.lineCap = 'round'; g.lineWidth = fs * .058; { const ch = [...el.textContent], ls = fs * .045, w = ch.map(c => g.measureText(c).width + (c === ',' ? ls * .4 : ls)); let x = r.width / 2 + pad - (w.reduce((a, b) => a + b, 0) - ls) / 2; ch.forEach((c, i) => { g.fillText(c, x, r.height / 2 + pad); g.strokeText(c, x, r.height / 2 + pad); x += w[i]; }); }
     const px = g.getImageData(0, 0, c.width, c.height).data, on = []; for (let i = 3, k = 0; i < px.length; i += 4, k++) if (px[i] > 128) on.push(k);
-    const base = Math.sqrt(on.length / q / q * (W < 700 ? 1.5 : .80) / N / Math.PI), cell = base * 2.2, grid = new Map(), ox = r.left - pad, oy = st.y + r.top - s.top - pad, D = many.data, roam = Math.sqrt(W * st.h / N) * .30;
+    const base = Math.sqrt(on.length / q / q * (W < 700 ? 1.5 : .80) / N / Math.PI), cell = base * 2.2, grid = new Map(), ox = r.left - pad, oy = st.y + r.top - s.top - pad;
     const near = (x, y) => { let m = 9e9; const a = Math.floor(x / cell), b = Math.floor(y / cell); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const p of grid.get((a + i) * 9973 + b + j) || []) m = Math.min(m, (p[0] - x) ** 2 + (p[1] - y) ** 2); return m; };
     const goal = []; for (let n = 0; n < N; n++) { const [a, b] = luck[n]; let bx = 0, by = 0, bm = -1; for (let t = 0; t < 7; t++) { const k = on[Math.random() * on.length | 0], x = (k % c.width + Math.random()) / q, y = (Math.floor(k / c.width) + Math.random()) / q, m = near(x, y); if (m > bm) { bm = m; bx = x; by = y; } }
       const h = Math.floor(bx / cell) * 9973 + Math.floor(by / cell); grid.has(h) ? grid.get(h).push([bx, by]) : grid.set(h, [[bx, by]]);
       goal.push([bx + ox, by + oy, Math.max(.8, base * (.66 + .75 * a * a + .25 * b))]); }
-    // everyone takes the spot nearest to where they already are, so paths don't cross: match both clouds column by column
-    const cols = Math.round(Math.sqrt(N * 1.6)), per = Math.ceil(N / cols), tidy = l => { l.sort((p, q) => p[0] - q[0]); const o = []; for (let i = 0; i < l.length; i += per) o.push(...l.slice(i, i + per).sort((p, q) => p[1] - q[1])); return o; };
-    const from = tidy(luck.slice(0, N).map(([a, b, c1, e, f]) => [b * W, st.y + c1 * st.h, roam * (.35 + 1.25 * a ** 4 + .45 * a), e, f])), to = tidy(goal); for (let n = 0; n < N; n++) D.set([from[n][0], from[n][1], from[n][2], from[n][3], to[n][0], to[n][1], to[n][2], from[n][4]], n * 8);
-    gl.bindBuffer(gl.ARRAY_BUFFER, many.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, D, 0, N * 8);
+    // looking at it right now? Then everyone shuffles over to the new number, and the new ones drop in from above
+    if (old && old < N && spots.length === old && !swap && seq > 2.9 && !act && !fall && !home && scroll > st.y - H * .5 && scroll < st.y + st.h * .5) { const was = tidy(spots), to = tidy(goal.slice(0, old)), late = goal.slice(old); swap = { t: 0, late: late.slice(0, 5) }; spots = to.concat(late); load(was.map((p, i) => [...p, luck[i][3], luck[i][4]]).concat(late.map((p, i) => [p[0] + (Math.random() - .5) * 60, st.y - 60 - i * 26, 15, .5, Math.random()])), spots); }
+    else { spots = goal; settle(); }
   }
-  setPeople(window.peopleCount || 3525); addEventListener('people', () => setPeople(window.peopleCount));
+  setPeople(window.peopleCount || 3525); let due = 0; addEventListener('people', () => { due = window.peopleCount; }); // it changes when nobody is in the middle of a jump
 
   /* ---------- the few that sit around on the page. Now and then one gets heavy and runs ---------- */
   let dew = [], runIn = 2;
@@ -137,11 +140,11 @@ export async function start() {
     clock += dt; born += dt; scroll = scrollY; advance(dt); scroll = scrollY; live(dt);
     if (ptr.seen) { ptr.speed = mix(ptr.speed, Math.hypot(ptr.x - ptr.px, ptr.y - ptr.py) / Math.max(dt, .004), .3); ptr.px = ptr.x; ptr.py = ptr.y; } ptr.sx += (ptr.x - ptr.sx) * ease(16, dt); ptr.sy += (ptr.y - ptr.sy) * ease(16, dt); ptr.push += ((ptr.seen && seq > 2.4 && !act ? 1 : 0) - ptr.push) * ease(7, dt);
     const e = ease(2.2, dt); ptr.lx += ((ptr.seen ? ptr.x / W - .5 : 0) - ptr.lx) * e; ptr.ly += ((ptr.seen ? ptr.y / H - .5 : 0) - ptr.ly) * e; { const a = Math.atan2(.78, .62) - ptr.lx * .6 + ptr.ly * .3; light = [Math.cos(a), Math.sin(a)]; }
-    tickDew(dt);
+    tickDew(dt); if (due && !swap && !act && (seq < 0 || seq > 2.9)) { setPeople(due); due = 0; } if (swap) { swap.t += dt; if (swap.late && swap.t > 1.15) { for (const p of swap.late) splash(p[0], p[1], 9); swap.late = null; } if (swap.t > 1.6) settle(); }
     const want = Math.round(clamp(scroll - M, 0, Math.max(0, docH - Hc)) * dpr) / dpr; if (act || Math.abs(want - base) > M * .55 || base > docH - Hc) { if (want !== base) { base = want; cv.style.transform = `translate3d(0,${base}px,0)`; } } gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     const view = u => { gl.uniform3f(u.uView, W, Hc, base); gl.uniform2f(u.uLight, ...light); }, [hx, hy] = hit(), seen = seq >= 0 && st.y < base + Hc && st.y + st.h + 140 > base;
     if (seen) { const far = Math.hypot(W, st.h) * .78, t = clamp(seq / 1.15), R = far * (1 - Math.pow(1 - t, 2.6)) * (1 - soft((home - .25) / .75)); if (R > .5) { gl.bindVertexArray(quad); gl.useProgram(flood.p); const u = flood.u; view(u); gl.uniform4f(u.uBox, 0, st.y, W, st.h + 130); gl.uniform2f(u.uHit, hx, hy); gl.uniform3f(u.uFlood, R, st.y + st.h, Math.min(105, W * .14) * soft(fall / 1.3)); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } }
-    if (seen && fall < FALL) { gl.useProgram(all.p); const u = all.u; view(u); gl.uniform1f(u.uT, clock); gl.uniform4f(u.uTime, seq, fall, home, clock); gl.uniform4f(u.uStage, 0, st.y, W, st.h); gl.uniform2f(u.uHit, hx, hy); gl.uniform4f(u.uPtr, ptr.sx, ptr.sy + scroll, fine ? 74 : 60, ptr.push * .55); gl.bindVertexArray(many.v); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, N); }
+    if (seen && fall < FALL) { gl.useProgram(all.p); const u = all.u; view(u); gl.uniform1f(u.uT, clock); gl.uniform4f(u.uTime, seq, fall, home, clock); gl.uniform1f(u.uSwap, swap && !act ? swap.t : -1); gl.uniform4f(u.uStage, 0, st.y, W, st.h); gl.uniform2f(u.uHit, hx, hy); gl.uniform4f(u.uPtr, ptr.sx, ptr.sy + scroll, fine ? 74 : 60, ptr.push * .55); gl.bindVertexArray(many.v); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, N); }
     let n = 0; const D = few.data, put = (x, y, r, w, bx, by, dp, z) => { if (n >= 318 || r < .15 || y < base - r * 3 - 60 || y > base + Hc + r * 3 + 60) return; D.set([x, y, r, w, bx, by, dp, z], n++ * 8); };
     for (const p of dew) put(p.x, p.y, p.r, p.w, p.vx * .0006, clamp(p.vy * .0022, -.3, .3), 0, 0); for (const o of [J, S]) if (o.on && o.z <= 5.8) put(o.x, o.y, o.r, o.wob, o.bx, o.by, o === J && home > .05 && home < 1 && J.y > st.y ? 1 - home : 0, Math.max(0, o.z));
     if (n) { gl.useProgram(one.p); const u = one.u; view(u); gl.uniform1f(u.uT, clock); gl.bindVertexArray(few.v); gl.bindBuffer(gl.ARRAY_BUFFER, few.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, D, 0, n * 8); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); }
