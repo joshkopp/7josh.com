@@ -69,6 +69,22 @@ Reds that are faster than the taggers, in the sky:
 
 - Add `?seed=123` to the URL to replay a round.
 
+## Spacion
+
+[7josh.com/spacion](https://7josh.com/spacion/) is nine sensors watching the same drones over the same hills, and one engine working out what's really there. None of them sees everything: cameras don't know distance, radar misses anything hovering, LiDAR shines through glass, Remote ID believes whatever it's told. Drag the line to compare the world with what the sensors made of it, or switch to *Objects only*. Every sensor in the strip opens to its own live view, its raw data (and a recording of it), and how much to trust it.
+
+The rule that holds it together is that the engine never knows what kind of sensor it's listening to. Each one has an adapter that turns its native output into the same observation (a direction, maybe a range, how unsure it is, and when it was captured), so a new sensor needs an adapter and nothing else. The Lab has one to edit and plug in.
+
+- `spacion/js/world.js` is the truth: terrain, buildings, trees and drones. Only the sensors and the scoring may read it.
+- `spacion/js/sensors.js` is what each device would really output: laser returns, pixel boxes, hot blobs, radar plots, changed pixels, radio bearings, broadcasts. `adapters.js` turns those into observations.
+- `spacion/js/engine.js` fuses them. Readings are put back in the order they were captured, matched to objects by probability, and run through one Kalman filter per object. An object only counts as confirmed when two sensors that can really pin it down agree, so one sensor repeating itself, or a faked broadcast, never gets there alone.
+- `spacion/js/map.js` is the evidence map, a sparse grid. Every cell keeps each sensor's evidence for *something here* and *empty* apart, which is how it can say that two of them disagree (red, usually the glass building). No evidence stays unknown, it's never treated as empty.
+- `spacion/js/calibrate.js` works out where a knocked sensor really points from known spots, by least squares over shift and rotation, and checks itself on spots it didn't use.
+- `spacion/js/view.js` is the 3D side, `feeds.js` draws what each sensor sees from its own data, `app.js` is the page, `lab.js` is the Lab, `metrics.js` keeps score.
+- `spacion/js/three.min.js` is a trimmed build of three.js r188 (MIT License).
+- `node spacion/test.mjs` checks that a seed always replays the same, that mixing beats every sensor alone, that a faked drone doesn't get confirmed and that a knocked sensor gets fixed.
+- Add `?seed=123` to the URL to pick the flights.
+
 ## Twenty Matches
 
 [7josh.com/horror](https://7josh.com/horror/) is a table of twenty matchboxes, and every box is a short horror game. Ten are for one player. Ten are for a room of friends, joined with a four letter code or a link, with bots for the empty seats in most of them. You hold a lit match over the table, pick a box and strike to start.
