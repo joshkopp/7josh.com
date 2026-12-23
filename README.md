@@ -6,7 +6,7 @@ The logo is a 7 with a dot, which makes it a j. On the home page that dot is a d
 
 1. "hey, i'm josh" writes itself, and a drop falls in as the dot of the j.
 2. Scroll and that drop hits the page as ink and bursts into one drop for every person in the "used by" count. They gather into the number itself. The count is live, and the number of drops always matches it.
-3. What I'm currently working on, **Autonomous Tag**, runs inside a big drop, and clicking anywhere on it opens it. The demo isn't made up: it plays back a real round from `tag/engine.js`. Under it is a link to all my projects on [joshkoppanalil.com](https://joshkoppanalil.com/allproj/).
+3. What I'm currently working on, **The Tell**, runs inside a big drop, and clicking anywhere on it opens it. The demo isn't made up: it plays back a real chase from `tell/engine.js`. Under it is a link to all my projects on [joshkoppanalil.com](https://joshkoppanalil.com/allproj/).
 4. Every link has its icon in a drop, and the last drop dots the i in the signature.
 
 Every colour is one of the logo's three (navy `#0a0f19`, ice `#a9c6d8`, foam `#e6e9e9`) or a shade between them. The handwriting is Nothing You Could Do, the plain text is Familjen Grotesk, and Martian Mono is there for the other pages. All are SIL Open Font License and self-hosted in `/fonts`. The link icons are Bootstrap Icons (MIT License).
@@ -16,7 +16,7 @@ Plain HTML, CSS and JavaScript with no build step and no libraries, hosted on Gi
 - `shaders.js` draws the page and the drops. Each drop is a lens that bends the page under it, with the light going in on one side and out on the other.
 - `app.js` runs the scenes: the drop with a job, the crowd, and the few on the page that sometimes get heavy and run.
 - `ink-words.js` writes the words, each into its own small picture in the page.
-- `demos.js` draws the demo from the recording in `demo-data.js`, only while it's on screen.
+- `demos.js` paints the demo from the recording in `demo-data.js` (made by `bake/tell.mjs`), only while it's on screen.
 - `page.js` is the page around it: links, the "used by" count, moving around.
 - `bake/ink.py` works out how each word is written. It finds the middle line of every letter, walks it like a pen would and saves when each bit of ink appears (`ink.webp`, `ink.js`).
 
@@ -32,42 +32,51 @@ It lowers its own resolution to stay smooth and stops when the tab is hidden. Wi
 - `dr/app.js` is the three.js scene, viewfinder overlay and controls. `dr/tune-worker.js` runs auto-tune off the main thread.
 - `dr/three.min.js` is a trimmed build of three.js r188 (MIT License).
 
-## Autonomous Tag
+## The Tell
 
-[7josh.com/tag](https://7josh.com/tag/) is tag between quadcopters in 3D. Two tagger drones hunt red ones using only their own cameras, motion sensors, a rough position fix and a radio. The reds notice them, run, dodge and hide. The arena and both camera views are on screen together (tap one to make it big), with the selected tagger's math running live.
+[7josh.com/tell](https://7josh.com/tell/) is two drones hunting one that's faster than both of them, painted live in wet ink. Every spot of the painting takes the color of the drone that would get there first, so you can watch red run out of air. It grew out of Autonomous Tag and Pincer, and their old links (`/tag`, `/tag/pincer`) end up here.
 
-- `tag/drone.js` is one quadcopter as a rigid body: four motors with lag, thrust `kf * w * (w - u / pitch)` along its own up (so the props lose grip as air rushes through them at `u`), yaw torque against each motor's spin, drag, gravity and `I^-1 (torque - w x Iw)`, stepped 480 times a second. A flight controller turns a wanted velocity into lean, torque and motor speeds. The sky's racing drones may roll upside down to pull themselves into a dive. Every drone uses the same hardware. No wind.
-- `tag/engine.js` is the world. A picture holds only where in the frame something is and how many pixels wide, plus which way it leans once it's big enough to tell. Under three pixels it's mostly missed, fast ones smear, clouds block the view. Taggers also get motion sensors that drift and late GPS fixes that are off by a metre or two (wall beacons in the room, good to a few cm). Reds look around ten times a second, only see what's in range and not hidden, and react a quarter of a second late.
-- `tag/brain.js` is a whole tagger, walled off from the world:
-  - *Where am I?* A Kalman filter blends motion sensors with the late position fixes.
-  - *Where is it?* One Kalman filter per drone (position, velocity, acceleration, full 3D covariance) fed with directions and pixel sizes, plus a second one for how it leans and how fast it's rolling. A quadcopter has to roll before it can turn, so this sees a dodge coming before the path shows it.
-  - *Out of sight?* Its memory becomes 56 guesses that fly on by themselves. Every picture crosses off the ones it should have shown, and the tagger goes and looks where the rest are.
-  - *Catching it.* Far away it searches the predicted path for the first point it can reach, counting its own momentum. Up close it matches the red's velocity and adds all the speed it has left, straight along the line between them.
-  - *Working together.* They radio every sighting (late ones are slotted in by rewinding and replaying), work out how far apart their two maps are, and split the reds with the Hungarian algorithm, where going to look for new ones is an option with its own price. They are told how many reds there are, never where.
-  - *Reds too fast for one of them.* Once a red outflies them they both take the same one, and stop chasing it. For 44 ways it could bolt they work out its head start (their fly time minus its own), and each flies whichever way shrinks the average fastest, counting on the other to do the same. Coming at it from two sides isn't programmed in, that's just where the ways out are. In the small room the walls already do half of that, so there they only gang up on the last two.
-- Two places, set up in `SIZES` in `tag/geom.js`: a 12 x 8 x 6 m room, and an open sky 400 x 260 x 120 m with racing drones (nine times their weight in thrust, just under 60 m/s flat out), a zoom lens and clouds. Passing within 3 m counts as a tag there. Blue and red top speeds have their own sliders on screen.
-- **Pincer** ([7josh.com/tag/pincer](https://7josh.com/tag/pincer/), or the third tab) shows only that move: open sky, one 55 m/s red at a time against two 45 m/s taggers. The bubble is everywhere the red can still get to first, in the colour of whoever closes that side, red where it's still open. *Together* and *Each on its own* compare the two. `tag/pincer/` is just its own link and preview card, the mode itself lives in `/tag/#pincer`.
-- `node tag/drone-test.mjs` checks the flight physics against hand calculations. `node tag/cheat-test.mjs` secretly moves drones that neither camera can see and confirms the taggers do exactly the same thing anyway.
+### The idea
 
-Average time to catch 12 reds, everything at its default (60 rounds each, 40 and 10 for the last row):
+Two slower drones can trap a faster one by closing its ways out from both sides. That's a pincer, and people have done it before. But up close it keeps missing by a few meters: a camera shows the world a tenth of a second late, and a dodge copied that late ends about 3 m off, which is as near as they need to get. So up close these two stop reacting and read what gives a dodge away:
 
-| | room | sky |
+1. **It leans.** A quadcopter can only push along its own up, so it has to roll before it can turn. Each tagger keeps up to 24 stories of which way red wants to go and since when, flies each one with the real flight physics, and drops the ones that would have red leaning differently from what its camera saw.
+2. **It reacts.** What red does now is its answer to what it saw a quarter second ago. What it saw was the taggers, and they know where they were. Their own past is what predicts it.
+3. **It has habits.** How likely it is to change its mind, and which of 24 ways it then goes, was learned by watching 22,681 changes of mind through tagger A's own camera, starting from knowing nothing (`tell/learn/`). Even the quarter second was found that way.
+4. **They split its futures.** The stories fly on into twelve futures of 1.2 s. Each tagger takes the push that meets the most of the ones its partner leaves open. Filling in around each other like that always covers at least half of what the best pair on their lists could.
+
+Why that beats reacting: red needs 0.25 s to react, their cameras only 0.1 s. So everything red's next move is based on has already happened, and they've already seen it. All that's left to guess is which of its habits wins.
+
+Far away it's still the old pincer: for 44 ways red could bolt they work out its head start (their flying time minus its own), and each flies whichever way shrinks the average fastest.
+
+None of the parts is new by itself. There are papers on covering ground as a team and on guessing an opponent's plan. We didn't find one that puts them together like this, which isn't proof that there is none.
+
+Tried and dropped, because it cost more and caught nothing faster: playing out how red would answer each push before picking one, twice as many futures, picking both pushes together, a learned score for good positions, and waiting for the partner before going in.
+
+### Does it work?
+
+Seconds per catch with blue and green at 45 m/s, the same twelve skies for both, five minutes each (`node tell/race.mjs`). Red can't really go past 60 or so, that's all these motors have.
+
+<!-- race -->
+| red's top speed | old pincer | the tell |
 | --- | --- | --- |
-| now | 15 s | 66 s |
-| radio off | 18 s | 72 s |
-| not reading the lean | 18 s | 123 s |
-| perfect knowledge of every position, same camera delay (the limit) | 13 s | 37 s |
-| the previous algorithm in this same world | 40 s | never finishes, about 10 of 12 left after 5 minutes |
+| 35 m/s | 10.4 ± 0.3 | **6.9 ± 0.1** |
+| 45 m/s | 14.9 ± 0.6 | **9.7 ± 0.3** |
+| 55 m/s | 15.9 ± 0.7 | **11.1 ± 0.5** |
+| 60 m/s | 17.3 ± 0.8 | **13.2 ± 0.6** |
 
-Reds that are faster than the taggers, in the sky:
+When the two don't work together, red at 55 m/s: 62 s the old way, 15.5 s with the tell. With no habits learned the tell needs 29 s, so without them it's worse than a plain pincer. It costs about 2.7 times the computing of the old pincer, still under a tenth of one laptop core.
+<!-- /race -->
 
-| | together | each on its own |
-| --- | --- | --- |
-| Pincer, blue 45 and red 55 m/s, catches in 5 minutes (80 minutes each) | 16.5 | 5.3 |
-| 12 reds, blue 45 and red 55 m/s, caught within 5 minutes (14 and 16 rounds) | 11.9 | 8.4 |
-| 12 reds, blue 30 and red 45 m/s, caught within 5 minutes (14 and 16 rounds) | 9.7 | 2.5 |
+### The files
 
-- Add `?seed=123` to the URL to replay a round.
+- `tell/drone.js` is one quadcopter as a rigid body: four motors with lag, thrust `kf * w * (w - u / pitch)` along its own up (so the props lose grip as air rushes through them at `u`), drag, gravity and `I^-1 (torque - w x Iw)`, stepped 480 times a second. A flight controller turns a wanted velocity into lean, torque and motor speeds. They weigh half a kilo, push nine times their weight and may roll upside down to pull themselves into a dive. Everybody has the same hardware. No wind.
+- `tell/engine.js` is the world: 400 x 260 x 120 m of sky. A picture holds only where in the frame something is and how many pixels wide, plus which way it leans once it's big enough to tell. Under three pixels it's mostly missed, and fast ones smear. Taggers also get motion sensors that drift, late GPS fixes that are off by a meter or two, and a radio that takes 0.06 s. Reds look around ten times a second, only see what's in range, and react a quarter second late. Passing within 3 m counts as a catch.
+- `tell/brain.js` is a whole tagger, walled off from the world. A Kalman filter for itself, one per red (position, velocity, acceleration, full 3D covariance, fed with directions and pixel sizes), 56 loose guesses for a red it has lost, the far-away pincer, and where to point the camera.
+- `tell/tell.js` is the part above, `tell/habits.js` what they learned.
+- `tell/wash.js` is the wet ink, `tell/paint.js` everything drawn on it, `tell/notes.js` the live sketches, `tell/results.js` the chart and `tell/app.js` the page around it.
+- `node tell/cheat-test.mjs` secretly moves drones that neither camera can see and confirms the taggers do exactly the same thing anyway. It also checks that no file they're made of loads the one the reds are programmed in. `node tell/drone-test.mjs` checks the flight physics against hand calculations.
+- Add `?seed=123` to the URL to replay a sky.
 
 ## Spacion
 

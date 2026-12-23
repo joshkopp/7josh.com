@@ -18,7 +18,7 @@ export const BODY = {
 };
 // motor lag (s), full thrust over weight standing still, steepest tilt (deg), drag from its shape, N per
 // (m/s)^2, and how far the props screw forward through the air per radian (m)
-export const DRONE = { lag: 0.04, power: 2.6, tilt: 38, quad: 0.02, pitch: 0.018 };
+export const DRONE = { lag: 0.03, power: 9, tilt: 88, flip: true, quad: 0.0042, pitch: 0.0303 };
 export const HOVER = Math.sqrt((BODY.m * g) / 4 / BODY.kf); // rad/s
 const X = [1, 1, -1, -1], Y = [-1, 1, 1, -1], SPIN = [1, -1, 1, -1]; // front right, front left, back left, back right
 const { m: M, l: L, I, kf, km } = BODY, C = km / kf;

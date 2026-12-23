@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Tell | 7josh</title>
+<meta name="description" content="Two drones catch a faster one by knowing its next dodge before it does. Real quadcopter physics, only their own cameras and a radio, painted live in ink.">
+<link rel="canonical" href="https://7josh.com/tell/">
+<meta name="theme-color" content="#eef1f1">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://7josh.com/tell/">
+<meta property="og:title" content="The Tell">
+<meta property="og:site_name" content="7josh">
+<meta property="og:description" content="Two drones, one faster drone. Every dodge has a tell.">
+<meta property="og:image" content="https://7josh.com/tell/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="/fonts/nothing-you-could-do.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/familjen-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="./engine.js">
+<link rel="modulepreload" href="./brain.js">
+<link rel="modulepreload" href="./tell.js">
+<link rel="modulepreload" href="./habits.js">
+<link rel="modulepreload" href="./geom.js">
+<link rel="modulepreload" href="./drone.js">
+<link rel="modulepreload" href="./wash.js">
+<link rel="modulepreload" href="./paint.js">
+<link rel="modulepreload" href="./notes.js">
+<link rel="modulepreload" href="./results.js">
+<script>window.goatcounter={path:function(p){return location.host+p}}</script>
+<script data-goatcounter="https://joshkopp.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+<style>
+@font-face{font-family:"Nothing You Could Do";src:url("/fonts/nothing-you-could-do.woff2") format("woff2");font-weight:400;font-display:block}
+@font-face{font-family:"Familjen Grotesk";src:url("/fonts/familjen-grotesk.woff2") format("woff2");font-weight:400 700;font-display:swap}
+:root{--ink:#0a0f19;--soft:#46525f;--paper:#e9eded;--blue:#0e2c96;--green:#04542e;--red:#b0160e;--hand:"Nothing You Could Do","Segoe Print",cursive;--g:clamp(18px,3.6vw,52px);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--ease:cubic-bezier(.2,.75,.15,1)}
+*,*::before,*::after{box-sizing:border-box}
+html{background:var(--paper);-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(142deg,#f1f4f4,#e9eded 48%,#dee3e4)}
+body{margin:0;color:var(--ink);font:400 17px/1.45 "Familjen Grotesk",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;overflow-x:clip}
+h1,h2,p{margin:0;font-weight:400}a{color:inherit}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--ink);outline-offset:4px;border-radius:6px}
+h2,.hand{font-family:var(--hand);line-height:1.15}
+
+/* the painting */
+#stage{position:relative;height:100vh;height:100svh;min-height:540px;overflow:hidden}
+#wash,#ink{position:absolute;left:0;top:0;width:100%;height:100%}
+#wash{-webkit-mask-image:linear-gradient(#000 calc(100% - 110px),transparent);mask-image:linear-gradient(#000 calc(100% - 110px),transparent)}
+#ink{--m:linear-gradient(transparent 30px,#000 128px,#000 calc(100% - var(--f,150px) - 24px),transparent calc(100% - var(--f,150px) + 12px));-webkit-mask-image:var(--m);mask-image:var(--m)}
+.top{position:absolute;left:var(--g);right:var(--g);top:calc(14px + var(--st));display:grid;grid-template:"logo name line tools"/auto auto 1fr auto;align-items:center;column-gap:18px}.logo{grid-area:logo}h1{grid-area:name}.line{grid-area:line}.tools{grid-area:tools}
+.logo{display:block;margin:-8px;padding:8px}.logo svg{display:block;width:36px;height:36px;overflow:visible}.logo path{fill:none;stroke:currentColor;stroke-width:10}.logo circle{fill:#7fa3ba}
+h1{font:400 clamp(44px,3.3vw,62px)/1.1 var(--hand);white-space:nowrap}#word{display:inline-block;transform-origin:50% 80%;will-change:transform}
+.line{color:var(--soft);line-height:1.35}.line a{color:var(--ink);text-underline-offset:3px;text-decoration-thickness:1px}
+.tools{display:flex;gap:4px;margin-right:-10px}
+.tools button{display:flex;align-items:center;gap:8px;min-width:44px;height:44px;padding:0 10px;justify-content:center}
+.tools svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.foot{position:absolute;left:var(--g);right:var(--g);bottom:calc(16px + var(--sb));display:grid;grid-template:"a say b" 1fr "a mid b" auto/auto minmax(0,1fr) auto;align-items:end;column-gap:16px;text-align:center}
+#say{grid-area:say}.mid{grid-area:mid;min-height:54px}.eye.a{grid-area:a}.eye.b{grid-area:b}
+#say{font:400 clamp(34px,2.7vw,48px)/1.15 var(--hand)}
+#sub{margin-top:4px}#tally{margin-top:1px;color:var(--soft);font-size:15px}
+.eye{display:block;text-align:center;font-size:14px;line-height:1.2;color:var(--c)}
+.eye canvas{display:block;width:var(--e);height:var(--e);margin:0 auto 6px;border-radius:50%;image-rendering:pixelated;box-shadow:0 0 0 2px var(--c),0 0 0 6px var(--paper);background:#f1f4f4;transition:box-shadow .3s}
+.eye[aria-pressed=true] canvas{box-shadow:0 0 0 5px var(--c),0 0 0 9px var(--paper)}
+.eye{--e:112px}.eye.a{--c:var(--blue)}.eye.b{--c:var(--green)}
+
+/* how it knows */
+.how{padding:0 var(--g);max-width:1240px;margin:0 auto}
+.lead{padding:13vh 0 4vh;max-width:36em}.lead h2{font-size:clamp(44px,6.4vw,78px)}.lead p{margin-top:1em;font-size:19px}
+.note{display:grid;grid-template:"pic name" auto "pic text" 1fr/minmax(0,1.25fr) minmax(0,1fr);column-gap:clamp(20px,5vw,72px);padding:4vh 0}
+.note:nth-of-type(even){grid-template:"name pic" auto "text pic" 1fr/minmax(0,1fr) minmax(0,1.25fr)}
+.note canvas{grid-area:pic;display:block;width:100%;height:clamp(260px,27vw,330px)}
+.note h2{grid-area:name;font-size:clamp(34px,3.6vw,46px);padding-top:clamp(0px,4vw,54px)}.note div{grid-area:text}.note p{margin-top:.6em;max-width:27em}
+.live{font-weight:600;min-height:2.9em}.live i{font-style:normal}.live .a{color:var(--blue)}.live .b{color:var(--green)}.live .r{color:var(--red)}
+.note canvas,.live{transition:opacity .5s}.asleep canvas,.asleep .live{opacity:.35}
+.proof{padding:9vh 0 0}.proof h2,.end h2{font-size:clamp(38px,5vw,62px)}.proof>p{margin-top:.8em;max-width:38em}
+#plot{position:relative;margin:30px 0 0;height:clamp(290px,34vw,380px);touch-action:pan-y}#plot svg{display:block;width:100%;height:100%;overflow:visible}#plot text{font:400 15px "Familjen Grotesk",system-ui,sans-serif;fill:var(--soft)}#plot text.big{font-weight:600;fill:var(--ink)}
+#solo{margin-top:18px}
+.tip{position:absolute;pointer-events:none;padding:9px 12px;background:#f7f9f9;border-radius:8px;box-shadow:0 6px 24px rgba(10,15,25,.18);font-size:15px;line-height:1.45;white-space:nowrap;visibility:hidden}.tip b{display:inline-block;min-width:3.6em}.tip i{display:inline-block;width:16px;height:2px;margin-right:8px;vertical-align:.28em}
+details{margin-top:14px}summary{cursor:pointer;width:max-content;color:var(--soft);padding:8px 0}table{border-collapse:collapse;margin-top:4px;font-size:16px}th,td{text-align:right;padding:6px 0 6px 26px;font-weight:400}th:first-child,td:first-child{text-align:left;padding-left:0}thead th{color:var(--soft)}tbody tr{border-top:1px solid rgba(10,15,25,.14)}
+.why{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(24px,4vw,56px);padding:8vh 0 0}.why h3{margin:0;font:400 30px/1.2 var(--hand)}.why p{margin-top:.5em}
+.end{padding:9vh 0 calc(12vh + var(--sb));max-width:38em}.end p{margin-top:.8em}.end a{text-underline-offset:4px;text-decoration-thickness:1px}
+
+/* settings: a slip of paper */
+dialog{position:fixed;inset:0 0 0 auto;width:min(390px,100vw);max-width:none;height:100%;max-height:none;margin:0;padding:calc(18px + var(--st)) 26px calc(26px + var(--sb));border:0;background:#f7f9f9;color:var(--ink);box-shadow:-20px 0 60px rgba(10,15,25,.22);overflow:auto;overscroll-behavior:contain}
+dialog::backdrop{background:rgba(10,15,25,.12)}
+dialog[open]{animation:in .45s var(--ease)}@keyframes in{from{transform:translateX(40px);opacity:0}}
+dialog header{display:flex;justify-content:space-between;align-items:center}dialog h2{font-size:38px}
+.x{width:44px;height:44px;margin-right:-12px;display:grid;place-items:center}.x svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+fieldset{border:0;margin:20px 0 0;padding:0;min-width:0}legend,.lab{display:flex;justify-content:space-between;width:100%;padding:0;font-weight:600}.lab output{font-weight:400}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;margin-top:8px;border:1.5px solid var(--ink);border-radius:9px;overflow:hidden}
+.seg label{position:relative;display:grid;place-items:center;height:44px;cursor:pointer;border-left:1.5px solid var(--ink)}.seg label:first-child{border-left:0}.seg input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}.seg label:has(:checked){background:var(--ink);color:#f7f9f9}.seg label:has(:focus-visible){outline:2px solid var(--ink);outline-offset:-5px}
+input[type=range]{-webkit-appearance:none;appearance:none;display:block;width:100%;height:44px;margin:0;background:none;cursor:pointer;--c:var(--ink)}
+input[type=range]::-webkit-slider-runnable-track{height:3px;background:var(--c);border-radius:2px}input[type=range]::-moz-range-track{height:3px;background:var(--c);border-radius:2px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-11.5px;border-radius:52% 48% 47% 53%/49% 53% 47% 51%;background:var(--c);border:0}input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:var(--c);border:0}
+.go{width:100%;height:50px;margin-top:26px;border-radius:9px;background:var(--ink);color:#f7f9f9;font-weight:600}
+
+@media (max-width:760px){
+  .top{grid-template:"logo name tools" "line line line"/auto 1fr auto;column-gap:18px}.line{font-size:16px;margin-top:4px}.tools span{display:none}
+  .foot{grid-template:"say say say" "a mid b"/auto minmax(0,1fr) auto;column-gap:10px;row-gap:8px;align-items:center}.eye{--e:72px;font-size:13px}#say{font-size:27px}.mid{min-height:66px}#sub{font-size:15.5px;line-height:1.3;margin:0}#tally{font-size:14px;margin-top:3px}
+  .note,.note:nth-of-type(even){grid-template:"name" "pic" "text"/minmax(0,1fr);padding:4vh 0}.note canvas{height:250px;margin-top:6px}
+  .why{grid-template-columns:minmax(0,1fr)}.lead{padding:7vh 0 2vh}.lead p{font-size:18px}
+  dialog{inset:auto 0 0 0;width:100%;height:auto;max-height:86svh;border-radius:16px 16px 0 0;padding-top:12px;box-shadow:0 -20px 60px rgba(10,15,25,.22)}@keyframes in{from{transform:translateY(50px);opacity:0}}
+}
+@media (max-height:500px) and (orientation:landscape){#stage{min-height:340px}.eye{--e:62px;font-size:13px}#say{font-size:26px}.mid{min-height:44px}#sub,#tally{font-size:14px;line-height:1.3}.foot{bottom:calc(8px + var(--sb))}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}dialog[open]{animation:none}#word{transform:none!important}}
+</style>
+</head>
+<body>
+<section id="stage" aria-label="The chase">
+  <canvas id="wash" aria-hidden="true"></canvas>
+  <canvas id="ink" role="img" aria-label="Two drones, blue and green, hunting a red one that is faster than both. The air each of them gets to first is painted in its colour."></canvas>
+  <header class="top">
+    <a class="logo" href="/" aria-label="7josh, home"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M36 22H80L56.5 63C50.5 73.4 40 89 23 80"/><circle cx="22" cy="22" r="7"/></svg></a>
+    <h1><span id="word">the tell</span></h1>
+    <p class="line">Two drones hunt a faster one. Each color is the air that drone gets to first. <a href="#how">How?</a></p>
+    <div class="tools">
+      <button id="play" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
+      <button id="open" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h9M18 7h3M3 17h3M12 17h9"/><circle cx="15" cy="7" r="3"/><circle cx="9" cy="17" r="3"/></svg><span>Settings</span></button>
+    </div>
+  </header>
+  <div class="foot">
+    <button class="eye a" id="ea" aria-pressed="false" aria-label="Ride with blue"><canvas width="40" height="40"></canvas>blue sees</button>
+    <p id="say">&nbsp;</p>
+    <div class="mid"><p id="sub">&nbsp;</p><p id="tally">&nbsp;</p></div>
+    <button class="eye b" id="eb" aria-pressed="false" aria-label="Ride with green"><canvas width="40" height="40"></canvas>green sees</button>
+  </div>
+</section>
+
+<main class="how" id="how">
+  <div class="lead"><h2>every dodge has a tell</h2><p>Cameras show the past. By the time a dodge shows up red is meters away, and it’s the faster one. So blue and green don’t wait to see it. They read what gives it away.</p></div>
+  <article class="note" id="lean"><h2>it leans</h2><canvas aria-hidden="true"></canvas><div><p>A drone can only push along its own up. Before it can turn, it has to lean.</p><p class="live"></p></div></article>
+  <article class="note" id="late"><h2>it reacts</h2><canvas aria-hidden="true"></canvas><div><p>What it does now is its answer to what it saw a quarter second ago. What it saw was them, and they know where they were.</p><p class="live"></p></div></article>
+  <article class="note" id="habit"><h2>it has habits</h2><canvas aria-hidden="true"></canvas><div><p>Before this they watched <b id="seen"></b> dodges through their own cameras. Nobody told them how red thinks.</p><p class="live"></p></div></article>
+  <article class="note" id="split"><h2>so they split its futures</h2><canvas aria-hidden="true"></canvas><div><p>Twelve guesses at its next second, each flown with real physics. Each drone goes for the ones the other can’t get.</p><p class="live"></p></div></article>
+
+  <section class="proof"><h2>against the old way</h2><p>Same drones, same cameras, same skies. The old way is a plain pincer: close every way out, then react. <span id="gain"></span></p>
+    <div id="plot"></div>
+    <p id="solo"></p>
+    <details><summary>Show the numbers</summary><div id="table"></div></details>
+    <div class="why">
+      <div><h3>why reacting loses</h3><p>A camera is 0.1 s late. Copy a dodge that late and half a second later you’re 3 m off, and 3 m is as close as they need to get. Knowing the dodge wins that back.</p></div>
+      <div><h3>why splitting works</h3><p>When each one fills in what the other leaves open, they always cover at least half of what the best pair of moves on their lists could. That’s proven, not luck.</p></div>
+      <div><h3>why they know first</h3><p>Red needs 0.25 s to react, their cameras only 0.1 s. So everything red’s next move is based on has already happened, and they’ve already seen it. What’s left to guess is its mood.</p></div>
+    </div>
+  </section>
+
+  <section class="end"><h2>is it new?</h2><p>The parts aren’t. There are papers on teams that cover ground together and on drones that guess an opponent’s plan. None we found puts them together like this: reading the lean, using their own past as the reason for red’s next move, and two drones sharing its futures. That doesn’t prove nobody has.</p>
+  <p id="weak"></p>
+  <p><a href="https://github.com/joshkopp/7josh.com/tree/main/tell">The code</a>, with a test that the drones never use anything they couldn’t see, hear or feel themselves.</p></section>
+</main>
+<dialog id="set" aria-labelledby="st">
+  <header><h2 id="st">settings</h2><button class="x" id="shut" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></header>
+  <fieldset><legend>How they hunt</legend><div class="seg"><label><input type="radio" name="tell" value="1" checked>The tell</label><label><input type="radio" name="tell" value="">Old pincer</label></div></fieldset>
+  <fieldset><legend>Blue and green</legend><div class="seg"><label><input type="radio" name="team" value="1" checked>Together</label><label><input type="radio" name="team" value="">On their own</label></div></fieldset>
+  <fieldset><legend>Reds at once</legend><div class="seg"><label><input type="radio" name="reds" value="1" checked>1</label><label><input type="radio" name="reds" value="3">3</label><label><input type="radio" name="reds" value="6">6</label></div></fieldset>
+  <fieldset><label class="lab" for="red">Red’s speed <output id="redo"></output></label><input type="range" id="red" min="25" max="60" step="1" value="55" style="--c:var(--red)"></fieldset>
+  <fieldset><label class="lab" for="blue">Blue and green’s speed <output id="blueo"></output></label><input type="range" id="blue" min="25" max="60" step="1" value="45" style="--c:var(--blue)"></fieldset>
+  <fieldset><legend>Close calls</legend><div class="seg"><label><input type="radio" name="slow" value="1" checked>Slow motion</label><label><input type="radio" name="slow" value="">Real speed</label></div></fieldset>
+  <fieldset><legend>Watch from</legend><div class="seg"><label><input type="radio" name="view" value="" checked>Above</label><label><input type="radio" name="view" value="a">Blue</label><label><input type="radio" name="view" value="b">Green</label></div></fieldset>
+  <button class="go" id="again">New chase</button>
+</dialog>
+<script type="module" src="./app.js"></script>
+</body>
+</html>
