@@ -135,6 +135,31 @@ The LiDAR numbers follow the [Ouster OS1 datasheet](https://autonomoustuff.com/-
 - `spacion/js/view.js` is the 3D side, `feeds.js` draws what each sensor sees, `app.js` is the page, `lab.js` is the Lab, `metrics.js` keeps score. `three.min.js` is a trimmed build of three.js r188 (MIT License).
 - `node spacion/test.mjs` checks all the claims above. Add `?seed=123` to the URL to pick the flights.
 
+## Spacion Live
+
+[7josh.com/spacion/live](https://7josh.com/spacion/live/) is the same idea with real cameras. One device shows the map and a code. Phones and laptops scan it and become cameras, each one finds the people it can see, and the map works out where everybody is in 3D. Until a camera joins, it runs on made-up people.
+
+**Video never leaves a camera.** Each device sends 19 points per person, about ten to thirty times a second, straight to the map over WebRTC (Supabase Realtime introduces them, and carries a few frames a second if there's no direct line). Nothing is recorded or stored, there are no faces and no names, and a camera always says on its own screen that it's on. Google's detector normally reports usage back to Google, so that's taken out of the copy here, and the page's security policy blocks every connection it doesn't need.
+
+### Lining the cameras up
+
+Nobody measures anything. One person walks around for about 15 seconds, and `geo.js` works out where every camera is, how it's tilted, how zoomed in it is, how much its lens bulges and how late its clock runs:
+
+1. The detector gives a rough life-size body for every frame. Sliding it along the line of sight until it covers the picture gives a rough distance.
+2. Two cameras' rough bodies are laid on top of each other, which says roughly where one stands from the other.
+3. Then everything moves together (a bundle adjustment) until every joint lands in the right place in every picture. Left and right get swapped where that fits far better, because the detector often takes a back for a front.
+4. Feet give the floor. The walker's height gives the scale.
+
+### Following people
+
+- `see.js`: MoveNet looks at the whole picture a few times a second to find everybody, then each person gets a close-up with everybody else greyed out, and MediaPipe follows their joints in it. On its own MediaPipe found both people in a two-person room in 14 to 31% of frames, against about 73% this way.
+- `track.js`: every joint of every person is its own Kalman filter. One camera only knows a direction, so it only narrows things down sideways, and a second one from another side does the rest. Limb lengths, body size and whether the views keep agreeing decide who is who. If a camera gets knocked, it notices in a few seconds and carries on without it.
+- `view.js` draws bodies as level slices. A limb nobody is sure about comes apart. `host.js` is the map, `cam.js` a camera, `net.js` the joining, `demo.js` the made-up room, `work.js` runs the line-up off to the side.
+
+`node spacion/live/test.mjs` checks all of it against the truth, on the made-up room and on what the real detector saw of filmed 3D figures (`test-data.json`). On those: cameras within about 25 cm, one or two people within about 10 cm with three cameras and 17 cm with two. More people, or people standing in front of each other, is harder. `?j=CODE&pretend=1` (or 2, 3) joins as a pretend camera, and `?cpu` keeps the detector off the graphics chip.
+
+In `pose/`: [MediaPipe Tasks Vision](https://github.com/google-ai-edge/mediapipe) 1.5.0 and its pose models, MoveNet MultiPose, and a trimmed build of TensorFlow.js 4.22 (all Apache License 2.0, Google). `qr.mjs` is [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT License).
+
 ## Twenty Matches
 
 [7josh.com/horror](https://7josh.com/horror/) is a table of twenty matchboxes, and every box is a short horror game. Ten are for one player. Ten are for a room of friends, joined with a four letter code or a link, with bots for the empty seats in most of them. You hold a lit match over the table, pick a box and strike to start.
