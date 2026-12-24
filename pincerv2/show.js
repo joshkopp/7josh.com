@@ -7,7 +7,7 @@ export const LED = [[0.12, 0.38, 1], [0.03, 0.82, 0.42], [1, 0.09, 0.03]], INK =
 export const mat = ([w, x, y, z]) => [1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y), 2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x), 2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)];
 // somewhere between two poses { p, q }
 export const blend = (a, b, u) => { const s = a.q[0] * b.q[0] + a.q[1] * b.q[1] + a.q[2] * b.q[2] + a.q[3] * b.q[3] < 0 ? -1 : 1, q = a.q.map((x, k) => x + (b.q[k] * s - x) * u), l = Math.hypot(...q); return { p: a.p.map((x, k) => x + (b.p[k] - x) * u), m: mat(q.map((x) => x / l)) }; };
-export const craft = (n, i, t, on = 1) => ({ p: n.p, m: n.m, c: LED[i], on, shape: i < 2 ? 0 : 1, flash: on && (t + i * 0.37) % 1.3 < 0.07 ? 1 : 0 });
+export const craft = (n, i, t, big = 1) => ({ p: n.p, m: n.m, c: LED[i], on: 1, shape: i < 2 ? 0 : 1, big, flash: (t + i * 0.37) % 1.3 < 0.07 ? 1 : 0 }); // big: how much bigger than usual this one was built
 
 const EDGES = []; for (let a = 0; a < 3; a++) for (const u of [0, 1]) for (const v of [0, 1]) { const p = [0, 0, 0], b = (a + 1) % 3, c = (a + 2) % 3; p[b] = u * ROOM[b]; p[c] = v * ROOM[c]; const q = p.slice(); q[a] = ROOM[a]; EDGES.push([p, q, a < 2 && p[2] === 0]); }
 const RING = Array.from({ length: 25 }, (_, i) => [Math.cos((i * TAU) / 24), Math.sin((i * TAU) / 24)]);
@@ -47,7 +47,7 @@ export const dashes = (S, L, c, a) => { for (let k = 0; k + 1 < L.length; k += 2
 // A red that's been caught: a net closes around it, it switches off and comes down on its parachute. from: where the net came from, by: whose it was
 const SPOKES = 10, RINGS = [0.25, 0.5, 0.75, 1];
 export class Fall {
-  constructor(p, v, q, w, from = null, by = 0) { this.p = p.slice(); this.v = v.slice(); this.q = q.slice(); this.w = w.slice(); this.t = this.down = 0; this.way = 6.28 * Math.random(); this.by = by; this.gap = from && sub(p, from); if (from) { this.n = unit(this.gap); this.sx = unit(cross(this.n, Math.abs(this.n[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0])); this.sy = cross(this.n, this.sx); } }
+  constructor(p, v, q, w, from = null, by = 0, big = 1) { this.big = big; this.p = p.slice(); this.v = v.slice(); this.q = q.slice(); this.w = w.slice(); this.t = this.down = 0; this.way = 6.28 * Math.random(); this.by = by; this.gap = from && sub(p, from); if (from) { this.n = unit(this.gap); this.sx = unit(cross(this.n, Math.abs(this.n[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0])); this.sy = cross(this.n, this.sx); } }
   get open() { return this.gap ? step(0.36, 0.78, this.t) : step(0.16, 0.5, this.t); }
   step(ds) {
     this.t += ds; const open = this.open, { p, v } = this; if (this.down) { this.down += ds; return; } v[2] -= 9.81 * ds; const k = 1 - Math.exp(-(0.3 + 3 * open) * ds); v[0] -= v[0] * k; v[1] -= v[1] * k; v[2] += (-6.5 - v[2]) * open * (1 - Math.exp(-4.5 * ds)); for (let i = 0; i < 3; i++) p[i] += v[i] * ds; if (p[2] < 0.16) { p[2] = 0.16; this.down = 1e-3; }
@@ -55,7 +55,7 @@ export class Fall {
     const m = mat(q), s = 0.42 * Math.exp(-0.5 * this.t) * Math.cos(2.6 * this.t), want = unit([Math.cos(this.way) * s, Math.sin(this.way) * s, 1]), up = [m[2], m[5], m[8]]; let e = cross(up, want); const n = Math.hypot(...e), h = (Math.atan2(n, dot(up, want)) * (1 - Math.exp(-ds * 7 * open))) / 2;
     if (n > 1e-6) { e = e.map((v) => (v / n) * Math.sin(h)); const w = Math.cos(h); q = [w * q[0] - e[0] * q[1] - e[1] * q[2] - e[2] * q[3], w * q[1] + e[0] * q[0] + e[1] * q[3] - e[2] * q[2], w * q[2] - e[0] * q[3] + e[1] * q[0] + e[2] * q[1], w * q[3] + e[0] * q[2] - e[1] * q[1] + e[2] * q[0]]; } this.q = q;
   }
-  crafts() { const m = mat(this.q), o = this.open, c = { p: this.p, m, c: LED[2], on: 0, shape: 1 }; return o < 0.02 ? [c] : [c, { p: this.p, m: this.down ? m.map((x, i) => (i % 3 === 2 ? x * (0.12 + 0.88 * Math.exp(-this.down * 3)) : x)) : m, c: LED[2], on: 0, shape: 2, lift: this.down ? 0.1 : 0.95 * o, size: 0.72 * o }]; }
+  crafts() { const m = mat(this.q), o = this.open, c = { p: this.p, m, c: LED[2], on: 0, shape: 1, big: this.big }; return o < 0.02 ? [c] : [c, { p: this.p, m: this.down ? m.map((x, i) => (i % 3 === 2 ? x * (0.12 + 0.88 * Math.exp(-this.down * 3)) : x)) : m, c: LED[2], on: 0, shape: 2, lift: this.down ? 0.1 : 0.95 * o, size: 0.72 * o }]; }
   // the net: it opens on the way there, then folds shut around the red
   net(S, V, least) {
     if (!this.gap || this.down > 1.5) return; const s = grown(dot(sub(this.p, V.eye), V.F), V.f, least), u = Math.min(1, this.t / 0.13), fold = step(0.12, 0.30, this.t), { n, sx, sy, p } = this, wide = (0.12 + 0.72 * Math.sin(u * 1.57)) * s, r = 0.36 * s, c = p.map((x, i) => x - this.gap[i] * (1 - u)), tint = INK[this.by].map((x) => 0.55 + 0.45 * x), a = this.down ? 1 - this.down / 1.5 : 1;

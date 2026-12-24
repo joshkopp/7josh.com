@@ -5,13 +5,13 @@
 // 2. Taggers whose cameras are too blurry to make anything out should know no drones at all.
 // 3. Everything handed to a brain is locked against changes here, so reaching into the world would crash.
 // 4. With a person flying red they're told exactly that and nothing more: in one of the two worlds the thumb on the stick goes the
-//    other way while nobody can see it, and that mustn't change anything either.
+//    other way while nobody can see it, and that mustn't change anything either. Not even what A writes down to learn from later.
 // 5. The files the brain is made of may not load the one the reds are programmed in.
 import fs from 'node:fs';
 import * as E from './engine.js';
 import { Stick } from './stick.js';
 
-const cmds = (s) => JSON.stringify(s.balls.slice(0, 2).map((b) => b.cmd));
+const cmds = (s) => JSON.stringify([s.balls.slice(0, 2).map((b) => b.cmd), s.balls[0].brain.notes?.rows]);
 // anywhere near the edge of a picture counts as in view, and so does being close enough to touch
 const inView = (s, p, room) => s.balls.slice(0, 2).some((t) => { const q = E.toPicture(t.p, t.dir, Math.min(150, t.fov + room), p); return E.dist(t.p, p) < 2 * E.ENV.tag || (Math.abs(q.x) < 1 && Math.abs(q.y) < 1); });
 let bad = 0;

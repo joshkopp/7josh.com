@@ -187,7 +187,7 @@ export class Scene {
     gl.disable(gl.DEPTH_TEST); use(P.back); gl.bindVertexArray(this.none); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.DEPTH_TEST);
     gl.enable(gl.CULL_FACE); use(P.tree); for (const t of [this.near, this.far]) { gl.bindVertexArray(t.v); gl.drawArraysInstanced(gl.TRIANGLES, 0, t.n, Math.round(t.k * (bare ? Math.min(1, this.crowd * 0.8) : this.crowd))); } gl.disable(gl.CULL_FACE);
     use(P.house); gl.bindVertexArray(this.huts.v); gl.drawArraysInstanced(gl.TRIANGLES, 0, this.huts.n, this.huts.k);
-    const seen = crafts.map((c) => { const z = (c.p[0] - V.eye[0]) * V.F[0] + (c.p[1] - V.eye[1]) * V.F[1] + (c.p[2] - V.eye[2]) * V.F[2]; return { ...c, z, s: grown(z, V.f, least) }; }).filter((c) => c.z > 0.1);
+    const seen = crafts.map((c) => { const z = (c.p[0] - V.eye[0]) * V.F[0] + (c.p[1] - V.eye[1]) * V.F[1] + (c.p[2] - V.eye[2]) * V.F[2]; return { ...c, z, s: grown(z, V.f, least) * (c.big || 1) }; }).filter((c) => c.z > 0.1);
     let u = use(P.craft); const each = (c, u, s = c.s) => { const m = c.m; gl.uniformMatrix3fv(u.uM, false, [m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]]); const l = (c.lift || 0) * s; gl.uniform3f(u.uO, c.p[0] + m[2] * l, c.p[1] + m[5] * l, c.p[2] + m[8] * l); gl.uniform1f(u.uS, s * (c.size || 1)); gl.uniform3fv(u.uC, c.c); gl.uniform1f(u.uL, c.on); };
     for (const c of seen) { each(c, u); gl.bindVertexArray(this.shape[c.shape].v); gl.drawArrays(gl.TRIANGLES, 0, this.shape[c.shape].n); }
     gl.enable(gl.BLEND); gl.depthMask(false); u = use(P.prop); gl.bindVertexArray(this.props); for (const c of seen) if (c.shape < 2) { each(c, u); gl.drawArrays(gl.TRIANGLES, 0, 24); }

@@ -5,13 +5,18 @@ import { Brain } from './brain.js';
 import { Drone, DRONE, SUB } from './drone.js';
 const { clamp, dot, len, sub, dist, unit, rotate, cross, gauss, mulberry32, R, SPAN, ROOM, TAU, DEG } = G;
 export * from './geom.js';
+export { NOBODY } from './people.js';
 export { Habits, STORIES, FUTURES, STEP, STEPS, WAIT, SIZE } from './tell.js';
 export { DRONE, BODY, HOVER, g, grip } from './drone.js';
 
 export const DT = 1 / 120;
 // a tagger's camera: widest view deg, zoom x, pixels across, pictures per second, delay ms, noise x, missed %, false sightings per second, shutter s
 export const CAM = { fov: 85, zoom: 5, px: 1280, fps: 40, latency: 100, noise: 1, miss: 4, ghosts: 0.4, shutter: 0.002 };
-export const RADIO = 0.06; // s, on top of the camera delay
+// what one tagger tells the other: s it takes on top of the camera delay, how much that varies, the share that never arrives, and how often a
+// second the whole link drops out and for how long at most
+export const RADIO = { delay: 0.05, jitter: 0.03, loss: 0.08, cuts: 0.08, out: 0.7 };
+// No two reds are built the same, and nobody tells the taggers. How far one may be off from what they were told to expect: thrust, drag, motor lag, size
+export const ODD = { power: 0.18, quad: 0.3, lag: 0.25, size: 0.18 };
 export const EASES = [ // how a red drone's speed gets from one value to the next: never a straight ramp
   (u) => u * u * (3 - 2 * u), (u) => u * u * u, (u) => 1 - Math.pow(1 - u, 4), (u) => u + 0.35 * Math.sin(u * TAU * 1.5) * (1 - u),
 ];
@@ -27,21 +32,23 @@ const AROUND = []; for (const e of [-0.6, 0, 0.6]) for (let k = 0; k < 8; k++) {
 export class Sim {
   constructor(o = {}) {
     // reds: how many are up at once. Every one that's caught is replaced by a fresh one
-    this.o = o = Object.assign({ seed: 1, reds: 1, gps: 1, strict: false, clouds: false, share: true, team: 'always', flock: true, tell: true, habits: null, person: false, cam: CAM }, o);
-    const kit = (this.kit = G.SKY); o.speed = o.speed || kit.blue; o.red = o.red || kit.red; o.drone = o.drone || kit.drone;
+    this.o = o = Object.assign({ seed: 1, reds: 1, gps: 1, strict: false, clouds: false, share: true, team: 'always', flock: true, tell: true, habits: null, people: null, person: false, cam: CAM }, o);
+    const kit = (this.kit = G.SKY); o.speed = o.speed || kit.blue; o.red = o.red || kit.red; o.drone = o.drone || kit.drone; o.radio = o.radio || RADIO; o.odd = o.odd || ODD;
     G.setBrake(o.drone);
-    this.set = Object.assign({}, o.drone); // shared by every drone: nobody gets better motors
+    this.set = Object.assign({ size: 1 }, o.drone); this.oddRng = mulberry32(seedOf(o.seed, 41)); // the taggers' own build, and the usual one for a red
+    const vary = () => { const r = this.oddRng, k = (x) => Math.exp((r() * 2 - 1) * x); return Object.assign({}, this.set, { power: this.set.power * k(o.odd.power), quad: this.set.quad * k(o.odd.quad), lag: this.set.lag * k(o.odd.lag), size: k(o.odd.size) }); };
+    this.build = o.person ? () => this.set : vary; // a person always gets the same drone, so then it's what the taggers were told that's off
     this.sight = o.clouds ? G.CLOUDS : []; // what blocks a view
     const map = freeze({ sight: structuredClone(this.sight) });
-    this.spec = { speed: o.speed, camRate: 300 * DEG, zoomRate: 3, cam: Object.assign({}, o.cam), drone: this.set, nav: Object.assign({}, kit.nav, { gps: o.gps }) }; // what a tagger knows about itself
-    this.t = 0; this.tick = 0; this.balls = []; this.air = []; this.hist = [];
+    this.spec = { speed: o.speed, camRate: 300 * DEG, zoomRate: 3, cam: Object.assign({}, o.cam), drone: this.set, guess: o.person ? vary() : this.set, nav: Object.assign({}, kit.nav, { gps: o.gps }) }; // what a tagger knows about itself
+    this.t = 0; this.tick = 0; this.balls = []; this.air = []; this.airRng = mulberry32(seedOf(o.seed, 43)); this.deaf = 0; this.hist = [];
     this.shared = [0, 0, 0]; this.skyRng = mulberry32(seedOf(o.seed, 77)); wander(this.skyRng, this.shared, kit.nav.shared * o.gps, 1e-3, 1); // GPS error both taggers have in common
     for (let i = 0; i < 2; i++) {
       const b = { id: i, kind: 'tagger', dir: [1, 0, 0], fov: o.cam.fov, cmd: null, next: (i * 0.4) / o.cam.fps, n: 0, film: [], bumps: 0, past: [], shots: [], rng: mulberry32(seedOf(o.seed, 5, i)), drift: [0, 0, 0], tip: [0, 0], imuBias: [0, 0, 0], fixes: [], nextFix: 0 };
       this.fly(b, [0.075 * ROOM[0], (0.3 + 0.4 * i) * ROOM[1], 0.5 * ROOM[2]], 0);
       wander(b.rng, b.drift, kit.nav.drift * o.gps, 1e-3, 1); wander(b.rng, b.tip, 0.12 * DEG, 1e-3, 1); wander(b.rng, b.imuBias, 0.08, 1e-3, 1); b.lastV = b.v.slice();
       const start = b.p.map((x, k) => x + (b.drift[k] + this.shared[k]) * (k === 2 ? 1.5 : 1));
-      b.brain = new Brain({ id: i, map, spec: this.spec, share: o.share, team: o.team, start, count: o.reds, tell: o.tell, habits: o.habits, person: o.person }); this.balls.push(b);
+      b.brain = new Brain({ id: i, map, spec: this.spec, share: o.share, team: o.team, start, count: o.reds, tell: o.tell, habits: o.habits, people: o.people, person: o.person }); this.balls.push(b);
     }
     const r = mulberry32(seedOf(o.seed, 11));
     for (let i = 0; i < o.reds + 3; i++) {
@@ -56,11 +63,11 @@ export class Sim {
   launch() {
     const r = this.upRng, b = this.balls.filter((x) => x.kind === 'out').sort((x, y) => x.tagT - y.tagT)[0], T = this.balls.filter((x) => x.kind === 'tagger'); let p = null, best = -Infinity;
     for (let k = 0; k < 60; k++) { const q = ROOM.map((m) => m * (0.12 + 0.76 * r())), d = Math.min(...T.map((t) => dist(t.p, q))), J = -Math.abs(d - 0.36 * ROOM[0]); if (J > best && G.inside(q, R + 0.15)) { best = J; p = q; } }
-    Object.assign(b, { kind: 'red', waiting: false, tagT: null, downT: null, act: 'calm', until: 0, rest: 0, go: null, saw: [null, null], om: [0, 0, 0], h: unit([gauss(r), gauss(r), gauss(r) * 0.5]) });
+    Object.assign(b, { kind: 'red', set: this.build(), waiting: false, tagT: null, downT: null, act: 'calm', until: 0, rest: 0, go: null, saw: [null, null], om: [0, 0, 0], h: unit([gauss(r), gauss(r), gauss(r) * 0.5]) });
     this.fly(b, p, r() * TAU); this.newTurn(b); this.newSpeed(b); this.total++; b.upAt = this.t;
   }
   // p and v belong to the drone's rigid body: the game only ever reads them
-  fly(b, p, yaw) { b.drone = new Drone(p, yaw, this.set); b.p = b.drone.p; b.v = b.drone.v; b.want = [0, 0, 0]; }
+  fly(b, p, yaw) { b.drone = new Drone(p, yaw, b.kind === 'tagger' ? this.set : b.set || (b.set = this.build())); b.size = b.drone.set.size; b.p = b.drone.p; b.v = b.drone.v; b.want = [0, 0, 0]; }
 
   // ---------------- red pilots ----------------
   // Left alone they wander: turning (about a random axis) and speed run on separate random clocks. That's
@@ -142,11 +149,13 @@ export class Sim {
       if (this.balls.some((o) => { if (o === me || o === b || o.kind === 'out') return false; const e = sub(o.p, me.p), al = dot(e, u); return al > 0 && al < q.d - R && Math.sqrt(Math.max(0, dot(e, e) - al * al)) < R * 0.9; })) continue;
       const r = mulberry32(seedOf(this.o.seed, me.id, n, b.id)), up = [b.drone.R[2], b.drone.R[5], b.drone.R[8]];
       // the wider side of the box around it, for a flat disc of props tilted this way
-      const px = (f * SPAN * Math.sqrt(1 - Math.min(dot(up, ax.right) ** 2, dot(up, ax.up) ** 2))) / q.d;
+      const px = (f * SPAN * b.size * Math.sqrt(1 - Math.min(dot(up, ax.right) ** 2, dot(up, ax.up) ** 2))) / q.d;
       const old = G.toPicture(was.p, was.dir, me.fov, b.p.map((x, i) => x - b.v[i] * DT), wax), smear = (Math.hypot(q.x - old.x, (q.y - old.y) / G.ASPECT) * half * cam.shutter) / DT;
       if (r() > (1 - cam.miss / 100) * G.spot(px - 0.5 * smear)) continue;
       const cs = cam.noise * (0.35 + 0.01 * px), d = { x: q.x + (gauss(r) * cs) / half, y: q.y + (gauss(r) * cs * G.ASPECT) / half, px: Math.max(1, px * (1 + gauss(r) * 0.03 * cam.noise) + gauss(r) * 0.5 * cam.noise), col: r() < (px - 2.5) / 4 ? (b.kind === 'red' ? 'red' : 'blue') : '?' };
-      if (px > 12) d.up = unit(up.map((x) => x + gauss(r) * cam.noise * (0.05 + 1.8 / px))); // big enough to see which way it leans
+      if (px > 12) { // big enough to see which way it leans. But a small flat thing looks the same leaning toward you or away from you, so up to half the time that part's wrong
+        d.up = unit(up.map((x) => x + gauss(r) * cam.noise * (0.05 + 1.8 / px))); if (r() < 0.5 * Math.exp((12 - px) / 9)) { const k = 2 * dot(d.up, u); d.up = d.up.map((x, i) => x - k * u[i]); }
+      }
       dets.push(d);
     }
     const r = mulberry32(seedOf(this.o.seed, me.id, n, 999)); // birds, glints, bad guesses
@@ -195,7 +204,8 @@ export class Sim {
       const pics = [], mail = []; while (b.film.length && b.film[0].at <= now) pics.push(b.film.shift());
       this.air = this.air.filter((m) => { if (m.to !== b.id || m.at > now) return true; mail.push(m.msg); return false; });
       const self = Object.assign({ t: now, dir: b.dir.slice(), fov: b.fov, total: this.total }, this.feel(b, dt)), cmd = b.brain.tick(this.o.strict ? freeze(self) : self, pics, mail, b.bumps); b.bumps = 0; b.cmd = cmd;
-      for (const m of cmd.send) this.air.push({ at: now + RADIO, to: 1 - b.id, msg: (this.o.strict ? freeze : (x) => x)(copy(Object.assign({}, m, { from: b.id }))) });
+      const q = this.airRng, w = this.o.radio; if (now > this.deaf && q() < w.cuts * dt) this.deaf = now + w.out * q(); // now and then the link is gone for a moment
+      for (const m of cmd.send) if (now > this.deaf && q() >= w.loss) this.air.push({ at: now + w.delay + w.jitter * q(), to: 1 - b.id, msg: (this.o.strict ? freeze : (x) => x)(copy(Object.assign({}, m, { from: b.id }))) });
     }
     for (const b of B) {
       if (b.kind === 'red') this.pilot(b, dt);

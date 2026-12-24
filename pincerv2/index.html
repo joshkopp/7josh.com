@@ -24,7 +24,12 @@
 <link rel="modulepreload" href="./engine.js">
 <link rel="modulepreload" href="./brain.js">
 <link rel="modulepreload" href="./tell.js">
+<link rel="modulepreload" href="./fly.js">
 <link rel="modulepreload" href="./habits.js">
+<link rel="modulepreload" href="./people.js">
+<link rel="modulepreload" href="./plan.js">
+<link rel="modulepreload" href="./learn.js">
+<link rel="modulepreload" href="./memory.js">
 <link rel="modulepreload" href="./geom.js">
 <link rel="modulepreload" href="./drone.js">
 <link rel="modulepreload" href="./scene.js">
@@ -32,6 +37,7 @@
 <link rel="modulepreload" href="./view.js">
 <link rel="modulepreload" href="./bubble.js">
 <link rel="modulepreload" href="./show.js">
+<link rel="modulepreload" href="./likely.js">
 <link rel="modulepreload" href="./hud.js">
 <link rel="modulepreload" href="./panel.js">
 <link rel="modulepreload" href="./results.js">
@@ -68,8 +74,8 @@ canvas{display:block}
 #track{width:100%;height:70px;flex:none}#math{flex:1 1 auto;display:flex;flex-direction:column;min-height:0}
 #panel h2{font-size:17px}#math>p,.meanwhile>p{color:var(--soft);font-size:13.5px;line-height:1.45;margin-top:3px}#how1{min-height:2.9em}
 #dial{width:100%;flex:1 1 220px;min-height:170px;max-height:400px;margin:12px 0}
-#sums div,#know div{display:flex;justify-content:space-between;gap:12px;padding:4.5px 0;border-top:1px solid var(--rule);font-size:14px;line-height:1.4}#sums b,#know b{font-weight:700;white-space:nowrap}#sums span,#know span{color:#cfd8e3}
-#sums .a span::before,#sums .b span::before,#sums .r span::before,#know .a span::before,#know .b span::before,#know .r span::before{content:"";display:inline-block;width:9px;height:9px;margin-right:8px;background:var(--a)}#sums .b span::before,#know .b span::before{background:var(--b)}#sums .r span::before,#know .r span::before{background:var(--r);border-radius:50%}#know{margin-top:8px}
+#sums div,#know div,#you div{display:flex;justify-content:space-between;gap:12px;padding:4.5px 0;border-top:1px solid var(--rule);font-size:14px;line-height:1.4}#sums b,#know b,#you b{font-weight:700;white-space:nowrap}#sums span,#know span,#you span{color:#cfd8e3}
+#sums .a span::before,#sums .b span::before,#sums .r span::before,#know .a span::before,#know .b span::before,#know .r span::before{content:"";display:inline-block;width:9px;height:9px;margin-right:8px;background:var(--a)}#sums .b span::before,#know .b span::before{background:var(--b)}#sums .r span::before,#know .r span::before{background:var(--r);border-radius:50%}#know,#you{margin-top:8px}.mine{display:none}.fly .mine{display:block}
 #dial,#sums{transition:opacity .4s}.asleep #dial,.asleep #sums{opacity:.32}
 .meanwhile{padding-top:14px;border-top:1px solid var(--rule)}.lanes{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:12px;margin-top:8px;font-size:14px}.lanes span,.lanes div{height:27px;line-height:27px;white-space:nowrap}.lanes canvas{grid-area:1/2/3/3;width:100%;height:54px}.lanes span{grid-area:1/1}.lanes div{grid-area:1/3;text-align:right}.lanes span+span,.lanes div+div{grid-row:2}.lanes i{font-style:normal;color:var(--soft);margin-left:8px;font-size:13px}
 
@@ -80,7 +86,8 @@ canvas{display:block}
 #how{max-width:1180px;margin:0 auto;padding:clamp(56px,9vh,110px) calc(var(--g) + var(--sr)) calc(80px + var(--sb)) calc(var(--g) + var(--sl));font-size:16px;line-height:1.6}
 #how>h2{font-size:clamp(25px,3vw,36px);letter-spacing:-.015em}#how>h2:not(:first-child){margin-top:clamp(56px,9vh,96px)}#how>p{max-width:42em;margin-top:.8em}#how p{color:#d3dbe5}
 .steps{list-style:none;margin:28px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(24px,3.4vw,48px)}.steps img{display:block;width:100%;height:auto;border-radius:4px;margin-bottom:16px}.steps h3{font-size:18px}.steps p{margin-top:.5em}
-#plot{position:relative;margin-top:26px;height:clamp(290px,34vw,380px);max-width:880px;touch-action:pan-y}#plot svg{display:block;width:100%;height:100%;overflow:visible}#plot text{font:400 13.5px B612,"DejaVu Sans",sans-serif;fill:var(--soft)}#plot text.big{font-weight:700;fill:var(--bone)}
+.plot{position:relative;margin-top:26px;height:clamp(290px,34vw,380px);max-width:880px;touch-action:pan-y}.plot svg{display:block;width:100%;height:100%;overflow:visible}.plot text{font:400 13.5px B612,"DejaVu Sans",sans-serif;fill:var(--soft)}.plot text.big{font-weight:700;fill:var(--bone)}#curve{height:clamp(230px,26vw,300px);max-width:700px}
+#crowd{width:100%;max-width:700px;height:132px;margin-top:22px}#crowd[hidden],#better[hidden]{display:none}#better>p{max-width:42em;margin-top:.8em}
 .tip{position:absolute;pointer-events:none;padding:9px 12px;background:#1b2638;border-radius:4px;font-size:14px;line-height:1.5;white-space:nowrap;visibility:hidden}.tip b{display:inline-block;min-width:4em}.tip i{display:inline-block;width:14px;height:3px;margin-right:9px;vertical-align:.22em}
 dl{margin:10px 0 0;max-width:46em}dt{font-weight:700;margin-top:18px}dd{margin:4px 0 0;color:#d3dbe5}code{font:inherit;color:var(--bone);background:#16223a;border-radius:4px;padding:2px 8px;-webkit-box-decoration-break:clone;box-decoration-break:clone}dd>code:first-child{display:block;width:fit-content;max-width:100%;margin-bottom:7px;overflow-wrap:anywhere}.math{margin-top:30px}
 details{margin-top:12px}summary{cursor:pointer;width:max-content;color:var(--soft);padding:9px 0}table{border-collapse:collapse;font-size:15px}th,td{text-align:right;padding:6px 0 6px 26px;font-weight:400}th:first-child,td:first-child{text-align:left;padding-left:0}thead th{color:var(--soft)}tbody tr{border-top:1px solid var(--rule)}
@@ -125,7 +132,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
 .thumbs .cam{bottom:auto;top:calc(var(--st) + 82px);width:clamp(112px,31%,210px);aspect-ratio:3/2}.thumbs #say{bottom:auto;top:calc(var(--st) + 82px);left:calc(clamp(112px,31%,210px) + var(--g) + 14px);right:calc(clamp(112px,31%,210px) + var(--g) + 14px);transform-origin:50% 0}
 @media (max-width:900px){.fly{overflow:hidden}.fly #stage{height:100svh;max-height:none}}
 @media (max-width:640px){.thumbs .cam{top:calc(var(--st) + 114px)}.thumbs #say{left:var(--g);right:var(--g);top:calc(var(--st) + 114px + 20.7vw + 10px)}.thumbs .name p{display:none}}
-@media (max-height:500px) and (orientation:landscape){.thumbs .cam{top:calc(var(--st) + 58px);width:132px}.thumbs #say{top:calc(var(--st) + 62px);left:170px;right:170px}#card>div{padding:14px 22px 6px}#card h2{font-size:25px}#card p{margin-top:4px;font-size:14.5px}#card .go{margin-top:12px;height:44px}#cv{height:64px;margin-top:8px}#cs{height:40px}#card{place-items:center start;padding:52px 0 6px calc(var(--g) + var(--sl))}#card>div{background:#0b1220}.ask #say{visibility:hidden}#brake{width:82px;height:82px;bottom:18px}}
+@media (max-height:500px) and (orientation:landscape){.thumbs .cam{top:calc(var(--st) + 58px);width:132px}.thumbs #say{top:calc(var(--st) + 62px);left:170px;right:170px}#card>div{display:grid;grid-template:auto auto auto 1fr/minmax(0,1.25fr) minmax(0,1fr);column-gap:24px;width:min(560px,66vw);padding:16px 22px 12px}#card h2{font-size:25px;grid-area:1/1}#cp{grid-area:2/1/5/2}#card p{margin-top:5px;font-size:14.5px;line-height:1.42}#card .go{grid-area:3/2;margin-top:12px;height:44px}#cv{grid-area:1/2/3/3;height:84px;margin:0}#cs{grid-area:4/2;height:40px}#card{place-items:center start;padding:52px 0 6px calc(var(--g) + var(--sl))}#card>div{background:#0b1220}.ask #say{visibility:hidden}#brake{width:82px;height:82px;bottom:18px}}
 @media (min-width:641px) and (min-height:501px){.thumbs #card{padding-top:calc(var(--st) + 244px)}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}#dial,#sums,#say{transition:none}}
 </style>
@@ -150,7 +157,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
     <p id="say">&nbsp;</p>
     <button id="brake" tabindex="-1">Brake</button>
     <div id="card" role="dialog" aria-labelledby="ct" hidden><div>
-      <h2 id="ct"></h2><div id="cp"></div><canvas id="cv" role="img" aria-label="Your time next to 360 simulated pilots’" hidden></canvas>
+      <h2 id="ct"></h2><div id="cp"></div><canvas id="cv" role="img" aria-label="Your time next to all the real flights before it" hidden></canvas>
       <button class="go" id="cg">Start</button><button id="cs">Back to watching</button>
     </div></div>
   </section>
@@ -163,7 +170,11 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
     </div>
     <div class="with">
       <h2>What they have to go on</h2>
-      <div id="know"><div class="r"><span class="see">Where red is</span><span class="me">Where you are</span><b id="kr">–</b></div><div class="a"><span>Where A thinks it is</span><b id="ka">–</b></div><div class="b"><span>Where B thinks it is</span><b id="kb">–</b></div><div><span>Their newest picture</span><b id="kp">–</b></div><div><span>What the radio says</span><b>60 ms late</b></div></div>
+      <div id="know"><div class="r"><span class="see">Where red is</span><span class="me">Where you are</span><b id="kr">–</b></div><div class="a"><span>Where A thinks it is</span><b id="ka">–</b></div><div class="b"><span>Where B thinks it is</span><b id="kb">–</b></div><div><span>Their newest picture</span><b id="kp">–</b></div><div><span>What the radio says</span><b>65 ms late, 1 in 12 lost</b></div></div>
+    </div>
+    <div class="meanwhile mine">
+      <h2>How well they know you</h2>
+      <div id="you"><div><span>Real flights they learned from</span><b id="y0">–</b></div><div><span>Yours they remember</span><b id="y1">–</b></div><div><span>Their guesses right now</span><b id="y2">–</b></div></div>
     </div>
     <div class="meanwhile see">
       <h2>Racing the first Pincer</h2><p>V1 is hunting in its own copy of this sky.</p>
@@ -182,28 +193,41 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
   <details class="math">
     <summary>The math, for engineers</summary>
     <dl>
-      <dt>Seeing</dt><dd><code>distance = focal length · 0.44 m / width in pixels</code> That and the direction go into a Kalman filter with nine states: position, velocity and acceleration. Each of them runs its own, fed by both cameras, and slots late radio in where it belongs.</dd>
+      <dt>Seeing</dt><dd><code>distance = focal length · 0.44 m / width in pixels</code> That and the direction go into a Kalman filter with eleven states: position, velocity, acceleration, how big this red really is and how much air it catches. Each of them runs its own, fed by both cameras, and slots late radio in where it belongs.</dd>
       <dt>Trapping</dt><dd><code>head start = our flight time − its flight time</code> For 44 ways out and 8 moments each. The ways are averaged as <code>1.5 · ln(mean(e^(head start / 1.5)))</code> so the worst ones count more, and each flies straight down that slope, 40 times a second.</dd>
       <dt>Its habits</dt><dd><code>P(way) = e^score / sum of all e^score</code> For 24 ways it could turn. The score adds up reasons: against our slide, straight on, up, near a wall, into open air. How much each one counts was fitted to the dodges they watched, separately for four levels of danger. A table says how likely it is to turn at all in the next 0.1&nbsp;s.</dd>
       <dt>Its plan</dt><dd><code>weight ×= e^(−error² / 2σ²)</code> Each keeps up to 24 theories of what red wants, flies them forward with the real drone physics and compares their lean to the lean the camera saw. σ is about 17°. Wrong ones die out before red has really moved.</dd>
       <dt>Their push</dt><dd><code>gain = sum of max(0, mine − partner’s)</code> Over the twelve futures, for every push that could still meet one of them, 60 times a second. That’s how they split red’s options without a leader.</dd>
-      <dt>The chance on screen</dt><dd>“A catch in the next second” is measured. We ran an hour of chases, looked at 20,000 moments, and wrote down how often a catch really followed.</dd>
+      <dt>Where people go</dt><dd><code>P(way) = e^score / sum of all e^score</code> The same idea when a person flies, but for 54 ways over the next four seconds, with 30 reasons like staying on course, turning before the edge or the side this one usually takes. After a flight those 30 numbers move to where they’d have seen it coming, held back by everything they learned before. That’s Newton’s method on a bell curve that gets a bit narrower every time.</dd>
+      <dt>Being there first</dt><dd><code>time = sum of P(way) · min(A’s time, B’s time)</code> For each of the likeliest 24 ways, when could either of them be on it? They take the direction that makes the average shortest, 40 times a second. Red’s head start still counts too, so an unlikely way out never stays wide open.</dd>
+      <dt>The chance on screen</dt><dd>“A catch in the next second” is measured. We ran an hour of chases, looked at 21,000 moments, and wrote down how often a catch really followed.</dd>
     </dl>
   </details>
 
-  <h2>Can you get away?</h2>
-  <p>You can fly red yourself. It has the same motors as always and it’s faster than both of them, so it sounds easy. Nine kinds of simulated pilots flew it 40 times each, with your controls and eyes as slow as a person’s. Half were caught within <span id="half">9</span> seconds, and only one in twenty made it past <span id="few">18</span>.</p>
-  <p>A and B are told that a person is flying, and nothing else. People don’t have red’s habits, so they trust physics over habit: where can those motors still take you? And if you just run, or keep flying in circles, one of them cuts across and meets you head-on.</p>
+  <h2 id="away">Can you get away?</h2>
+  <p>You can fly red yourself. It has the same motors as always and it’s faster than both of them, so it sounds easy. <span id="people"></span></p>
+  <canvas id="crowd" role="img" aria-label="How many real flights lasted how long" hidden></canvas>
   <button class="go" id="now">Try to escape</button>
+
+  <h2>They learn from every flight</h2>
+  <p>When a person is flying, there are no habits to know by heart. So A and B look at 54 ways you could go from where you are, work out how likely each one is, and fly to where one of them would already be waiting. What they know about people comes from real flights only, and every single one teaches them something.</p>
+  <p>When yours is over, A goes back through its notes. What did it look like, and where were you a second or two later? That’s all they learn from. What your thumb did is never part of it, only what their cameras saw. Your last eight flights also stay in this browser and count extra, so if you keep flying, they get to know you.</p>
+  <div id="better" hidden>
+    <p>Before they learn from a flight, they have to guess it. This is how well that goes. Every dot is the average of a stretch of real flights.</p>
+    <div class="plot" id="curve"></div>
+  </div>
+  <p>What gets saved is A’s notes, how long you lasted and a random number, so nothing that says who you are. You can turn it off in the settings.</p>
 
   <h2>Compared to the first Pincer</h2>
   <p>Same drones, same cameras, same skies. <span id="gain"></span></p>
-  <div id="plot"></div>
+  <div class="plot" id="plot"></div>
   <p id="solo"></p>
   <details><summary>Show the numbers</summary><div id="table"></div></details>
 
   <h2>No cheating</h2>
-  <p>A and B never get told where anything is. Each has a camera, motion sensors, a GPS that’s a few meters off, and a radio to the other one. All of it is late and a bit wrong, like on a real drone. They fly on motors and tilt, so nothing up there can turn on the spot. A test in <a href="https://github.com/joshkopp/7josh.com/tree/main/pincerv2">the code</a> checks that nothing else gets through.</p>
+  <p>A and B never get told where anything is. Each has a camera, motion sensors, a GPS that’s a few meters off, and a radio to the other one. All of it is late and a bit wrong, like on a real drone. The radio loses one message in twelve and now and then it cuts out completely. They fly on motors and tilt, so nothing up there can turn on the spot.</p>
+  <p>No two reds are built the same either. How strong this one is, how big and how streamlined, they have to find out by watching it. When you’re flying, they know that it’s a person, because a drone that’s flown by hand has a radio link you can listen for. That’s it. A test in <a href="https://github.com/joshkopp/7josh.com/tree/main/pincerv2">the code</a> checks that nothing else gets through.</p>
+  <p>Some things are still easier than outside. There’s no wind and nothing to hide behind. The sky ends somewhere, and that helps them a lot: out there you’d just fly away, because you’re faster. And you see more than a real pilot would, with arrows to A and B and the lines they think you’ll take.</p>
 
   <h2>Is it new?</h2>
   <p>The parts aren’t. There are papers on teams that cover ground together, and on drones that guess an opponent’s plan. None we found puts them together like this: reading the lean, using their own past as the reason for red’s next move, and two drones sharing its futures. That doesn’t prove nobody has.</p>
@@ -218,8 +242,9 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
   <fieldset class="see"><legend>Reds at once</legend><div class="seg"><label><input type="radio" name="reds" value="1" checked>1</label><label><input type="radio" name="reds" value="3">3</label><label><input type="radio" name="reds" value="6">6</label></div></fieldset>
   <fieldset><label class="lab" for="red">Red’s top speed <output id="redo"></output></label><input type="range" id="red" min="25" max="60" step="1" value="55" style="--c:var(--r)"></fieldset>
   <fieldset><label class="lab" for="blue">A and B’s top speed <output id="blueo"></output></label><input type="range" id="blue" min="25" max="60" step="1" value="45" style="--c:var(--a)"></fieldset>
-  <fieldset><legend>Close calls</legend><div class="seg"><label><input type="radio" name="slow" value="1" checked>Slow motion</label><label><input type="radio" name="slow" value="">Real speed</label></div></fieldset>
+  <fieldset class="see"><legend>Close calls</legend><div class="seg"><label><input type="radio" name="slow" value="1" checked>Slow motion</label><label><input type="radio" name="slow" value="">Real speed</label></div></fieldset>
   <fieldset><legend>Sound</legend><div class="seg"><label><input type="radio" name="sound" value="" checked>Off</label><label><input type="radio" name="sound" value="1">On</label></div></fieldset>
+  <fieldset><legend>Learn from my flights</legend><div class="seg"><label><input type="radio" name="learn" value="1" checked>On</label><label><input type="radio" name="learn" value="">Off</label></div></fieldset>
   <button class="go" id="again">New chase</button>
 </dialog>
 <script type="module" src="./app.js"></script>

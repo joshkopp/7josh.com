@@ -7,19 +7,19 @@ const put = (g, s, x, y, px, c = BONE, align = 'left', bold = false) => { g.font
 
 // ---------------- how far off is each of them? ----------------
 // Far on the left, a catch on the right. In between is the line where trapping stops and reading starts
-const FAR = 200, READ = 43, TAG = 3, along = (d) => clamp(Math.log(FAR / Math.max(d, TAG)) / Math.log(FAR / TAG), 0, 1);
-export function track(c, s) { // s: { d: [A's, B's], phase, words }
-  const [g, w, h] = fit(c); if (w < 40) return; const L = 1, R = w - 1, x = (d) => L + (R - L) * along(d), y = h / 2 + 2, m = x(READ), now = s.phase === 'tell' ? 1 : s.phase === 'trap' ? 0 : -1;
+const FAR = 200, TAG = 3, along = (d) => clamp(Math.log(FAR / Math.max(d, TAG)) / Math.log(FAR / TAG), 0, 1);
+export function track(c, s) { // s: { d: [A's, B's], phase, words, read: where that line is, in meters }
+  const [g, w, h] = fit(c); if (w < 40) return; const L = 1, R = w - 1, x = (d) => L + (R - L) * along(d), y = h / 2 + 2, m = x(s.read), now = s.phase === 'tell' ? 1 : s.phase === 'trap' ? 0 : -1;
   [[L, m - 1.5], [m + 1.5, R]].forEach(([a, b], i) => { g.fillStyle = now === i ? 'rgba(238,242,244,.92)' : DIM + '.22)'; g.fillRect(a, y - 1.5, b - a, 3); });
   put(g, s.words[0], L, 13, 14, now === 0 ? BONE : DIM + '.66)', 'left', now === 0); put(g, s.words[1], m + 1.5, 13, 14, now === 1 ? BONE : DIM + '.66)', 'left', now === 1);
-  for (const d of [100, 43, 20, 10]) { g.fillStyle = DIM + '.5)'; g.fillRect(x(d) - 0.5, y + 4, 1, 5); put(g, String(d), x(d), h - 2, 12, DIM + '.72)', 'center'); } put(g, '3 m', R, h - 2, 12, DIM + '.72)', 'right');
+  for (const d of [100, s.read, s.read > 40 ? 20 : 15, s.read > 40 ? 10 : 8]) { g.fillStyle = DIM + '.5)'; g.fillRect(x(d) - 0.5, y + 4, 1, 5); put(g, String(d), x(d), h - 2, 12, DIM + '.72)', 'center'); } put(g, '3 m', R, h - 2, 12, DIM + '.72)', 'right');
   s.d.forEach((d, i) => { if (d === null) return; const X = clamp(x(d), 9, w - 9); g.beginPath(); g.moveTo(X, y); g.lineTo(X - 8, y + (i ? 15 : -15)); g.lineTo(X + 8, y + (i ? 15 : -15)); g.closePath(); g.fillStyle = HUE[i]; g.strokeStyle = '#0b1220'; g.lineWidth = 3; g.stroke(); g.fill(); });
 }
 
 // ---------------- which way can it go? ----------------
 // Red's own view, all the way round: the middle is straight on, the rim is straight back
 const NN = 72, px = typeof document !== 'undefined' ? document.createElement('canvas') : null; let img = null;
-export function dial(c, s) { // s: { v, trap: the bubble or null, a: how much of it to show, read: { ways, futures, lean, g } or null, b: how much of that, from: [A, B] seen from red }
+export function dial(c, s) { // s: { v, trap: the bubble or null, a: how much of it to show, read: { ways, futures, lean, g } or null, b: how much of that, from: [A, B] seen from red }. In read, all but the ways may be missing
   const [g, w, h] = fit(c); if (Math.min(w, h) < 40) return; const R = Math.min(w, h) / 2 - 3, X = w / 2, Y = h / 2, f = unit(s.v), r = unit(cross(f, Math.abs(f[2]) > 0.96 ? [1, 0, 0] : [0, 0, 1])), u = cross(r, f);
   const at = (d) => { const a = dot(d, r), b = dot(d, u), q = Math.hypot(a, b) || 1e-6, t = (Math.acos(clamp(dot(d, f), -1, 1)) / Math.PI) * R; return [X + (a / q) * t, Y - (b / q) * t]; };
   g.save(); g.beginPath(); g.arc(X, Y, R, 0, TAU); g.clip(); g.fillStyle = '#070c16'; g.fillRect(0, 0, w, h);
@@ -35,9 +35,9 @@ export function dial(c, s) { // s: { v, trap: the bubble or null, a: how much of
     WAYS.forEach((q, j) => { const [a, b] = at(q), k = M[j * 3 + 2] > 0.5 ? 2 : M[j * 3] > M[j * 3 + 1] ? 0 : 1; g.fillStyle = HUE[k]; g.beginPath(); g.arc(a, b, k === 2 ? 4.6 : 2.6, 0, TAU); g.fill(); }); g.globalAlpha = 1;
   }
   if (s.read && s.b > 0.02) {
-    g.globalAlpha = s.b; const { ways, futures, lean, g: pull } = s.read; if (ways) for (const q of ways) { const [a, b] = at(q.dir), z = R * 0.27, k = Math.min(0.85, q.chance * 3.6); if (k < 0.03) continue; const G = g.createRadialGradient(a, b, 0, a, b, z); G.addColorStop(0, `rgba(255,140,100,${k})`); G.addColorStop(1, 'rgba(255,140,100,0)'); g.fillStyle = G; g.fillRect(a - z, b - z, 2 * z, 2 * z); }
+    g.globalAlpha = s.b; const { ways, futures = [], lean, g: pull } = s.read; if (ways) for (const q of ways) { const [a, b] = at(q.dir), z = R * 0.27, k = Math.min(0.85, q.chance * 3.6); if (k < 0.03) continue; const G = g.createRadialGradient(a, b, 0, a, b, z); G.addColorStop(0, `rgba(255,140,100,${k})`); G.addColorStop(1, 'rgba(255,140,100,0)'); g.fillStyle = G; g.fillRect(a - z, b - z, 2 * z, 2 * z); }
     for (const q of futures) { const [a, b] = at(q.dir), on = q.cover > 0.25; g.beginPath(); g.arc(a, b, 5.2, 0, TAU); g.lineWidth = 2; if (on) { g.fillStyle = HUE[q.by]; g.fill(); g.strokeStyle = '#070c16'; } else g.strokeStyle = HUE[2]; g.stroke(); }
-    const e = at(lean), l = Math.hypot(e[0] - X, e[1] - Y) || 1, q = [(e[0] - X) / l, (e[1] - Y) / l], z = clamp(pull / 8, 0.12, 1) * R * 0.62; g.strokeStyle = BONE; g.fillStyle = BONE; g.lineWidth = 2.4; g.lineCap = 'round'; g.beginPath(); g.moveTo(X, Y); g.lineTo(X + q[0] * (z - 8), Y + q[1] * (z - 8)); g.stroke(); g.beginPath(); g.moveTo(X + q[0] * z, Y + q[1] * z); g.lineTo(X + q[0] * (z - 11) - q[1] * 6, Y + q[1] * (z - 11) + q[0] * 6); g.lineTo(X + q[0] * (z - 11) + q[1] * 6, Y + q[1] * (z - 11) - q[0] * 6); g.fill(); g.globalAlpha = 1;
+    if (lean) { const e = at(lean), l = Math.hypot(e[0] - X, e[1] - Y) || 1, q = [(e[0] - X) / l, (e[1] - Y) / l], z = clamp(pull / 8, 0.12, 1) * R * 0.62; g.strokeStyle = BONE; g.fillStyle = BONE; g.lineWidth = 2.4; g.lineCap = 'round'; g.beginPath(); g.moveTo(X, Y); g.lineTo(X + q[0] * (z - 8), Y + q[1] * (z - 8)); g.stroke(); g.beginPath(); g.moveTo(X + q[0] * z, Y + q[1] * z); g.lineTo(X + q[0] * (z - 11) - q[1] * 6, Y + q[1] * (z - 11) + q[0] * 6); g.lineTo(X + q[0] * (z - 11) + q[1] * 6, Y + q[1] * (z - 11) - q[0] * 6); g.fill(); } g.globalAlpha = 1;
   }
   g.strokeStyle = DIM + '.20)'; g.lineWidth = 1; g.beginPath(); g.arc(X, Y, R / 2, 0, TAU); g.stroke(); g.restore(); g.strokeStyle = DIM + '.42)'; g.beginPath(); g.arc(X, Y, R, 0, TAU); g.stroke(); g.strokeStyle = 'rgba(238,242,244,.9)'; g.lineWidth = 1.6; g.beginPath(); g.arc(X, Y, 4, 0, TAU); g.stroke();
   s.from.forEach((d, i) => { if (!d) return; const [a, b] = at(unit(d)), z = 8.5; g.fillStyle = HUE[i]; g.strokeStyle = '#070c16'; g.lineWidth = 2.5; g.strokeRect(a - z, b - z, 2 * z, 2 * z); g.fillRect(a - z, b - z, 2 * z, 2 * z); put(g, 'AB'[i], a, b + 4.6, 12.5, '#07101d', 'center', true); });
@@ -48,11 +48,12 @@ export function race(c, s) { // s: { t, rows: [[{ at, by }], [...]] }
   const [g, w, h] = fit(c); if (w < 20) return; const span = Math.max(60, s.t), y = [h * 0.25, h * 0.75]; s.rows.forEach((L, i) => { g.fillStyle = DIM + '.22)'; g.fillRect(0, y[i] - 1, w, 2); const X = (s.t / span) * w; g.fillStyle = DIM + '.6)'; g.fillRect(0, y[i] - 1, X, 2); for (const k of L) { const x = (k.at / span) * w; g.fillStyle = HUE[k.by]; g.fillRect(x - 1.5, y[i] - 8, 3, 16); } });
 }
 
-// ---------------- you and the simulated pilots ----------------
-// How many of them lasted how long, one bar a second. The bright ones didn't last as long as you did
+// ---------------- you and everybody before you ----------------
+// How many real flights lasted how long, one bar a second. The bright ones were over sooner than yours. all: see lasts() in memory.js, mine: your time or null
 export function compare(c, all, mine) {
-  const [g, w, h] = fit(c), n = 30, H = Array(n).fill(0); if (w < 40) return; for (const t of all) H[Math.min(n - 1, Math.floor(t))]++; const top = Math.max(...H), base = h - 20, k = w / n, x = Math.min(mine, n) * k, X = clamp(x, 1.5, w - 1.5);
-  H.forEach((m, i) => { const l = Math.max(m ? 2 : 0, (m / top) * (base - 24)); g.fillStyle = i + 0.5 < mine ? 'rgba(238,242,244,.88)' : DIM + '.34)'; g.beginPath(); g.roundRect(i * k + 1, base - l, k - 2, l, [Math.min(2, l), Math.min(2, l), 0, 0]); g.fill(); }); g.fillStyle = DIM + '.4)'; g.fillRect(0, base, w, 1);
-  for (let t = 0; t <= n; t += 10) put(g, t < n ? String(t) : '30 s or more', t * k, h - 3, 12.5, DIM + '.8)', t === 0 ? 'left' : t === n ? 'right' : 'center');
-  g.fillStyle = HUE[2]; g.fillRect(X - 1.5, 16, 3, base - 16); const left = X > w - 24 ? 'right' : X < 14 ? 'left' : 'center'; put(g, 'you', left === 'right' ? w : left === 'left' ? 0 : X, 11, 13, BONE, left, true); const who = `${all.length} simulated pilots`; g.font = font(12.5); if (X + 22 < w - g.measureText(who).width) put(g, who, w, 11, 12.5, DIM + '.8)', 'right');
+  const [g, w, h] = fit(c), n = 30, H = Array(n).fill(0); if (w < 40) return; for (const t of all) H[Math.min(n - 1, Math.floor(Math.abs(t) / 10))]++; const you = mine != null, top = Math.max(...H), base = h - 20, k = w / n, x = Math.min(mine || 0, n) * k, X = clamp(x, 1.5, w - 1.5);
+  H.forEach((m, i) => { const l = Math.max(m ? 2 : 0, (m / top) * (base - 24)); g.fillStyle = !you || i + 0.5 < mine ? 'rgba(238,242,244,.88)' : DIM + '.34)'; g.beginPath(); g.roundRect(i * k + 1, base - l, k - 2, l, [Math.min(2, l), Math.min(2, l), 0, 0]); g.fill(); }); g.fillStyle = DIM + '.4)'; g.fillRect(0, base, w, 1);
+  for (let t = 0; t <= n; t += 10) put(g, t < n ? String(t) : w < 280 ? '30+ s' : '30 s or more', t * k, h - 3, 12.5, DIM + '.8)', t === 0 ? 'left' : t === n ? 'right' : 'center');
+  const who = `${all.length.toLocaleString('en-US')} real flights`; g.font = font(12.5); if (!you || X + 22 < w - g.measureText(who).width) put(g, who, w, 11, 12.5, DIM + '.8)', 'right'); if (!you) return;
+  g.fillStyle = HUE[2]; g.fillRect(X - 1.5, 16, 3, base - 16); const left = X > w - 24 ? 'right' : X < 14 ? 'left' : 'center'; put(g, 'you', left === 'right' ? w : left === 'left' ? 0 : X, 11, 13, BONE, left, true);
 }
