@@ -34,66 +34,90 @@ It lowers its own resolution to stay smooth and stops when the tab is hidden. Wi
 
 ## Pincer V2
 
-[7josh.com/pincerv2](https://7josh.com/pincerv2/) is two drones, A and B, working together to catch one that's faster than both of them, live in the browser. A bubble shows everywhere red can still get to first, and turns blue or green wherever A or B shuts it. Up close it gives way to twelve guesses at red's next second, in the colour of whoever can meet each one. You watch it from right behind whichever of the two is nearest, like in a chase game: it opens from above, drops in on its tail, slows down for close calls and goes once round every catch. Both of their cameras are on screen too, and tapping one shows what it sees. You can also press **Try to escape** and fly red yourself. It grew out of Autonomous Tag, the first Pincer and The Tell, and their old links (`/tag`, `/tag/pincer`, `/tell`) end up here.
+[7josh.com/pincerv2](https://7josh.com/pincerv2/) is two drones, A and B, guarding a landing spot from a third one that's faster than both of them, live in the browser. Red wins if it gets inside the ring of light, 7 m around it. A and B win if one of them gets within 3 m of it, or if its battery runs out. There's no wall and no ceiling. You watch it like in a chase game: first right behind red with the landing spot ahead, then on the tail of whichever of the two is nearest. A bubble shows which ways in are still open, and turns blue or green wherever A or B shuts one. Up close it gives way to twelve guesses at red's next second. You can also press **Get past them** and fly red yourself. It grew out of Autonomous Tag, the first Pincer and The Tell, and their old links (`/tag`, `/tag/pincer`, `/tell`) end up here.
 
 ### The idea
 
-Two slower drones can trap a faster one by closing its ways out from both sides. That's a pincer, and people have done it before. From far away it still works like that: for 44 ways red could bolt they work out its head start (their flying time minus its own), and each flies whichever way shrinks the average fastest.
+It used to be a chase in a box. The edge of the sky was the fakest thing about it: without it red would just have flown away, and with it nobody could win, only last longer. Now red wants something, so there's no need for a wall, and it can really beat them.
 
-But up close a pincer keeps missing by a few meters. A camera shows the world a tenth of a second late, and a dodge copied that late ends about 3 m off, which is as near as they need to get. So inside 43 m these two stop reacting and read what gives a dodge away:
+A faster drone can't be run down, but it has to come to the landing spot. So far away they work out 44 ways it could get there, each one starting off in another direction and coming round in the end. For every way: how much sooner is red there than A or B could be? That's its head start (their flying time minus its own). Forty times a second each of them tries out 28 ways to go for the next half second, momentum and all, and takes the one that leaves red the smallest head start on average. Being somewhere more than about a second early earns nothing extra. Out of that one rule comes what you'd tell a goalkeeper and a defender: one goes out to meet it, the other drops back onto the landing spot, and whoever was passed comes back while red has to deal with the other one.
+
+When they lose sight of it, they know one thing: it still wants to land. So all their guesses about where it could be drift toward the landing spot, and that's where they look.
+
+Up close that keeps missing by a few meters. A camera shows the world a tenth of a second late, and a dodge copied that late ends about 3 m off, which is as near as they need to get. So inside 43 m these two stop reacting and read what gives a dodge away:
 
 1. **It leans.** A quadcopter can only push along its own up, so it has to roll before it can turn. Each of them keeps up to 24 stories of which way red wants to go and since when, flies each one with the real flight physics, and drops the ones that would have red leaning differently from what its camera saw.
 2. **It reacts.** What red does now is its answer to what it saw a quarter second ago. What it saw was A and B, and they know where they were. Their own past is what predicts it.
-3. **It has habits.** How likely it is to change its mind, and which of 24 ways it then goes, was learned by watching 22,681 changes of mind through A's own camera, starting from knowing nothing (`pincerv2/learn/`). Even the quarter second was found that way.
+3. **It has habits.** How likely it is to change its mind, and which of 24 ways it then goes, was learned by watching 6,423 changes of mind through A's own camera, starting from knowing nothing (`pincerv2/learn/`).
 4. **They split its futures.** The stories fly on into twelve futures of 1.2 s. Each of them takes the push that meets the most of the ones its partner leaves open. Filling in around each other like that always covers at least half of what the best pair on their lists could.
 
 Why that beats reacting: red needs 0.25 s to react, their cameras only 0.1 s. So everything red's next move is based on has already happened, and they've already seen it. All that's left to guess is which of its habits wins.
 
-None of the parts is new by itself. There are papers on covering ground as a team and on guessing an opponent's plan. We didn't find one that puts them together like this, which isn't proof that there is none.
+None of the parts is new by itself. There are papers on guarding a target from something faster, on covering ground as a team and on guessing an opponent's plan. We didn't find one that puts them together like this, which isn't proof that there is none.
 
-Tried and dropped, because it cost more and caught nothing faster: playing out how red would answer each push before picking one, twice as many futures, picking both pushes together, a learned score for good positions, and waiting for the partner before going in.
+### Is the physics real?
+
+Every drone is a rigid body with four motors, stepped 480 times a second, and since the landing spot came in its numbers are from measurements (the sources are at the top of `drone.js`). Before that a few were made up to feel right: motors that turned 41,000 rpm, props that kept their grip far too long, and half a kilo with the inertia of something heavier.
+
+- **Thrust** is from a 2207.5 1950KV motor with a 5.1 inch prop on [its maker's test stand](https://www.ligpower.com/product/christmas-edition-2207_5-fpv-motor.html): 1586 g at 33,459 rpm. The formula is within 4.5% of their table from 40% throttle up, and 10% at 20%.
+- **How it fades with speed** is from a three-blade 5 inch prop in the wind tunnel of the [UIUC propeller database](https://m-selig.ae.illinois.edu/props/volume-2/propDB-volume-2.html), together with what the motor's voltage, current and resistance still allow. At 55 m/s 47% of the thrust is left.
+- **Mass, inertia and motor lag** are about those of the drone in the [NeuroBEM paper](https://arxiv.org/abs/2106.08015): 0.7 kg, 33 ms.
+- **Drag** depends on which side the air comes from. The part from the props is what [Faessler, Franchi and Scaramuzza](https://arxiv.org/abs/1712.02402) measured on a racer.
+- **The battery** is a 6S 1300 mAh pack, and the motors draw what those on the test stand did.
+
+What comes out is 198 km/h flat out at a lean of 76°, 8 minutes of hovering, and an empty battery after 27 seconds flat out. `node pincerv2/drone-test.mjs` checks all of it against the measurements.
+
+One number is a guess: nobody publishes how much air a racing quad catches (CdA). It's set to 140 cm² flat on, which gives it the top speed real ones have. What's missing: wind, the air the props stir up for each other and for the next drone, the battery getting weaker as it empties, and air getting thinner with height (1% at 100 m).
 
 ### Does it work?
 
-Seconds per catch with A and B at 45 m/s, the same twelve skies for both, five minutes each (`node pincerv2/race.mjs`). Red can't really go past 60 or so, that's all these motors have. On the page the first Pincer also hunts in its own copy of the sky you're watching, so you can see them race.
+How many reds get through with A and B at 45 m/s, the same reds in the same twelve skies for both, five minutes each (`node pincerv2/race.mjs`). On the page the first Pincer also guards its own copy of the sky you're watching, so you can see them race.
 
 <!-- race -->
-| red's top speed | first Pincer | Pincer V2 |
+| red's top speed | get past the first Pincer | get past V2 |
 | --- | --- | --- |
-| 35 m/s | 10.4 ± 0.3 | **7.6 ± 0.2** |
-| 45 m/s | 13.7 ± 0.6 | **10.2 ± 0.4** |
-| 55 m/s | 20.0 ± 1.4 | **14.6 ± 0.9** |
-| 60 m/s | 32.4 ± 3.1 | **13.9 ± 0.7** |
+| 35 m/s | 1.8 ± 0.7% | 2.5 ± 0.9% |
+| 45 m/s | 46.5 ± 3.3% | **5.7 ± 1.3%** |
+| 50 m/s | 56.3 ± 3.3% | **11.2 ± 1.8%** |
+| 55 m/s | 51.2 ± 3.5% | **14.1 ± 2.0%** |
 
-When the two don't work together, red at 55 m/s: 73 s for the first Pincer, 32 s for V2. With no habits learned V2 needs 41 s, so without them it's a lot worse than the first one. It costs about three times the computing, still under a tenth of one laptop core.
-
-Both used to be faster than this, 15.9 and 11.6 s at 55 m/s. That was before the next part.
+When the two don't work together, at 55 m/s 75% get past the first Pincer and 52% past V2. With no habits learned it's 40% for V2. It takes about 55 ms of computing for a second in the sky, so a twentieth of one laptop core.
 <!-- /race -->
 
-### What they don't get for free any more
+### Red learns too
 
-A and B had a few things no real drone would have, so those are gone:
+Red's own pilot used to have the same habits forever, written by hand, and A and B counted on them. Now `red.js` picks the best of 29 ways to go by adding up 11 reasons, like toward the landing spot, far from both, or against the way the nearest one slides. How much each counts, how close it lets them come before it dodges and how long it sticks with something are 16 numbers, and those come from practice (`learn/arms.mjs`):
 
-- **They knew red's build exactly.** Now every red is built a little differently: up to 18% more or less thrust, 30% more or less drag, slower or quicker motors, and up to 18% bigger or smaller. All they have is the usual one as a guess. How big and how draggy this one is are two more states in the Kalman filter, because if it's bigger than you think it's also further away, and only two cameras together can tell. How strong its motors are comes from the hardest push they've seen.
-- **Their radio never failed.** Now it takes 50 to 80 ms, loses one message in twelve, and now and then the whole link drops out for up to 0.7 s.
-- **They always saw which way red leans.** A small flat thing looks the same whether it leans toward you or away from you. Now they get that wrong up to half the time from far away, and have to work out from its flight which it was.
-- **You got slow motion.** When you're the one flying, it's real speed all the way, like for a real pilot.
+1. Fifteen versions of red fly the same twenty skies. The best four decide where the next fifteen start from (the cross-entropy method).
+2. After six rounds of that, A and B watch the new red through their own cameras and learn its habits from scratch.
+3. And again.
 
-What's still simpler than outside: no wind, nothing to hide behind, a net that always works within 3 m, and a sky with an edge. The edge helps them a lot. In a real sky you'd just fly away, because you're faster. And whoever flies red sees it from behind, with arrows to A and B and the ways they expect, which a real pilot wouldn't.
+In the last round 15% of red's flights got through before it practised, 19% after, and 11% once A and B knew its new habits (150 flights each, so give or take 3). 7,200 flights so far. The three rounds before that were against a weaker defence, and that's how it got better: red kept finding holes, and every hole was something real. A and B lost sight of it early and then searched the empty sky, or the one going out to meet it forgot that it can't stop on the spot.
 
-### Try to escape
+It goes on in your browser. Every red on the page flies with slightly different numbers, and they move toward whatever got it further than usual (evolution strategies, `Lessons` in `red.js`). It's stored in the browser and only counts with the usual settings. That part is slow, though: in a test (`node pincerv2/learn/live.mjs`) 400 flights of it made no difference you could measure, 13.7 ± 2.0% before and 12.3 ± 1.9% after.
+
+### What they don't get for free
+
+- **They don't know red's build.** Every red is built a little differently: up to 18% more or less thrust, 30% more or less drag, slower or quicker motors, and up to 18% bigger or smaller. All they have is the usual one as a guess. How big and how draggy this one is are two more states in the Kalman filter, because if it's bigger than you think it's also further away, and only two cameras together can tell. How strong its motors are comes from the hardest push they've seen.
+- **Their radio fails.** It takes 50 to 80 ms, loses one message in twelve, and now and then the whole link drops out for up to 0.7 s.
+- **They don't always see which way red leans.** A small flat thing looks the same whether it leans toward you or away from you. They get that wrong up to half the time from far away, and have to work out from its flight which it was.
+- **You don't get slow motion.** When you're the one flying, it's real speed all the way, like for a real pilot.
+
+What's still simpler than outside: no wind, nothing to hide behind, a net that always works within 3 m, and once red is inside the ring its autopilot gets to brake and land in peace. A and B know where the landing spot is, and they're told when a red has landed or run out of battery. They start every red with a full battery too, but they use less than a third of it. And whoever flies red sees it from behind, with arrows to A and B and the ways they expect, which a real pilot wouldn't.
+
+### Get past them
 
 [7josh.com/pincerv2/?escape](https://7josh.com/pincerv2/?escape) puts you in red's seat, with the camera right behind you. On a phone you drag anywhere to steer and hold Brake to turn on the spot. On a computer it's the arrow keys or WASD, or dragging with the mouse, and Space brakes. Red keeps the motors, limits and flight controller it always had: `stick.js` only turns a thumb into the direction and speed that red's own pilot would otherwise ask for.
 
-They know that a person is flying, because a drone that's flown by hand has a radio link you can listen for. The habits they learned belong to red's own pilot and people don't have them, so against a person they hunt differently:
+Afterwards it tells you **why they got you**, and what to try instead. `why.js` writes down your flight twenty times a second and looks for the one thing that cost you the most: too slow because you kept turning, straight for too long, dodging too late to get 3 m out of the way, in between the two of them, slowing down when you were already past. Every number in it is measured from your own flight. `node pincerv2/learn/why-test.mjs` prints what simulated people would have been told.
 
-1. **From far away they ask where you're going** (`people.js`). From wherever you are there are 54 ways to go over the next four seconds: swing round to somewhere and fly on, hold a turn, keep doing this, brake. Each gets points for 30 reasons, like staying on course, turning before the edge, the side you usually take or how long you've been doing the same thing, and `e^points` over the sum of all of them is its chance.
-2. **Then they get there first** (`plan.js`). For the 24 likeliest ways, when could either of them be on it at the earliest? Each flies wherever the average over all of them is shortest, counting on the other to fill in the rest. The old head start still counts a bit, so an unlikely way out doesn't stay wide open. You see those ways as lines while you fly, with a dot where one of them would be waiting.
-3. **Up close it's physics.** Within 28 m the twelve futures are where your motors can still take you, give or take a push, and they split them like always.
+They know that a person is flying, because a drone that's flown by hand has a radio link you can listen for. So on top of what they always do, they ask where you're going (`people.js`). From wherever you are there are 60 ways to go over the next four seconds: swing round to somewhere and fly on, hold a turn, keep doing this, brake, or go for the landing spot, straight or round one side. Each gets points for 30 reasons, like staying on course, whether somebody's in between, the side you usually take or how long you've been doing the same thing, and `e^points` over the sum of all of them is its chance. A way in then counts for more the likelier it is that people start off like that (`plan.js`), but never less than half of what it would count otherwise, so an unlikely one doesn't stay wide open. You see the likeliest ways as lines while you fly, with a dot where one of them could be waiting.
+
+Up close they read you just like red's own pilot. You don't have its habits, but everybody has to lean before they turn, everybody reacts late, and there are only so many ways out. In tests that stopped a strong player far more often than leaving the habits out, and made no difference for weaker ones.
 
 ### They learn from real flights
 
-How much each of those 30 reasons counts is all there is to know about people, and it comes from real flights only. The book starts out empty, apart from common sense: things mostly go on the way they're going, and nobody wants to hit the edge.
+How much each of those 30 reasons counts is all there is to know about people, and it comes from real flights only. The book started out empty again when the landing spot came in, because before that it was another game. All it begins with is common sense: things mostly go on the way they're going, and whoever flies red wants to land.
 
 While you fly, A keeps notes. Ten times a second it writes down where it thinks red, itself and its partner are. That's its own guess from what the cameras saw, never the real thing, and never the stick (`cheat-test.mjs` checks that too). When the flight is over, `learn.js` goes through the notes. For three moments of every second it looks up where you really were 0.8, 1.2, 1.7 and 2.3 s later and gives the credit to the ways that ended up closest. Then the 30 numbers move to where those ways would have been likelier. What was known before is a bell curve around the old numbers, so one flight can only move them as far as it has something to say against all the others, and the curve gets a bit narrower each time. It takes a few milliseconds per flight.
 
@@ -102,32 +126,31 @@ The same code runs in two places:
 - **In your browser**, right after your flight, so they're wiser the very next time. Your last eight flights are kept there and count extra: everybody else together is only worth three of yours.
 - **On the server** (`learn/server.ts`, a Supabase Edge Function, with `learn/database.sql` behind it). It checks that a flight could be real, learns from it and keeps the result for everybody. One person who flies a lot counts less and less, so nobody can teach them nonsense by flying it a hundred times. The page can read the book but never write it. Opening the function's address runs a made-up flight through all of it and undoes it again, to see if everything still works.
 
-What gets saved is A's notes, how long the flight lasted and a random number that says it's the same browser again. No name, no address, and there's a switch in the settings. Only flights with the usual settings where somebody really steered count. The numbers on the page (how long people last, how well they get guessed) come from those flights and nothing else, and as long as there are fewer than ten it just says how many there are. Somebody who stops before they're caught counts as "at least that long" (Kaplan-Meier).
+What gets saved is A's notes, how the flight ended, how long it took, how close it got and a random number that says it's the same browser again. No name, no address, and there's a switch in the settings. Only flights with the usual settings where somebody really steered count. The numbers on the page (how many landed, how close the others got, how well they get guessed) come from those flights and nothing else, and as long as there are fewer than ten it just says how many there are.
 
 Before they learn from a flight, they have to guess it. How many times better than chance that went is the honest score, because they'd never seen that flight, and the page draws it over time.
 
-Does learning like this help? You can't measure that on real people beforehand, so `node pincerv2/learn/school.mjs` does it with twelve kinds of simulated ones, with the same stick and eyes that are 0.3 s late. They never go into the real book. 1,200 flights a row, always in new skies:
+Does learning like this help? You can't measure that on real people beforehand, so `node pincerv2/learn/school.mjs` does it with twelve kinds of simulated ones, with the same stick and eyes that are 0.3 s late (`learn/pilots.mjs`). They never go into the real book. In skies none of them has been in:
 
-| what they know about people | caught after | half within |
+| what they know about people | landed | ran out of battery |
 | --- | --- | --- |
-| common sense only | 10.2 ± 0.2 s | 8.8 s |
-| and 12 flights by all kinds | 9.3 ± 0.2 s | 8.6 s |
-| and 60 flights by all kinds | 9.8 ± 0.2 s | 8.4 s |
-| and six flights by the same pilot | 8.6 ± 0.2 s | 8.0 s |
+| common sense only | 3.3 ± 1.2% | 13% |
+| and 12 flights by all kinds | 4.6 ± 1.3% | 11% |
+| and 60 flights by all kinds | 2.5 ± 1.0% | 13% |
+| and six flights by the same pilot | 2.5 ± 1.0% | 12% |
 
-One kind doesn't get easier with practice. Whoever just flies straight on and only turns at the edges lasts 14 to 24 s, because red is faster, so they only meet it about once a lap, and the turn at the edge throws them off. Without that one the four rows are 9.6, 8.8, 8.5 and 7.9 s.
-
-Tried and dropped, because nobody got caught sooner: working out how the stick is held and guessing the next dodge from that, learning during the flight instead of after it, and paths that already bend away from the edge. Even knowing the next second of a pilot for certain only helped a little, while knowing the next four from far away took a third off. That's why they learn where people go and not how they dodge.
+So not in a way that shows: with so few getting through at all, the four rows are the same within the error. What does get better is the guessing, and for the simulated ones it's about 2.3 times better than chance. Whether it matters against real people is something only real flights can tell.
 
 ### The files
 
-- `pincerv2/drone.js` is one quadcopter as a rigid body: four motors with lag, thrust `kf * w * (w - u / pitch)` along its own up (so the props lose grip as air rushes through them at `u`), drag, gravity and `I^-1 (torque - w x Iw)`, stepped 480 times a second. A flight controller turns a wanted velocity into lean, torque and motor speeds. They weigh half a kilo, push nine times their weight and may roll upside down to pull themselves into a dive. A and B are the same model, reds vary. No wind.
-- `pincerv2/engine.js` is the world: 400 x 260 x 120 m of sky. A picture holds only where in the frame something is and how many pixels wide, plus which way it leans once it's big enough to tell. Under three pixels it's mostly missed, and fast ones smear. A and B also get motion sensors that drift, late GPS fixes that are a few meters off, and a radio that's late and loses things. Reds look around ten times a second, only see what's in range, and react a quarter second late. Within 3 m a net takes it down. After a crash a drone has to flip itself upright before it can fly on.
-- `pincerv2/brain.js` is one of the two, walled off from the world. A Kalman filter for itself, one per red (position, velocity, acceleration, size and drag, full covariance, fed with directions and pixel sizes), 56 loose guesses for a red it has lost, the trap, and where to point the camera. While searching it knows that a picture taken mid-swing is too blurred to rule anything out, and it goes back for a second look at anything odd. `tell.js` is the up-close part, `habits.js` what they learned about red's own pilot, `fly.js` how they imagine a drone flying. `people.js`, `plan.js` and `learn.js` are the part about people.
-- `pincerv2/escape.js` is escape mode: thumbs, keys, the cards and how you compare. `stick.js` turns a thumb into a flight path, `memory.js` is what they remember between flights and talks to the server, `likely.js` draws the ways they expect.
-- `pincerv2/scene.js` draws everything in plain WebGL2 with no library: the evening light, the ground, trees, houses, the drones, the bubble and every line. `land.js` grows the countryside from a seed, `bubble.js` stretches the skin over the 44 ways out, `show.js` is the trails, futures, nets, parachutes and the dust that streaks past, `view.js` the cameras: from above, on a tail, round a catch, and flying from one to the next. `sound.js` makes the sound out of the motor speeds, with Doppler and slow motion (it's off until you turn it on).
-- `pincerv2/hud.js` writes the names, lock marks and camera readouts, `panel.js` draws the instruments, `results.js` holds the measurements and the chart, and `app.js` runs it all. The chance of a catch in the next second is measured too: how often one really came after each score, over an hour of chases.
-- `node pincerv2/cheat-test.mjs` secretly moves drones that neither camera can see and confirms A and B do exactly the same thing anyway. With a person flying it also moves the stick the other way while nobody can see it, and what A writes down to learn from has to stay the same too. It also checks that no file they're made of loads the one the reds are programmed in. `node pincerv2/drone-test.mjs` checks the flight physics against hand calculations.
+- `pincerv2/drone.js` is one quadcopter as a rigid body: four motors with lag, thrust that fades as air rushes through the props, drag, gravity, a battery and `I^-1 (torque - w x Iw)`, stepped 480 times a second. A flight controller turns a wanted velocity into lean, torque and motor speeds. They may roll upside down to pull themselves into a dive. A and B are the same model with a 45 m/s limit, reds vary.
+- `pincerv2/engine.js` is the world: the ground, the landing spot and nothing else in the way. Red comes from about 390 m off. A picture holds only where in the frame something is and how many pixels wide, plus which way it leans once it's big enough to tell. Under three pixels it's mostly missed, and fast ones smear. A and B also get motion sensors that drift, late GPS fixes that are a few meters off, and a radio that's late and loses things. Reds look around ten times a second, only see what's in range, and react a quarter second late. Within 3 m a net takes it down. After a crash a drone has to flip itself upright before it can fly on.
+- `pincerv2/red.js` is red's own pilot and how it learns, `skill.js` what it learned so far.
+- `pincerv2/brain.js` is one of the two, walled off from the world. A Kalman filter for itself, one per red (position, velocity, acceleration, size and drag, full covariance, fed with directions and pixel sizes), 56 loose guesses for a red it has lost, the 44 ways in, and where to point the camera. While searching it knows that a picture taken mid-swing is too blurred to rule anything out, and it goes back for a second look at anything odd. `tell.js` is the up-close part, `habits.js` what they learned about red's own pilot, `fly.js` how they imagine a drone flying. `people.js`, `plan.js` and `learn.js` are the part about people.
+- `pincerv2/escape.js` is for flying red yourself: thumbs, keys, the cards and how you compare. `why.js` works out why they got you. `stick.js` turns a thumb into a flight path, `memory.js` is what they remember between flights and talks to the server, `likely.js` draws the ways they expect.
+- `pincerv2/scene.js` draws everything in plain WebGL2 with no library: the evening light, the ground, trees, houses, the drones, the bubble and every line. `land.js` grows the countryside from a seed, `bubble.js` stretches the skin over the 44 ways, `show.js` is the landing spot, trails, futures, nets, parachutes and the dust that streaks past, `view.js` the cameras: from above, on a tail, round a catch, and flying from one to the next. `sound.js` makes the sound out of the motor speeds, with Doppler and slow motion (it's off until you turn it on).
+- `pincerv2/hud.js` writes the names, lock marks and camera readouts, `panel.js` draws the instruments, `results.js` holds the measurements and the chart, and `app.js` runs it all. The chance of a catch in the next second is measured too: how often one really came after each score (`learn/odds.mjs`).
+- `node pincerv2/cheat-test.mjs` secretly moves drones that neither camera can see and confirms A and B do exactly the same thing anyway. With a person flying it also moves the stick the other way while nobody can see it, and what A writes down to learn from has to stay the same too. It also checks that no file they're made of loads the ones the reds are programmed in. `node pincerv2/drone-test.mjs` checks the flight physics against hand calculations and measurements of real parts.
 - Add `?seed=123` to the URL to replay a sky.
 
 ## Spacion

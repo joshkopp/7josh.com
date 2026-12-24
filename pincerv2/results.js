@@ -1,13 +1,13 @@
 // How many get through, by how fast red may fly. Every number comes from pincerv2/race.mjs: twelve skies of five minutes each, the same reds for both
 export const RACE = {
   speed: [35, 45, 50, 55], // red's top speed, m/s. A and B do 45. 55 is all these motors have
-  old: [[0, 0, 1], [0, 0, 1], [0, 0, 1], [0, 0, 1]], // percent that landed, standard error, how many reds
-  tell: [[0, 0, 1], [0, 0, 1], [0, 0, 1], [0, 0, 1]],
-  solo: { old: 0, tell: 0 }, none: 0, // at 55 m/s: each on its own, and with no habits learned
+  old: [[1.8, 0.7, 328], [46.5, 3.3, 228], [56.3, 3.3, 222], [51.2, 3.5, 209]], // percent that landed, standard error, how many reds
+  tell: [[2.5, 0.9, 322], [5.7, 1.3, 299], [11.2, 1.8, 303], [14.1, 2.0, 291]],
+  solo: { old: 74.7, tell: 52.1 }, none: 39.5, // at 55 m/s: each on its own, and with no habits learned
 };
 // What their score is worth. They rate a push from 0 to 1 by how many futures it meets, and this is how often a catch really came within
-// a second of each score: 21,000 moments out of an hour of chases, and 10,000 out of 360 flights by simulated people (pincerv2/learn/odds.mjs)
-const SCORE = [0, 0.08, 0.13, 0.18, 0.22, 0.27, 0.32, 0.37, 0.44, 0.55, 0.65, 0.75, 0.85, 1], CAME = [[0, 0.005, 0.02, 0.05, 0.08, 0.15, 0.22, 0.32, 0.44, 0.54, 0.62, 0.71, 0.79, 0.79], [0.01, 0.04, 0.10, 0.16, 0.21, 0.32, 0.40, 0.44, 0.52, 0.58, 0.67, 0.77, 0.80, 0.80]];
+// a second of each score: 6,700 moments out of 40 minutes of chases, and 9,000 out of 192 flights by simulated people (pincerv2/learn/odds.mjs)
+const SCORE = [0, 0.08, 0.13, 0.18, 0.22, 0.27, 0.32, 0.37, 0.44, 0.55, 0.65, 0.75, 0.85, 1], CAME = [[0.011, 0.011, 0.021, 0.031, 0.091, 0.210, 0.367, 0.518, 0.575, 0.625, 0.688, 0.746, 0.746, 0.746], [0.006, 0.018, 0.050, 0.078, 0.115, 0.150, 0.205, 0.234, 0.327, 0.389, 0.469, 0.616, 0.773, 0.773]];
 export const chance = (s, person) => { const C = CAME[person ? 1 : 0]; let i = 1; while (i < SCORE.length - 1 && s > SCORE[i]) i++; const u = Math.min(1, Math.max(0, (s - SCORE[i - 1]) / (SCORE[i] - SCORE[i - 1]))); return C[i - 1] + (C[i] - C[i - 1]) * u; };
 const pc = (x) => `${x < 10 ? +x.toFixed(1) : Math.round(x)}%`;
 export const GAIN = `Out of a hundred reds at full speed, ${Math.round(RACE.old[3][0])} get past the first one and ${Math.round(RACE.tell[3][0])} get past V2.`;

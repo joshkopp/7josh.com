@@ -190,7 +190,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
 <section id="how">
   <h2>How it works</h2>
   <ol class="steps">
-    <li><img src="how/trap.webp" width="900" height="600" loading="lazy" alt="A bubble around red. Its near side is blue and green, its far side red, with lines from red along every way in that’s still open."><h3>1. Shut its ways in</h3><p>Red is faster, so chasing it goes nowhere. But it has to come to the landing spot. All the time they check 44 ways it could get there, and who’d be on each one first. Each flies whichever way shrinks red’s head start the most. Nobody tells one to go out and the other to stay back. It just works out like that.</p></li>
+    <li><img src="how/trap.webp" width="900" height="600" loading="lazy" alt="A bubble around red. Its near side is blue and green, its far side red, with lines from red along every way in that’s still open."><h3>1. Shut its ways in</h3><p>Red is faster, so chasing it goes nowhere. But it has to come to the landing spot. All the time they check 44 ways it could get there, and who’d be on each one first. Each flies whichever way leaves red the smallest head start. Nobody tells one to go out and the other to stay back. It just works out like that.</p></li>
     <li><img src="how/read.webp" width="900" height="600" loading="lazy" alt="Red through B’s camera, up close, leaning hard to one side"><h3>2. Read it up close</h3><p>Inside 43 m a dodge is too quick to copy, because a camera is 0.1 s late. So they look at what gives it away. A drone has to lean before it turns. It reacts to what it saw a quarter second ago. And it has habits, learned from <span id="seen"></span> moves they watched.</p></li>
     <li><img src="how/split.webp" width="900" height="600" loading="lazy" alt="Twelve lines fan out from red. Most are blue, some are green, one is still red."><h3>3. Split its futures</h3><p>They play out twelve versions of its next second with real drone physics. Each of them goes for the ones the other can’t get, so together they cover as many as they can. Whoever gets within 3 m fires a net.</p></li>
   </ol>
@@ -198,15 +198,15 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
     <summary>The math, for engineers</summary>
     <dl>
       <dt>Seeing</dt><dd><code>distance = focal length · 0.44 m / width in pixels</code> That and the direction go into a Kalman filter with eleven states: position, velocity, acceleration, how big this red really is and how much air it catches. Each of them runs its own, fed by both cameras, and slots late radio in where it belongs.</dd>
-      <dt>Shutting it out</dt><dd><code>head start = our flight time − its flight time</code> For 44 ways to the landing spot and up to 11 moments on each. The ways are averaged as <code>T · ln(mean(e^(head start / T)))</code> so the most open ones count more, and each flies straight down that slope, 40 times a second. Being there more than a second early earns nothing extra, so whoever has time to spare goes out and hunts.</dd>
+      <dt>Shutting it out</dt><dd><code>head start = our flight time − its flight time</code> For 44 ways to the landing spot and up to 11 moments on each. The ways are averaged as <code>T · ln(mean(e^(head start / T)))</code> so the most open ones count more, and 40 times a second each tries 28 ways to go for the next half second, momentum and all, and takes the one that leaves red the least. Being there more than a second early earns nothing extra, so whoever has time to spare goes out and hunts.</dd>
       <dt>Its habits</dt><dd><code>P(way) = e^score / sum of all e^score</code> For 24 ways it could turn. The score adds up reasons: against our slide, straight on, up, into the ground, toward the landing spot, far from both of us. How much each one counts was fitted to the dodges they watched, separately for four levels of danger. A table says how likely it is to turn at all in the next 0.1&nbsp;s.</dd>
       <dt>Its plan</dt><dd><code>weight ×= e^(−error² / 2σ²)</code> Each keeps up to 24 theories of what red wants, flies them forward with the real drone physics and compares their lean to the lean the camera saw. σ is about 17°. Wrong ones die out before red has really moved.</dd>
       <dt>Their push</dt><dd><code>gain = sum of max(0, mine − partner’s)</code> Over the twelve futures, for every push that could still meet one of them, 60 times a second. That’s how they split red’s options without a leader.</dd>
       <dt>Where people go</dt><dd><code>P(way) = e^score / sum of all e^score</code> The same idea when a person flies, but for 60 ways over the next four seconds, with 30 reasons like staying on course, heading for the landing spot or the side this one usually takes. After a flight those 30 numbers move to where they’d have seen it coming, held back by everything they learned before. That’s Newton’s method on a bell curve that gets a bit narrower every time.</dd>
-      <dt>Being there first</dt><dd><code>time = sum of P(way) · min(A’s time, B’s time)</code> For each of the likeliest 24 ways, when could either of them be on it? They take the direction that makes the average shortest, 40 times a second. Red’s head start still counts too, so an unlikely way out never stays wide open.</dd>
+      <dt>What that changes</dt><dd><code>weight of a way in = ½ + ½ · how likely people start off like that</code> Every way in counts by its weight when they average the head starts, so they lean toward where you’ll probably go. Half of it always stays, so an unlikely way in never stays wide open.</dd>
       <dt>Red’s practice</dt><dd><code>score = sum of reason · how much it counts</code> Red’s own pilot picks the best of 29 ways to go like that, with 16 numbers nobody set by hand. After every flight they move toward whatever got it further than usual. That’s an evolution strategy, and it goes on in your browser.</dd>
       <dt>Its motors</dt><dd><code>thrust = k · w² · (1 − 0.36 x − 0.64 x²)</code> <code>x = air speed / (w · pitch)</code> k is from a 2207.5 motor with a 5.1 inch prop on its maker’s test stand, the rest from a three-blade 5 inch prop in a wind tunnel. The battery, the motor’s resistance and its voltage decide how fast it can still turn at speed.</dd>
-      <dt>The chance on screen</dt><dd>“A catch in the next second” is measured. We ran an hour of chases, looked at 21,000 moments, and wrote down how often a catch really followed.</dd>
+      <dt>The chance on screen</dt><dd>“A catch in the next second” is measured. We looked at 6,700 moments out of 40 minutes of chases and wrote down how often a catch really followed.</dd>
     </dl>
   </details>
 
@@ -216,7 +216,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
   <button class="go" id="now">Get past them</button>
 
   <h2>They learn from every flight</h2>
-  <p>When a person is flying, there are no habits to know by heart. So A and B look at 60 ways you could go from where you are, work out how likely each one is, and fly to where one of them would already be waiting. What they know about people comes from real flights only, and every single one teaches them something.</p>
+  <p>When a person is flying, A and B look at 60 ways you could go from where you are, work out how likely each one is, and mind those ways in the most. What they know about people comes from real flights only, and every single one teaches them something.</p>
   <p>When yours is over, A goes back through its notes. What did it look like, and where were you a second or two later? That’s all they learn from. What your thumb did is never part of it, only what their cameras saw. Your last eight flights also stay in this browser and count extra, so if you keep flying, they get to know you.</p>
   <div id="better" hidden>
     <p>Before they learn from a flight, they have to guess it. This is how well that goes. Every dot is the average of a stretch of real flights.</p>
@@ -225,7 +225,8 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
   <p>What gets saved is A’s notes, how the flight ended, how long it took, how close you got and a random number, so nothing that says who you are. You can turn it off in the settings.</p>
 
   <h2>Red learns too</h2>
-  <p>When nobody’s flying, red has its own pilot. It used to have the same habits forever, and A and B just learned them by heart. Now it practises. It flew against them <span id="prac"></span> times, kept what got it further, and then A and B had to learn its new habits all over again. That went back and forth <span id="rounds"></span> times. <span id="arms"></span> It doesn’t stop there: every flight you watch here teaches it a bit more.</p>
+  <p>When nobody’s flying, red has its own pilot. It used to have the same habits forever, and A and B just learned them by heart. Now it practises: it flew against them <span id="prac"></span> times and kept what got it further. Then A and B had to learn its new habits from scratch, through their own cameras. <span id="arms"></span></p>
+  <p>It goes on trying new things while you watch, but that’s slow. In a test, 400 flights like that made no difference you could measure.</p>
 
   <h2>Compared to the first Pincer</h2>
   <p>Same drones, same cameras, same reds. <span id="gain"></span></p>

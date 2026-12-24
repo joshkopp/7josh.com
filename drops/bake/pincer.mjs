@@ -1,11 +1,10 @@
 // Records a chase from pincerv2/engine.js for the drop on the home page. Run: node drops/bake/pincer.mjs   writes ../demo-data.js
 import fs from 'node:fs';
 import * as E from '../../pincerv2/engine.js';
-const SEED = +process.argv[2] || 39, NTH = process.argv[3] ? +process.argv[3] : 1, HZ = 40, SLOW = 10, AFTER = 2.6, clamp = (x, m) => Math.max(-m, Math.min(m, Math.round(x)));
-const s = new E.Sim({ seed: SEED }), S = E.DT, every = Math.round(1 / HZ / S), poses = [], minds = []; let n = 0, t0 = 0, end = Infinity, took = 0;
-while (s.took.length < NTH) s.step();
-while (!s.balls.some((b) => b.kind === 'red')) s.step();
-const red = s.balls.findIndex((b) => b.kind === 'red'); t0 = s.t;
+const SEED = +process.argv[2] || 39, BEFORE = 6.4, HZ = 40, SLOW = 10, AFTER = 2.6, clamp = (x, m) => Math.max(-m, Math.min(m, Math.round(x))); // the last BEFORE seconds of the first red, up to the catch
+const dry = new E.Sim({ seed: SEED }); while (!dry.over.length) dry.step(); if (dry.over[0].how !== 'caught') { console.log('this one got through, try another seed'); process.exit(1); }
+const NTH = 0, s = new E.Sim({ seed: SEED }), S = E.DT, every = Math.round(1 / HZ / S), poses = [], minds = []; let n = 0, end = Infinity, took = 0;
+while (s.t < dry.over[0].at - BEFORE) s.step(); const red = s.balls.findIndex((b) => b.kind === 'red'), t0 = s.t;
 // what the nearer of the two is thinking: either where all 44 ways out end and who shuts them, or its twelve futures and who meets them. Metres from red, in bytes
 function mind() {
   const d = (b) => { const t = b.brain.target; return t ? E.dist(b.brain.peek(t, s.t).p, b.brain.nav.p) : 999; }, lead = d(s.balls[1]) < d(s.balls[0]) ? 1 : 0, br = s.balls[lead].brain, tr = br.target, out = new Array(1 + 44 * 4).fill(0); if (took || !tr || br.swarms.has(tr.key)) return out;
