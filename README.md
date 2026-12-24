@@ -141,22 +141,26 @@ The LiDAR numbers follow the [Ouster OS1 datasheet](https://autonomoustuff.com/-
 
 **Video never leaves a camera.** Each device sends 19 points per person, about ten to thirty times a second, straight to the map over WebRTC (Supabase Realtime introduces them, and carries a few frames a second if there's no direct line). Nothing is recorded or stored, there are no faces and no names, and a camera always says on its own screen that it's on. Google's detector normally reports usage back to Google, so that's taken out of the copy here, and the page's security policy blocks every connection it doesn't need.
 
-### Lining the cameras up
+### Zero
 
-Nobody measures anything. One person walks around for about 15 seconds, and `geo.js` works out where every camera is, how it's tilted, how zoomed in it is, how much its lens bulges and how late its clock runs:
+The main camera (the laptop, if its camera is on) is the middle of the map, and every phone is measured from it. A phone is on the map from the second it joins, dimmed and marked "not placed yet". It finds its real place by itself once it and another camera have both seen one person for a couple of seconds. **Zero** does the same on purpose: it counts down on every screen, somebody turns around on the spot, and everything is placed from scratch. The ring under a phone is how unsure its spot is, and it shrinks as people move about.
 
-1. The detector gives a rough life-size body for every frame. Sliding it along the line of sight until it covers the picture gives a rough distance.
-2. Two cameras' rough bodies are laid on top of each other, which says roughly where one stands from the other.
-3. Then everything moves together (a bundle adjustment) until every joint lands in the right place in every picture. Left and right get swapped where that fits far better, because the detector often takes a back for a front.
-4. Feet give the floor. The walker's height gives the scale.
+`solve` in `geo.js` does it. It works out where every camera is, how it's tilted, how zoomed in it is, how much its lens bulges and how late its clock runs:
+
+1. The detector gives a rough life-size body for every frame. The walker's height says how big it really is, so its size in the picture says how far away it is.
+2. Two cameras' bodies are laid on top of each other, which says roughly where one stands from the other. A few versions of that are tried, because a body can be read back to front.
+3. Then everything moves together (a bundle adjustment) until every joint lands in the right place in every picture. With only seconds to go on, how far away a body that size must be, what a normal zoom looks like and which way the phone says is down all keep it from talking itself into something silly.
+4. Feet give the floor. If nobody's feet are in view, the main camera is taken to be a metre up.
+
+If a phone is picked up, its motion sensor says so, the map forgets where it was, and it's found again once it's put down. A camera without one gets caught when the people it sees stop matching.
 
 ### Following people
 
 - `see.js`: MoveNet looks at the whole picture a few times a second to find everybody, then each person gets a close-up with everybody else greyed out, and MediaPipe follows their joints in it. On its own MediaPipe found both people in a two-person room in 14 to 31% of frames, against about 73% this way.
-- `track.js`: every joint of every person is its own Kalman filter. One camera only knows a direction, so it only narrows things down sideways, and a second one from another side does the rest. Limb lengths, body size and whether the views keep agreeing decide who is who. If a camera gets knocked, it notices in a few seconds and carries on without it.
-- `view.js` draws bodies as level slices. A limb nobody is sure about comes apart. `host.js` is the map, `cam.js` a camera, `net.js` the joining, `demo.js` the made-up room, `work.js` runs the line-up off to the side.
+- `track.js`: every joint of every person is its own Kalman filter. One camera only knows a direction, so it only narrows things down sideways, and a second one from another side does the rest. Limb lengths, body size and whether the views keep agreeing decide who is who.
+- `body.js` fills in what a desk hides, so there's always a whole person. `view.js` draws bodies as level slices, and a limb that's a guess comes apart. `host.js` is the map, `cam.js` a camera, `net.js` the joining, `demo.js` the made-up room, `work.js` runs the solving off to the side.
 
-`node spacion/live/test.mjs` checks all of it against the truth, on the made-up room and on what the real detector saw of filmed 3D figures (`test-data.json`). On those: cameras within about 25 cm, one or two people within about 10 cm with three cameras and 17 cm with two. More people, or people standing in front of each other, is harder. `?j=CODE&pretend=1` (or 2, 3) joins as a pretend camera, and `?cpu` keeps the detector off the graphics chip.
+`node spacion/live/test.mjs` checks all of it against the truth, on the made-up room and on what the real detector saw of filmed 3D figures (`test-data.json`). On those, 2.5 seconds puts a phone within about half a metre and 8 seconds within about 30 cm, and one or two people come out within about 20 cm. More people, or people standing in front of each other, is harder. `?j=CODE&pretend=1` (or 2, 3) joins as a pretend camera, and `?cpu` keeps the detector off the graphics chip.
 
 In `pose/`: [MediaPipe Tasks Vision](https://github.com/google-ai-edge/mediapipe) 1.5.0 and its pose models, MoveNet MultiPose, and a trimmed build of TensorFlow.js 4.22 (all Apache License 2.0, Google). `qr.mjs` is [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT License).
 

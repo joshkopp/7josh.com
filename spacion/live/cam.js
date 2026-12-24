@@ -1,7 +1,6 @@
 /* a phone or laptop being a camera. it's propped up across the room, so it talks in big letters */
-import { Spoke, cleanCode } from './net.js'; import { Eye, why } from './see.js'; import { sticks } from './plan.js'; import { Demo, body, report } from './demo.js';
-const $ = s => document.querySelector(s), U = navigator.userAgent, guess = /iPhone/.test(U) ? 'iPhone' : /iPad/.test(U) || (/Macintosh/.test(U) && navigator.maxTouchPoints > 1) ? 'iPad' : /Android/.test(U) ? 'Android phone' : /Macintosh/.test(U) ? 'Mac' : 'Laptop', phone = /iPhone|iPad|Android/.test(U) || navigator.maxTouchPoints > 1 && /Macintosh/.test(U);
-const keep = (k, v) => { try { if (v === undefined) return localStorage.getItem('live.' + k); localStorage.setItem('live.' + k, v); } catch (e) { } return null; };
+import { Spoke, cleanCode } from './net.js'; import { Eye, Tilt, why, device, phone } from './see.js'; import { sticks } from './plan.js'; import { Demo, body, report } from './demo.js';
+const $ = s => document.querySelector(s), Q = new URLSearchParams(location.search), keep = (k, v) => { try { if (v === undefined) return localStorage.getItem('live.' + k); localStorage.setItem('live.' + k, v); } catch (e) { } return null; };
 /* ?pretend=1, 2 or 3: no camera, just a made-up room, the same one in every tab. for trying the joining without three phones */
 class Pretend {
   constructor(n, on, solo) { Object.assign(this, { on, solo, k: 'd' + n, mirror: false }); }
@@ -9,19 +8,25 @@ class Pretend {
   stop() { clearInterval(this.iv); }
 }
 export function camera(code) {
-  code = cleanCode(code); document.body.className = 'cam'; $('#c-code').textContent = code; const nm = $('#c-name'); nm.value = keep('name') || guess; let me = keep('me'); if (new URLSearchParams(location.search).has('me')) me = new URLSearchParams(location.search).get('me'); if (!me) { me = 'cam' + Math.random().toString(36).slice(2, 10); keep('me', me); }
-  let face = keep('face') || (phone ? 'environment' : ''), spoke = null, eye = null, tell = null, st = '', load = ''; const v = $('#c-video'), cv = $('#c-over'), last = { raw: [], w: 4, h: 3 };
+  code = cleanCode(code); document.body.className = 'cam'; $('#c-code').textContent = code; $('#c-motion').hidden = !phone; set('#c-kind', device() === 'Laptop' ? 'laptop' : device()); let me = Q.get('me') || keep('me'); if (!me) { me = 'cam' + Math.random().toString(36).slice(2, 10); keep('me', me); }
+  let face = keep('face') || (phone ? 'environment' : ''), spoke = null, eye = null, tell = null, st = '', load = '', gt = 0; const v = $('#c-video'), cv = $('#c-over'), last = { raw: [], w: 4, h: 3 }, tilt = new Tilt();
+  function set(q, t) { const e = $(q); if (e.textContent !== t) e.textContent = t; }
   const words = () => {
-    let a = '', b = ''; if (st === 'gone' || st === 'net') { a = 'Lost the map'; b = 'Trying to get back to it'; } else if (st === 'none') { a = 'Can\u2019t find that map'; b = `Check that the code is still ${code}. Still looking.`; } else if (st === 'full') { a = 'This map has six cameras already'; } else if (st === 'kick') { a = 'The map disconnected this camera'; } else if (st === 'old') { a = 'Reload this page'; b = 'The map is running a newer version.'; }
-    else if (load) a = load; else if (!spoke?.inn) a = 'Joining the map'; else { const n = last.raw.length, s = tell?.say; a = s === 'ok' ? 'Lined up' : s === 'moved' ? 'I\u2019ve been moved' : s === 'feet' ? 'Can\u2019t see their feet' : s === 'many' ? 'One person at a time' : s === 'work' ? 'Nearly there' : s === 'walk' ? (tell.p >= 1 ? 'Got enough here' : 'Walk around the room') : n ? 'Seeing you' : 'Nobody in view'; b = s === 'feet' ? 'Tilt me down or move me back' : s === 'moved' ? 'Line up again on the map' : s === 'many' ? 'Only the person walking should be in view' : s === 'ok' ? (n ? `${n} ${n === 1 ? 'person' : 'people'} in view. Don\u2019t move me.` : 'Nobody in view. Don\u2019t move me.') : s === 'one' ? 'Add another camera on the map' : ''; }
-    $('#c-big').textContent = a; $('#c-small').textContent = b; const p = tell?.say === 'walk' && !st ? tell.p : 0; $('#c-bar').style.width = p * 100 + '%'; document.body.classList.toggle('ok', tell?.say === 'ok' && !st);
+    let a = '', b = '', k = ''; const s = tell?.say, n = last.raw.length;
+    if (st === 'gone' || st === 'net') { a = 'Lost the map'; b = 'Trying to get back to it'; } else if (st === 'none') { a = 'Can\u2019t find that map'; b = `Is the code still ${code}? Still looking.`; } else if (st === 'full') { a = 'This map already has six cameras'; } else if (st === 'old') { a = 'Reload this page'; }
+    else if (load) a = load; else if (!spoke?.inn) a = 'Joining';
+    else if (s === 'count') { a = String(tell.n); b = 'Stand where I can see you'; k = 'num1'; } else if (s === 'hold') { a = 'Turn around slowly'; b = n === 1 ? 'I can see you' : n ? 'I see more than one person' : 'I can\u2019t see you'; k = n === 1 ? 'ok' : ''; }
+    else if (s === 'moved') { a = 'Put me down'; b = 'I\u2019ll find my place again'; } else if (s === 'ok') { a = tell.main ? 'Main camera' : tell.d != null ? `${tell.d} m away` : 'Placed'; b = tell.main || tell.d == null ? 'Don\u2019t move me' : 'From the main camera. Don\u2019t move me.'; k = 'ok'; } else if (s === 'many') { a = 'One person at a time'; b = 'Until I know where I am'; } else if (s === 'none') { a = 'Can\u2019t see anyone'; b = 'Point me at the middle of the room'; } else { a = 'I can see you'; b = s === 'one' ? 'Now add another camera' : 'Working out where I am'; }
+    set('#c-big', a); set('#c-small', b); $('#c-big').className = k; document.body.classList.toggle('ok', k === 'ok');
   };
   const draw = () => { requestAnimationFrame(draw); if (last.new) { last.new = false; sticks(cv, last, '#a9c6d8', true); } }; requestAnimationFrame(draw);
-  const go = async () => {
-    const er = $('#c-err'), b = $('#c-go'); er.hidden = true; b.disabled = true; b.textContent = 'Starting the camera'; keep('name', nm.value.trim() || guess);
-    const P = +new URLSearchParams(location.search).get('pretend'), on = { say: t => { load = t; words(); }, frame: m => { last.raw = m.p; last.w = m.w; last.h = m.h; last.new = true; spoke?.send({ t: m.t, w: m.w, h: m.h, p: m.p }); }, end: () => stop('The camera was turned off.') }; eye = P ? new Pretend(Math.min(3, P), on, () => tell?.say !== 'ok') : new Eye(v, on);
-    try { document.body.classList.add('on'); await eye.open(face); $('#c-live').classList.toggle('flip', eye.mirror); if (!spoke) { spoke = new Spoke(code, me, nm.value.trim() || guess, { in: () => { st = ''; words(); }, out: w => { st = w; tell = null; words(); if (w === 'kick') stop('The map disconnected this camera.'); }, tell: m => { tell = m; words(); }, how: () => words() }); } } catch (e) { stop(why(e)); } b.disabled = false; b.textContent = 'Start the camera'; words();
-  };
+  const flip = () => $('#c-live').classList.toggle('flip', !!eye?.mirror);
   const stop = t => { eye?.stop(); eye = null; spoke?.close(); spoke = null; tell = null; load = ''; st = ''; last.raw = []; last.new = true; document.body.classList.remove('on', 'ok'); const e = $('#c-err'); e.hidden = !t; e.textContent = t || ''; };
-  $('#c-form').onsubmit = e => { e.preventDefault(); go(); }; $('#c-stop').onclick = () => stop(''); $('#c-turn').onclick = async () => { face = (eye?.facing || (eye?.mirror ? 'user' : 'environment')) === 'user' ? 'environment' : 'user'; keep('face', face); try { await eye.open(face); $('#c-live').classList.toggle('flip', eye.mirror); } catch (e) { stop(why(e)); } }; $('#c-turn').hidden = !phone; words(); window.LIVE = { get eye() { return eye; }, get spoke() { return spoke; }, last };
+  const go = async () => {
+    const b = $('#c-go'); $('#c-err').hidden = true; b.disabled = true; b.textContent = 'Starting'; const asked = tilt.ask(); /* phones only let a page ask while a tap is still fresh */
+    const P = +Q.get('pretend'), on = { say: t => { load = t; words(); }, frame: m => { last.raw = m.p; last.w = m.w; last.h = m.h; last.new = true; const f = { t: m.t, w: m.w, h: m.h, p: m.p }, t = performance.now(); if (tilt.has) f.mv = tilt.moving ? 1 : 0; if (t - gt > 300) { gt = t; const g = tilt.up(eye?.front); if (g) f.g = g; } spoke?.send(f); }, end: () => stop('The camera was turned off.') };
+    try { await asked; document.body.classList.add('on'); words(); eye = P ? new Pretend(Math.min(3, P), on, () => tell?.say !== 'ok') : new Eye(v, on); await eye.open(face); flip(); if (!spoke) spoke = new Spoke(code, me, Q.get('name') || device(), { in: () => { st = ''; words(); }, out: w => { st = w; tell = null; words(); if (w === 'kick') stop('The map disconnected this camera.'); }, tell: m => { tell = m; words(); }, how: () => words() }); } catch (e) { stop(why(e)); }
+    b.disabled = false; b.textContent = 'Start the camera'; words();
+  };
+  $('#c-go').onclick = go; $('#c-stop').onclick = () => stop(''); $('#c-turn').hidden = !phone; $('#c-turn').onclick = async () => { face = eye?.front ? 'environment' : 'user'; keep('face', face); try { await eye.open(face); flip(); } catch (e) { stop(why(e)); } }; words(); window.LIVE = { get eye() { return eye; }, get spoke() { return spoke; }, last, tilt };
 }
