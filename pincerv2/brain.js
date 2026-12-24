@@ -7,12 +7,12 @@
 //   radio messages from its teammate (later still), and a click when it gets close enough to tag something.
 // It hands back a push, a direction to look, a zoom and messages to send. Nothing else crosses.
 import * as G from './geom.js';
-import { authority, BODY, DROP, g as GR } from './drone.js';
+import { authority, BODY, DROP, fade, g as GR } from './drone.js';
 import { Tell, Mind, Habits, WAIT, catchUp } from './tell.js';
 import { kitOf } from './fly.js';
 import { NOBODY, Past, Notes } from './people.js';
 import { Plan } from './plan.js';
-const { clamp, dot, len, sub, dist, cross, unit, focal, spot, flyTime, DEG, R, SPAN, ROOM, ENV, WAYS } = G;
+const { clamp, dot, len, sub, dist, cross, unit, focal, spot, flyTime, DEG, R, SPAN, ROOM, PAD, RING, ENV, WAYS } = G;
 
 export const ROLL_DT = 0.05, HORIZON = 3;
 // found by measuring thousands of chases
@@ -32,14 +32,15 @@ const TUNE = {
   // teaming up: from what share of its own speed a red is too fast for one of them (seen in this many pictures in a row,
   // remembered for this long)
   duo: 0.85, sure: 16, recall: 30,
-  // trapping one: how much the worst ways out count over the rest, what being far off costs, from how near to go for
+  // trapping one: how much the worst ways in count over the rest, how many seconds early is early enough, how long red may stray before it turns in, what being far off costs, from how near to go for
   // the catch, how far ahead to think, how much faster it may be than seen so far, how hard drones turn
-  soft: 1.5, pull: 0.2, nearer: 0.8, grab: 1, ahead: 0.23, extra: 1.07, reach: 0.94, span: 1,
+  soft: 1.5, enough: 1.2, wide: 1.6, pull: 0.2, nearer: 0.8, grab: 1, ahead: 0.23, extra: 1.07, reach: 0.94, span: 1,
   whim: 2.2, turn: 1.3, jink: 9, scare: 8, flee: 1.5, // the guesses: how often and how sharply they change course, how hard, and how they run from a tagger
 };
 const AROUND = [[0, 0, 1], [0, 0, -1]]; for (const e of [-0.6, 0, 0.6]) for (let k = 0; k < 8; k++) { const a = (k * Math.PI) / 4, c = Math.cos(e); AROUND.push([Math.cos(a) * c, Math.sin(a) * c, Math.sin(e)]); }
 // the moments ahead at which somebody might be at the end of one of those ways first
-const WHEN = [0.25, 0.5, 0.8, 1.2, 1.7, 2.3, 3, 4]; // s
+const WHEN = [0.25, 0.5, 0.8, 1.2, 1.7, 2.3, 3, 4, 5.5, 7.5, 10]; // s
+const POSTS = [[42, -32, 40], [42, 32, 40]].map((d) => PAD.map((x, i) => x + d[i])); // where they wait when there's nothing about
 const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 const mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
 const side = (u) => { const a = unit(cross(u, Math.abs(u[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0])); return [a, cross(u, a)]; };
@@ -273,7 +274,7 @@ export class Brain {
 
   // ---- tracking ----
   born(key, ray, fr, o, t) {
-    let d = (fr.f * this.span * 0.93) / ray.px, wall = Infinity; for (let i = 0; i < 3; i++) if (ray.u[i]) wall = Math.min(wall, ((ray.u[i] > 0 ? ROOM[i] : 0) - o[i]) / ray.u[i]); // it can't be outside the arena
+    let d = (fr.f * this.span * 0.93) / ray.px, wall = ray.u[2] < 0 ? -o[2] / ray.u[2] : Infinity; // it can't be under the ground
     let sd = d * Math.sqrt(ray.sr + 0.09 ** 2); if (d > wall && wall > 0) { d = Math.max(0.5 * wall, wall - 0.5 * sd); sd = Math.max(0.6 * sd, d * 0.1); }
     sd = Math.hypot(sd, d * TUNE.sizes); const X = new Float64Array(9), P = new Float64Array(81), ce = new Float64Array(18), p = add(o, ray.u, d), sb = ray.sb * d * d + (fr.from === this.id ? 0 : this.offP[0]) + 1e-4;
     for (let i = 0; i < 3; i++) { X[i] = p[i]; for (let j = 0; j < 3; j++) P[i * 9 + j] = ray.u[i] * ray.u[j] * (sd * sd - sb) + (i === j ? sb : 0); P[(i + 3) * 10] = 2.2 * ENV.spd ** 2; P[(i + 6) * 10] = (TUNE.one * ENV.acc) ** 2; ce[i] = ray.u[i] * d * TUNE.sizes ** 2; } // if it's bigger than thought, it's also further away
@@ -474,7 +475,7 @@ export class Brain {
     // further than it can plan in detail: assume the drone keeps going
     const end = roll[n - 1], w = mul(sub(end, roll[n - 3]), 1 / (2 * ROLL_DT)), e = sub(end, p0), D = V * (HORIZON - lag) - 0.5 * dist(v, mul(unit(e), V)) * 0.5, a = dot(w, w) - V * V, b = dot(e, w) - V * D, c = dot(e, e) - D * D, disc = b * b - a * c; let s = 8;
     if (disc >= 0) { const r = [(-b + Math.sqrt(disc)) / a, (-b - Math.sqrt(disc)) / a].filter((x) => x >= 0); if (r.length) s = Math.min(8, ...r); }
-    const at = add(end, w, Math.min(s, 3)).map((x, i) => clamp(x, R, ROOM[i] - R));
+    const at = add(end, w, Math.min(s, 3)); at[2] = Math.max(R, at[2]);
     return { p: at, k: n - 1, tau: HORIZON + s, vf: mul(unit(sub(at, p0)), V), late: true };
   }
 
@@ -521,9 +522,7 @@ export class Brain {
   }
   search(mate) {
     const now = this.self.t, { p: pos } = this.nav; this.mode = 'search'; this.roll = null; this.hit = null;
-    if (this.tell && !this.tracks.some((tr) => tr.conf)) { // nothing about: spread out, so whatever turns up is between them
-      const other = mate ? add(mate.pos, this.off) : null, low = other ? (Math.abs(other[0] - pos[0]) > 4 ? pos[0] < other[0] : this.id === 0) : this.id === 0; this.aim = [ROOM[0] * (low ? 0.35 : 0.65), ROOM[1] / 2, ROOM[2] / 2]; return;
-    }
+    if (!this.tracks.some((tr) => tr.conf)) { this.aim = POSTS[this.id]; return; } // nothing about: wait in front of the landing spot
     if (now < this.searchAt && this.aim) return;
     this.searchAt = now + 0.4; const range = (focal(this.spec.cam.px, this.spec.cam.fov / Math.min(2, this.spec.cam.zoom)) * SPAN) / 3.5; let best = -Infinity; const big = Math.max(...this.odds), all = this.odds.reduce((a, b) => a + b, 0) || 1;
     this.cells.forEach((v, j) => {
@@ -542,7 +541,7 @@ export class Brain {
     for (const d of dirs) for (const pace of [1, 0.45]) {
       let J = 0.06 * dot(d, unit(v)), way = null; const V1 = V * pace;
       for (const T of [0.6, 1.3]) {
-        for (let c = 0; c < 3; c++) q[c] = clamp(p[c] + v[c] * 0.25 + d[c] * V1 * (T - 0.25), R + 0.1, ROOM[c] - R - 0.1);
+        for (let c = 0; c < 3; c++) q[c] = Math.max(c === 2 ? R + 0.1 : -1e4, p[c] + v[c] * 0.25 + d[c] * V1 * (T - 0.25));
         way = way || q.slice();
         for (let i = 0; i < GUESSES; i += 2) {
           const o = i * 9; for (let c = 0; c < 3; c++) g[c] = x[o + c] + x[o + 3 + c] * T; const D = dist(q, g), w = s.w[i] * (T < 1 ? 1.2 : 0.8);
@@ -575,7 +574,7 @@ export class Brain {
   // every picture speaks for motors just strong enough for what it showed. It always feels a bit less than there is, because its filter lags
   gauge(tr, F) {
     const T = len(F), c = dot(F, tr.v) / (T || 1), M = tr.might; let big = -1e9, sum = 0, k = 0;
-    for (let i = 0; i < M.length; i++) { const p = this.red.power * Math.exp(MIGHT[i]), most = 0.92 * p * GR * Math.max(0.08, 1 - Math.max(0, c) / this.red.pitch / Math.sqrt((p * BODY.m * GR) / 4 / BODY.kf)), over = Math.max(0, T / most - 0.75); M[i] += TUNE.gauge * (-Math.log(most) - (over * over) / 0.05); if (M[i] > big) big = M[i]; }
+    for (let i = 0; i < M.length; i++) { const p = this.red.power * Math.exp(MIGHT[i]), [ga, gb] = fade({ power: p }), u = Math.max(0, c), most = 0.92 * p * GR * Math.max(0.08, 1 - ga * u - gb * u * u), over = Math.max(0, T / most - 0.75); M[i] += TUNE.gauge * (-Math.log(most) - (over * over) / 0.05); if (M[i] > big) big = M[i]; }
     for (let i = 0; i < M.length; i++) { const w = Math.exp((M[i] -= big)); sum += w; k += w * MIGHT[i]; } tr.k = Math.exp(k / sum);
   }
   body(p, v, up, spin, T) { return [...p, ...v, ...up, ...spin, T]; }
@@ -590,15 +589,22 @@ export class Brain {
   }
 
   // ---- working together ----
-  // A red that's faster can't be run down, but two can trap it. Take every way it could bolt, flat out and sliding
-  // along the walls. Its head start is how much sooner it gets somewhere than a tagger could. Under zero, that way
-  // out is closed. Each tagger flies whichever way shrinks the average head start fastest, counting on the other to
-  // do the same. Nobody tells them to come from two sides: that's just where the ways out are.
-  bolt(e) { // where it would be, for every way and moment
-    const n = WHEN.length, x = new Float64Array(WAYS.length * n * 3), A = this.turnR, top = Math.max(this.top * TUNE.extra, len(e.v));
+  // A red that's faster can't be run down, but it has to come to the landing spot, and there it can be met. Take every way in: 44 ways to
+  // start off, flat out, each of them coming round to the landing spot in the end. Its head start on a way in is how much sooner it gets
+  // along there than a tagger could cut it off. Under zero, that way is shut. Each tagger flies whichever way shrinks the average head start
+  // fastest, counting on the other to do the same. Nobody tells them who stays back and who goes: that's just where the ways in are.
+  bolt(e) { // where it would be, for every way and moment. this.tm: when that is. Once it's there, it's there
+    const n = WHEN.length, x = new Float64Array(WAYS.length * n * 3), A = this.turnR, top = Math.max(this.top * TUNE.extra, len(e.v)), tm = (this.tm = new Float64Array(WAYS.length * n));
     WAYS.forEach((w, j) => {
-      const dv = [w[0] * top - e.v[0], w[1] * top - e.v[1], w[2] * top - e.v[2]], ta = len(dv) / A; // it has to swing round too
-      for (let k = 0; k < n; k++) { const t = WHEN[k] * TUNE.span, s = t < ta ? (t * t) / (2 * ta) : t - ta / 2, o = (j * n + k) * 3; for (let c = 0; c < 3; c++) x[o + c] = clamp(e.p[c] + e.v[c] * t + dv[c] * s, R, ROOM[c] - R); }
+      let px = e.p[0], py = e.p[1], pz = e.p[2], vx = e.v[0], vy = e.v[1], vz = e.v[2], t = 0, there = 0;
+      for (let k = 0; k < n; k++) {
+        while (!there && t < WHEN[k] - 1e-6) {
+          const h = Math.min(t < 2.5 ? 0.125 : 0.25, WHEN[k] - t); let gx = PAD[0] - px, gy = PAD[1] - py, gz = PAD[2] + 2 - pz; const d = Math.sqrt(gx * gx + gy * gy + gz * gz); if (d < RING + 0.5 * top * h) { there = t + Math.max(0, d - RING) / top; break; }
+          const f = Math.min(1, Math.max(0, (t - TUNE.wide * 0.5) / TUNE.wide)), u = (1 - f) * d; gx = gx * f + w[0] * u; gy = gy * f + w[1] * u; gz = gz * f + w[2] * u; const g = top / (Math.sqrt(gx * gx + gy * gy + gz * gz) || 1), dx = gx * g - vx, dy = gy * g - vy, dz = gz * g - vz, m = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1, a = Math.min(1, (A * h) / m);
+          px += (vx + (dx * a) / 2) * h; py += (vy + (dy * a) / 2) * h; pz += (vz + (dz * a) / 2) * h; vx += dx * a; vy += dy * a; vz += dz * a; if (pz < R) { pz = R; vz = Math.max(0, vz); } t += h;
+        }
+        const o = (j * n + k) * 3; x[o] = there ? PAD[0] : px; x[o + 1] = there ? PAD[1] : py; x[o + 2] = there ? PAD[2] + 3 : pz; tm[j * n + k] = there || WHEN[k];
+      }
     });
     return x;
   }
@@ -606,24 +612,24 @@ export class Brain {
     const me = { p: add(this.nav.p, this.nav.v, now - this.self.t), v: this.nav.v }, m = this.mate; return m && this.self.t - m.t < 0.6 ? [me, { p: add(add(m.pos, m.vel, now - m.t), this.off), v: m.vel }] : [me];
   }
   headStart(x, team) { // averaged over all ways, bad ones counting extra
-    const V = this.spec.speed, A = this.turnA, n = WHEN.length, T = TUNE.soft; let sum = 0;
+    const V = this.spec.speed, A = this.turnA, n = WHEN.length, T = TUNE.soft, tm = this.tm; let sum = 0;
     for (let j = 0; j < WAYS.length; j++) {
-      let best = Infinity; for (const q of team) for (let k = 0; k < n; k++) { const o = (j * n + k) * 3, m = flyTime(q.p, q.v, V, A, x[o], x[o + 1], x[o + 2]) - WHEN[k] * TUNE.span; if (m < best) best = m; }
-      sum += Math.exp(best / T);
+      let best = Infinity; for (const q of team) for (let k = 0; k < n; k++) { const o = (j * n + k) * 3, m = flyTime(q.p, q.v, V, A, x[o], x[o + 1], x[o + 2]) - tm[j * n + k]; if (m < best) best = m; }
+      sum += Math.exp(best / T) + Math.exp(-TUNE.enough / T); // being there long before it is no better than being there well before it
     }
     return T * Math.log(sum / WAYS.length);
   }
   bubble(tr, now) { // only for drawing it on the page: how far each way out goes before one of us cuts it off, looking 1.7 s ahead
-    const e = this.peek(tr, now), x = this.bolt(e), team = this.pair(now), V = this.spec.speed, A = this.turnA, n = WHEN.length, show = 4, end = [], who = [];
+    const e = this.peek(tr, now), x = this.bolt(e), team = this.pair(now), V = this.spec.speed, A = this.turnA, n = WHEN.length, show = 4, end = [], who = [], tm = this.tm; let open = 0;
     for (let j = 0; j < WAYS.length; j++) {
       let was = 1, cut = null, by = -1;
       for (let k = 0; k < n && by < 0; k++) {
-        let m = Infinity, i = 0; const o = (j * n + k) * 3; team.forEach((q, c) => { const s = flyTime(q.p, q.v, V, A, x[o], x[o + 1], x[o + 2]) - WHEN[k] * TUNE.span; if (s < m) { m = s; i = c; } });
+        let m = Infinity, i = 0; const o = (j * n + k) * 3; team.forEach((q, c) => { const s = flyTime(q.p, q.v, V, A, x[o], x[o + 1], x[o + 2]) - tm[j * n + k]; if (s < m) { m = s; i = c; } });
         if (m <= 0) { by = i; if (k <= show) { const f = was / (was - m || 1), a = k ? o - 3 : -1; cut = [0, 1, 2].map((c) => { const p = a < 0 ? e.p[c] : x[a + c]; return p + (x[o + c] - p) * f; }); } } was = m;
       }
-      const o = (j * n + show) * 3; end.push(cut || [x[o], x[o + 1], x[o + 2]]); who.push(by < 0 ? -1 : by ? 1 - this.id : this.id);
+      const o = (j * n + show) * 3; end.push(cut || [x[o], x[o + 1], x[o + 2]]); who.push(by < 0 ? -1 : by ? 1 - this.id : this.id); if (by < 0) open++;
     }
-    return { p: e.p, v: e.v, end, who, x, n, show, mean: this.headStart(x, team), open: who.filter((w) => w < 0).length };
+    return { p: e.p, v: e.v, end, who, x, n, show, mean: this.headStart(x, team), open };
   }
   trap(tr, now, raw) {
     const T = TUNE, V = this.spec.speed, at = now + T.ahead, e = this.peek(tr, at), x = this.bolt(e), team = this.pair(at), me = team[0], far = team[1] ? dist(team[1].p, e.p) : Infinity, h = 0.3 * ENV.near;
@@ -690,7 +696,7 @@ export class Brain {
     const push = (want) => { const dv = sub(want, v), s = this.shove(v, dv), h = Math.hypot(dv[0], dv[1]), one = dv[2] >= 0 || s.all, kh = Math.min(kv, s.h / Math.max(1e-6, one ? len(dv) : h)), kz = one ? kh : Math.min(kv, s.z / -dv[2]); return [dv[0] * kh, dv[1] * kh, dv[2] * kz]; }, tr = this.mode === 'chase' ? this.target : null;
     let goal = this.aim, vf = null; 
     const lost = tr && this.swarms.get(tr.key);
-    if (lost) { goal = this.aim = this.hunt(lost) || lost.p; this.roll = null; this.hit = null; this.rollT = 0; }
+    if (lost) { if (this.teams) { if (now >= this.trapAt) { this.trapAt = now + 1 / 20; this.squeeze = this.trap(tr, now); } this.aim = lost.p; this.roll = null; this.hit = null; this.rollT = 0; return push(this.squeeze); } goal = this.aim = this.hunt(lost) || lost.p; this.roll = null; this.hit = null; this.rollT = 0; } // together they'd rather mind the landing spot than go and look
     else if (tr) { // re-solve the catch with the latest picture
       if (now - this.rollT > 0.024 || this.rollN !== tr.hits) { this.roll = this.rollout(tr, now); this.rollT = now; this.rollN = tr.hits; this.hit = this.intercept(this.roll); }
       goal = this.aim = this.hit.p; vf = this.hit.vf;

@@ -4,7 +4,7 @@
 
 The first is a table: how close is a hit, has it just dodged, how long has it been going this way -> chance that it turns in the next 0.1 s.
 The second is a choice between 24 ways, all relative to the nearest tagger. Every way gets a score out of a few simple things (away or
-sideways, against the way the tagger slides, straight on, up, into open air, far from both taggers) and the chance of a way is
+sideways, against the way the tagger slides, straight on, up, not into the ground, toward the landing spot, far from both taggers) and the chance of a way is
 exp(score) / sum of exp(score). How much each thing counts is fitted, separately for four levels of danger, with and without a dodge
 just behind it. It also tries a few reaction times and reports which one makes the reds least surprising.
 """
@@ -12,7 +12,7 @@ import json, os, sys
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOM, R, TAG, V = np.array([400, 260, 120.0]), 0.22, 3.0, 45.0
+PAD, R, TAG, V = np.array([20, 130, 0.0]), 0.22, 3.0, 45.0
 LATE = [0.15, 0.2, 0.25, 0.3, 0.35]                                  # reaction times to try, the same list as in watch.mjs
 RINGS = [(0, 1), (38, 5), (65, 8), (100, 6), (145, 4)]               # degrees off straight away, and how many ways there are in that ring
 LEVEL, ALARM = [0.75, 1.1, 2.0], [0.6, 0.75, 0.9, 1.1, 1.6]          # seconds until a hit, for the choice and for the table
@@ -42,11 +42,11 @@ def reasons(p, v, q, qv, top):
     """what speaks for each of the 24 ways: 4 numbers for its ring and 6 reasons, separately for away, sideways and back"""
     u, a, b, slide, tti, ok = situation(p, v, q, qv); T = top[:, None]
     W = WAY[None, :, 0:1] * u[:, None] + WAY[None, :, 1:2] * a[:, None] + WAY[None, :, 2:3] * b[:, None]
-    wall = np.where(W > 1e-6, (ROOM - R - p[:, None]) / np.maximum(W, 1e-6), np.where(W < -1e-6, (R - p[:, None]) / np.minimum(W, -1e-6), 1e9)); wall = np.maximum(0, wall.min(2))
-    to = np.clip(p[:, None] + W * (T * 0.8)[..., None], R, ROOM - R); far = np.full(wall.shape, 1e9)
+    wall = np.where(W[..., 2] < -1e-6, np.maximum(0, (R - p[:, None, 2]) / np.minimum(W[..., 2], -1e-6)), 1e9)
+    to = p[:, None] + W * (T * 0.8)[..., None]; to[..., 2] = np.maximum(to[..., 2], R); far = np.full(wall.shape, 1e9)
     for c in range(2):
         d = np.linalg.norm(to - (q[:, c] + qv[:, c] * 0.48)[:, None], axis=2); far = np.minimum(far, np.where((np.linalg.norm(p - q[:, c], axis=1) > 95)[:, None], 1e9, d))
-    whys = [-WAY[None, :, 1] * np.minimum(1, slide / 5)[:, None], (W * unit(v)[:, None]).sum(2), W[..., 2], -np.maximum(0, 1 - wall / (0.5 * T)), -np.maximum(0, 1 - wall / T), np.minimum(far, 500) / (V * 0.8 + T)]
+    whys = [-WAY[None, :, 1] * np.minimum(1, slide / 5)[:, None], (W * unit(v)[:, None]).sum(2), W[..., 2], -np.maximum(0, 1 - wall / (0.8 * T)), (W * unit(PAD - p)[:, None]).sum(2), np.minimum(far, 500) / (V * 0.8 + T)]
     X = [np.broadcast_to((RING == r)[None], wall.shape).astype(float) for r in range(1, 5)] + [np.where((KIND == g)[None], x, 0) for g in range(3) for x in whys]
     return np.stack(X, 2), W, tti, ok
 

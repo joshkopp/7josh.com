@@ -13,7 +13,7 @@ import * as G from './geom.js';
 import { g as GR } from './drone.js';
 import { kitOf, use, fly, flyPush } from './fly.js';
 import { HABITS } from './habits.js';
-const { ROOM, R, ENV } = G;
+const { R, ENV, PAD } = G;
 
 export const STORIES = 24, FUTURES = 12, STEP = 1 / 30, STEPS = 36, SPREAD = 16; // how many stories it keeps, futures it plays out, and how finely and far
 export const WAIT = 0.25; // s, how long after seeing something the reds act on it (also learned: this fits what they do best)
@@ -22,7 +22,7 @@ const WAYS = 24, S = SIZE; // ways to go that it tells apart
 
 // ---------------- its habits ----------------
 // When a red picks a new way to go, how likely is each? It's judged from the red's side: away from the nearest tagger, against the
-// way that tagger is sliding, straight on, into open air. How much each of those counts was learned, separately for four levels of
+// way that tagger is sliding, straight on, toward the landing spot, not into the ground. How much each of those counts was learned, separately for four levels of
 // danger, with and without having just dodged
 const RINGS = [[0, 1], [38, 5], [65, 8], [100, 6], [145, 4]], RING = [], WAY = new Float64Array(WAYS * 3), KIND = [0, 0, 1, 2, 2];
 RINGS.forEach(([t, n], i) => { for (let k = 0; k < n; k++) { const a = (t * Math.PI) / 180, f = ((k + (i === 1 ? 0.5 : 0)) * 2 * Math.PI) / n, j = RING.length; RING.push(i); WAY[j * 3] = Math.cos(a); WAY[j * 3 + 1] = Math.sin(a) * Math.cos(f); WAY[j * 3 + 2] = Math.sin(a) * Math.sin(f); } });
@@ -51,14 +51,13 @@ function facing(E, e, n, px, py, pz, vx, vy, vz, V) {
   level = tti < LEVEL[0] ? 0 : tti < LEVEL[1] ? 1 : tti < LEVEL[2] ? 2 : 3; alarm = 0; while (alarm < 5 && tti >= ALARM[alarm]) alarm++; return true;
 }
 function odds(H, dodged, px, py, pz, top, V) { // fills P (chances) and W (the ways)
-  const K = H.k, X1 = ROOM[0] - R, Y1 = ROOM[1] - R, Z1 = ROOM[2] - R, reach = top * 0.8, i5 = 2 / top, i10 = 1 / top, is = 1 / (V * 0.8 + top); let o = (level * 2 + dodged) * WAYS * 7, big = -1e9, sum = 0;
+  const K = H.k, reach = top * 0.8, i5 = 1 / (0.8 * top), gx = PAD[0] - px, gy = PAD[1] - py, gz = PAD[2] - pz, ig = 1 / (Math.sqrt(gx * gx + gy * gy + gz * gz) || 1), is = 1 / (V * 0.8 + top); let o = (level * 2 + dodged) * WAYS * 7, big = -1e9, sum = 0;
   const ax = near[0] + near[3] * 0.48, ay = near[1] + near[4] * 0.48, az = near[2] + near[5] * 0.48, two = nE > 1, bx = near[6] + near[9] * 0.48, by = near[7] + near[10] * 0.48, bz = near[8] + near[11] * 0.48;
   for (let j = 0; j < WAYS; j++, o += 7) {
     const a = WAY[j * 3], b = WAY[j * 3 + 1], c = WAY[j * 3 + 2], x = a * F[0] + b * F[3] + c * F[6], y = a * F[1] + b * F[4] + c * F[7], z = a * F[2] + b * F[5] + c * F[8]; W[j * 3] = x; W[j * 3 + 1] = y; W[j * 3 + 2] = z;
-    const tx = x > 1e-6 ? (X1 - px) / x : x < -1e-6 ? (R - px) / x : 1e9, ty = y > 1e-6 ? (Y1 - py) / y : y < -1e-6 ? (R - py) / y : 1e9, tz = z > 1e-6 ? (Z1 - pz) / z : z < -1e-6 ? (R - pz) / z : 1e9, wall = Math.max(0, tx < ty ? (tx < tz ? tx : tz) : ty < tz ? ty : tz);
-    let q = px + x * reach, r = py + y * reach, s = pz + z * reach; q = q < R ? R : q > X1 ? X1 : q; r = r < R ? R : r > Y1 ? Y1 : r; s = s < R ? R : s > Z1 ? Z1 : s;
+    const wall = z < -1e-6 ? Math.max(0, (R - pz) / z) : 1e9, q = px + x * reach, r = py + y * reach; let s = pz + z * reach; if (s < R) s = R;
     let m = (q - ax) * (q - ax) + (r - ay) * (r - ay) + (s - az) * (s - az); if (two) { const g = (q - bx) * (q - bx) + (r - by) * (r - by) + (s - bz) * (s - bz); if (g < m) m = g; }
-    const U = K[o] - K[o + 1] * b * F[12] + K[o + 2] * (x * F[9] + y * F[10] + z * F[11]) + K[o + 3] * z - (wall * i5 < 1 ? K[o + 4] * (1 - wall * i5) : 0) - (wall * i10 < 1 ? K[o + 5] * (1 - wall * i10) : 0) + K[o + 6] * Math.sqrt(m) * is;
+    const U = K[o] - K[o + 1] * b * F[12] + K[o + 2] * (x * F[9] + y * F[10] + z * F[11]) + K[o + 3] * z - (wall * i5 < 1 ? K[o + 4] * (1 - wall * i5) : 0) + K[o + 5] * (x * gx + y * gy + z * gz) * ig + K[o + 6] * Math.sqrt(m) * is;
     P[j] = U; if (U > big) big = U;
   }
   for (let j = 0; j < WAYS; j++) sum += P[j] = Math.exp(P[j] - big); for (let j = 0; j < WAYS; j++) P[j] /= sum;
@@ -146,7 +145,7 @@ const odd = [0, 0, 0];
 function plain(X, roll, rnd) { // roll: where it's going, a point every 0.05 s
   for (let m = 0; m < FUTURES; m++) {
     const s = m % 2 ? -1 : 1; if (s > 0) for (let c = 0; c < 3; c++) odd[c] = G.gauss(rnd) * SPREAD;
-    for (let k = 0; k < STEPS; k++) { const t = (k + 1) * STEP, f = t / 0.05, i = Math.min(roll.length - 2, Math.floor(f)), u = Math.min(1, f - i), q = (m * STEPS + k) * 3; for (let c = 0; c < 3; c++) { const x = roll[i][c] + (roll[i + 1][c] - roll[i][c]) * u + (s * odd[c] * t * t) / 2; X[q + c] = x < R ? R : x > ROOM[c] - R ? ROOM[c] - R : x; } }
+    for (let k = 0; k < STEPS; k++) { const t = (k + 1) * STEP, f = t / 0.05, i = Math.min(roll.length - 2, Math.floor(f)), u = Math.min(1, f - i), q = (m * STEPS + k) * 3; for (let c = 0; c < 3; c++) { const x = roll[i][c] + (roll[i + 1][c] - roll[i][c]) * u + (s * odd[c] * t * t) / 2; X[q + c] = c === 2 && x < R ? R : x; } }
   }
 }
 

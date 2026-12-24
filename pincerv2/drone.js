@@ -2,35 +2,51 @@
 // way to move is to spin four motors, which push along the drone's own up. To go sideways it has to
 // tilt first, to stop it has to tilt back, and gravity never lets go. No wind, only drag.
 //
-//   thrust of motor i   = kf * w_i * (w_i - u / pitch)   along the body's up, u = air speed through the props
-//   yaw torque          = km / kf * thrust               against the motor's spin
+//   thrust of motor i   = kf * w_i^2 * (1 - 0.36 x - 0.64 x^2)   along the body's up. x = u / (w_i * pitch), u = air speed through the props
+//   yaw torque          = km / kf * thrust, and the kick of a motor speeding up   against the motor's spin
+//   drag                = along the body's up (its flat side)  0.5 rho CdA u |v|,  across it  0.5 rho CdA' s |v| + rotor * s
 //   acceleration        = (R * thrust + drag) / m + g
 //   angular accel       = I^-1 * (torque - w x I w)
 //   motor speed         eases toward its target with a lag
-export const g = 9.81, SUB = 4; // physics steps per game tick
+//
+// Where the numbers are from:
+//   kf, km, top speed of the motors: a 2207.5 1950KV motor with a T5143S-3 on 6S, on its maker's test stand (33,459 rpm, 1586 g, 41.2 A, 24.6 V)
+//     https://www.ligpower.com/product/christmas-edition-2207_5-fpv-motor.html
+//   how thrust fades with speed: a three-blade 5 inch prop in a wind tunnel (UIUC propeller database, vol. 2, NR640 15 deg 3b, 9544 rpm). It
+//     has nothing left at 1.10 times its own pitch, and that's carried over to this one's pitch
+//   mass, inertia, motor lag: about those of the drone in the NeuroBEM paper (0.77 kg, 2.5/2.1/4.3 g m^2, 33 ms)
+//   rotor drag: Faessler, Franchi and Scaramuzza measured 0.24 to 0.54 per second on a 610 g racer with 6 inch props
+//   CdA: nobody publishes this for a racing quad. 140 cm^2 flat on makes it top out at 57 m/s (205 km/h), about what a slim racer does
+export const g = 9.81, SUB = 4, RHO = 1.225; // SUB: physics steps per game tick
 export const DROP = 0.85; // upright, the flight controller keeps the props turning, so it never falls harder than this many g
 export const BODY = {
-  m: 0.5, // kg
+  m: 0.7, // kg, with its battery
   l: 0.078, // m, motor offset along x and along y (11 cm arms in an X)
-  I: [0.0023, 0.0023, 0.004], // kg m^2
-  kf: 6e-7, km: 8.4e-9, // N s^2, N m s^2
-  lin: 0.12, // drag: N per m/s
+  I: [0.0025, 0.0021, 0.0043], // kg m^2
+  kf: 1.267e-6, km: 1.583e-8, spin: 1e-5, // N s^2, N m s^2, and what one prop and motor bell weigh against being spun up, kg m^2
+  flat: 0.5 * RHO * 0.014, edge: 0.5 * RHO * 0.008, rotor: 0.23, // drag: N per (m/s)^2 through the props and across them, and N per m/s across them
+  lin: 0.1, // the same drag the simple way, for whoever has to work it out quickly: lin + quad * speed, in N per m/s
+  cell: 83000, // J it can draw from a 6S 1300 mAh pack before that has to come down (80% of it)
 };
 // motor lag (s), full thrust over weight standing still, steepest tilt (deg), drag from its shape, N per
-// (m/s)^2, and how far the props screw forward through the air per radian (m)
-export const DRONE = { lag: 0.03, power: 9, tilt: 88, flip: true, quad: 0.0042, pitch: 0.0303 };
+// (m/s)^2, and how far the props screw forward through the air per radian until they stop pushing (m)
+export const DRONE = { lag: 0.033, power: 9, tilt: 88, flip: true, quad: 0.0065, pitch: 0.0191 };
 export const HOVER = Math.sqrt((BODY.m * g) / 4 / BODY.kf); // rad/s
 const X = [1, 1, -1, -1], Y = [-1, 1, 1, -1], SPIN = [1, -1, 1, -1]; // front right, front left, back left, back right
 const { m: M, l: L, I, kf, km } = BODY, C = km / kf;
 const cl = (v, a, b) => (v < a ? a : v > b ? b : v);
 
-// Props lose grip as the air rushes through them: at c rad/s of "keeping up", only w - c does any pushing.
+// Props lose grip as the air rushes through them. c is how fast they'd have to turn just to keep up with it, rad/s.
 // Falling back through its own air gives a little extra, up to half as much again.
-const push = (w, c) => (w <= 0 ? -kf * w * w : kf * w * cl(w - c, -0.1 * w, 1.5 * w));
-const spinFor = (f, c) => (f <= 0 ? -Math.sqrt(-f / kf) : Math.max((c + Math.sqrt(c * c + (4 * f) / kf)) / 2, Math.sqrt(f / (1.5 * kf))));
-const topSpin = (set) => Math.sqrt((set.power * M * g) / 4 / kf); // rad/s, motors flat out
-// share of full thrust that's left with air moving at u m/s through the props
-export const grip = (set, u) => cl(1 - Math.max(0, u) / set.pitch / topSpin(set), 0, 1);
+const push = (w, c) => (w <= 0 ? -kf * w * w : c > 0 ? kf * Math.max(-0.1 * w * w, w * w - 0.36 * w * c - 0.64 * c * c) : kf * Math.min(1.5 * w * w, w * w - 0.36 * w * c));
+const spinFor = (f, c) => (f <= 0 ? -Math.sqrt(-f / kf) : c > 0 ? (0.36 * c + Math.sqrt(2.6896 * c * c + (4 * f) / kf)) / 2 : Math.max((0.36 * c + Math.sqrt(0.1296 * c * c + (4 * f) / kf)) / 2, Math.sqrt(f / (1.5 * kf))));
+const TESTED = 3504, topSpin = (set) => Math.sqrt((set.power * M * g) / 4 / kf); // rad/s, motors flat out: on the test stand, and this one standing still
+const spinAt = (top, u) => (u > 0 ? top + 0.37 * u + (0.12 * u * u * TESTED) / top : top); // the faster the air comes, the less the props hold the motors back (from the motor's voltage, current and resistance)
+// share of full thrust that's left with air moving at u m/s through the props: all of the above in one curve, within 0.2%. fade: its two numbers
+export const fade = (set) => { const k = TESTED / topSpin(set); return [0.00511 * k, 0.0000823 * k * k]; };
+export const grip = (set, u) => { if (u <= 0) return 1; const [a, b] = fade(set); return cl(1 - a * u - b * u * u, 0, 1); };
+// what the four motors draw, W. eta: how much of it reaches the props (0.58 to 0.67 on the test stand)
+const draw = (w, c) => { let P = 0; for (let i = 0; i < 4; i++) { const a = Math.abs(w[i]); P += km * a * Math.max(0.2 * a * a, a * a - 0.73 * c * c); } return P / 0.64 + 12; }; // 12 W: camera, video link, computer
 
 // The hardest a drone can accelerate toward `dir` (unit) while already moving at v, m/s^2. Any pilot knows
 // this about their own drone: thrust has to beat gravity and drag first, and there's less of it at speed.
@@ -52,7 +68,7 @@ export function authority(set, v, dir) {
 export class Drone {
   constructor(p, yaw, set) {
     this.p = p; this.v = [0, 0, 0]; this.q = [Math.cos(yaw / 2), 0, 0, Math.sin(yaw / 2)]; this.w = [0, 0, 0]; // w: body rates
-    this.set = set; this.yaw = yaw; this.motors = [HOVER, HOVER, HOVER, HOVER]; this.f = [0, 0, 0, 0]; this.on = true; this.turtle = false; this.hits = 0; this.thrust = M * g;
+    this.set = set; this.yaw = yaw; this.motors = [HOVER, HOVER, HOVER, HOVER]; this.f = [0, 0, 0, 0]; this.on = true; this.turtle = false; this.hits = 0; this.thrust = M * g; this.used = 0; // used: J out of the battery so far
     this.R = new Float64Array(9); this.mat();
   }
   mat() { // body axes in the world, as columns
@@ -66,18 +82,24 @@ export class Drone {
   get kv() { return this.quick / 3.6; } // how hard it chases a wanted speed, 1/s
   get react() { return (1.8 / this.quick) * (1 + Math.max(0, this.set.tilt - 38) / 57.3) + this.set.lag; } // a steeper lean takes longer to undo
   get inflow() { return this.R[2] * this.v[0] + this.R[5] * this.v[1] + this.R[8] * this.v[2]; } // air speed down through the props, m/s
+  // Drag, N, along the way it's going. Its flat side catches more air than its edge, and spinning props get pushed back when air comes across them
+  drag() {
+    const v = this.v, R = this.R, u = this.inflow, sp = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]), k = this.set.quad / DRONE.quad, z = BODY.flat * k * sp, s = BODY.edge * k * sp + (this.on ? BODY.rotor : 0), e = (z - s) * u; // k: how much more or less slim this one is
+    return [s * v[0] + e * R[2], s * v[1] + e * R[5], s * v[2] + e * R[8]];
+  }
+  get left() { return Math.max(0, 1 - this.used / BODY.cell); } // of its battery
   get tilt() { return Math.acos(cl(this.R[8], -1, 1)); }
 
   // The flight controller, the same cascade real ones run: velocity error -> wanted force -> wanted
   // tilt -> wanted torque -> four motor speeds. It can only ask. The motors and physics() decide.
   control(want, yaw) {
     const { power, tilt } = this.set, v = this.v, R = this.R, w = this.w;
-    const wn = this.quick, kv = this.kv, tan = Math.tan((tilt * Math.PI) / 180), sp = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]), D = BODY.lin + this.set.quad * sp;
-    const X0 = M * kv * (want[0] - v[0]) + D * v[0], Y0 = M * kv * (want[1] - v[1]) + D * v[1], Z0 = M * cl(g + kv * (want[2] - v[2]), (1 - DROP) * g, 0.9 * power * g) + D * v[2], H0 = Math.sqrt(X0 * X0 + Y0 * Y0);
+    const wn = this.quick, kv = this.kv, tan = Math.tan((tilt * Math.PI) / 180), [d0, d1, d2] = this.drag(); // its motion sensors feel the drag, so it can lean against it
+    const X0 = M * kv * (want[0] - v[0]) + d0, Y0 = M * kv * (want[1] - v[1]) + d1, Z0 = M * cl(g + kv * (want[2] - v[2]), (1 - DROP) * g, 0.9 * power * g) + d2, H0 = Math.sqrt(X0 * X0 + Y0 * Y0);
     // how much thrust is left depends on which way it ends up leaning, so settle that in a couple of rounds
     let fx = X0, fy = Y0, fz = Z0, most = 0.92 * power * M * g;
     // Racing drones may roll past sideways, or right over, to pull themselves down. Not worth it for a gentle descent
-    const dive = this.set.flip ? kv * (v[2] - want[2]) / g : 0, low = 0.15 * M * g - (this.set.flip ? Math.max(0, H0 - M * g) + 2 * M * g * Math.max(0, dive - 2.5) : 0), Zd = this.set.flip && low < Z0 ? Math.max(low, M * Math.max(-0.9 * power * g, g - dive * g) + D * v[2]) : Z0;
+    const dive = this.set.flip ? kv * (v[2] - want[2]) / g : 0, low = 0.15 * M * g - (this.set.flip ? Math.max(0, H0 - M * g) + 2 * M * g * Math.max(0, dive - 2.5) : 0), Zd = this.set.flip && low < Z0 ? Math.max(low, M * Math.max(-0.9 * power * g, g - dive * g) + d2) : Z0;
     for (let i = 0; i < 2; i++) {
       fz = Zd < Z0 ? Math.max(Zd, -most) : Math.min(Math.max(Z0, Math.min(H0 / tan, M * g)), most); // holds its height before anything else, but lets a hard turn flatten a dive
       const lim = Math.min(Zd < Z0 ? Infinity : fz * tan, Math.sqrt(Math.max(0, most * most - fz * fz))), s = H0 > lim ? lim / H0 : 1; fx = X0 * s; fy = Y0 * s;
@@ -111,14 +133,14 @@ export class Drone {
     for (let i = 0; i < 4; i++) this.f[i] = a[i] - SPIN[i] * y;
   }
   physics(dt) {
-    const { p, v, w, q, motors, R } = this, k = 1 - Math.exp(-dt / this.set.lag), keep = this.inflow / this.set.pitch, most = topSpin(this.set); let T = 0, tx = 0, ty = 0, tz = 0;
+    const { p, v, w, q, motors, R } = this, k = 1 - Math.exp(-dt / this.set.lag), keep = this.inflow / this.set.pitch, most = spinAt(topSpin(this.set), this.inflow), J = BODY.spin / dt, [d0, d1, d2] = this.drag(); let T = 0, tx = 0, ty = 0, tz = 0;
     for (let i = 0; i < 4; i++) {
-      const u = this.on ? this.f[i] : 0; motors[i] += ((u === 0 ? 0 : Math.min(most, spinFor(u, keep))) - motors[i]) * k;
-      const f = push(motors[i], keep); T += f; tx += Y[i] * L * f; ty -= X[i] * L * f; tz -= SPIN[i] * C * f;
+      const u = this.on ? this.f[i] : 0, up = ((u === 0 ? 0 : Math.min(most, spinFor(u, keep))) - motors[i]) * k; motors[i] += up;
+      const f = push(motors[i], keep); T += f; tx += Y[i] * L * f; ty -= X[i] * L * f; tz -= SPIN[i] * (C * f + J * up);
     }
     this.thrust = T; this.hits = Math.max(0, this.hits - dt * 0.5);
-    const D = BODY.lin + this.set.quad * Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
-    v[0] += ((R[2] * T - D * v[0]) / M) * dt; v[1] += ((R[5] * T - D * v[1]) / M) * dt; v[2] += ((R[8] * T - D * v[2]) / M - g) * dt;
+    if (this.on) this.used += draw(motors, keep) * dt;
+    v[0] += ((R[2] * T - d0) / M) * dt; v[1] += ((R[5] * T - d1) / M) * dt; v[2] += ((R[8] * T - d2) / M - g) * dt;
     const a = w[0], b = w[1], c = w[2];
     w[0] += ((tx - b * c * (I[2] - I[1])) / I[0]) * dt; w[1] += ((ty - c * a * (I[0] - I[2])) / I[1]) * dt; w[2] += ((tz - a * b * (I[1] - I[0])) / I[2]) * dt;
     for (let i = 0; i < 3; i++) p[i] += v[i] * dt;

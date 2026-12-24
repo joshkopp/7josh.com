@@ -1,12 +1,13 @@
 // Shared 3D geometry: the sky, its clouds and basic math. z is up, metres.
-export const ROOM = [400, 260, 120]; // the piece of sky they fight over
+export const ROOM = [400, 260, 120]; // the piece of sky they search first. Nothing ends there: red may fly wherever it likes, and only the ground is solid
+export const PAD = [20, 130, 0], RING = 10; // the landing spot red is after and A and B are guarding, and how near it has to get (m)
 export const R = 0.22; // every drone, out to its prop guards
 export const SPAN = 2 * R; // m across
 // Scales that everything else is reasoned in: how long and how fast things are up here, and what counts as near.
 // At these speeds passing within 3 m counts as a tag.
 export const ENV = { len: 33, spd: 14, near: 7, acc: 1, tag: 3, brake: 3.2, agile: 1 };
 // Racing drones with nine times their weight in thrust and a slim body. `nav` is how well a drone can tell where it is, and `notice` how far off a red spots a tagger
-export const SKY = { blue: 45, red: 55, notice: 90, drone: { lag: 0.03, power: 9, tilt: 88, flip: true, quad: 0.0042, pitch: 0.0303 }, nav: { hz: 10, white: 0.35, drift: 0.9, shared: 0.7, tau: 45, vel: 0.12, delay: 0.1 } };
+export const SKY = { blue: 45, red: 55, notice: 90, drone: { lag: 0.033, power: 9, tilt: 88, flip: true, quad: 0.0065, pitch: 0.0191 }, nav: { hz: 10, white: 0.35, drift: 0.9, shared: 0.7, tau: 45, vel: 0.12, delay: 0.1 } };
 // m/s^2 a drone can count on for stopping, once it has tilted back
 export function setBrake({ tilt, power }) { ENV.brake = Math.min(20, 0.418 * 9.81 * Math.min(Math.tan((tilt * Math.PI) / 180), Math.sqrt((0.92 * power) ** 2 - 1))); ENV.acc = ENV.brake / 3.2; }
 export const TAU = Math.PI * 2, DEG = Math.PI / 180;
@@ -54,17 +55,15 @@ export function blocked(obs, a, b) {
   }
   return false;
 }
-export const inside = (p, pad) => p[0] >= pad && p[0] <= ROOM[0] - pad && p[1] >= pad && p[1] <= ROOM[1] - pad && p[2] >= pad && p[2] <= ROOM[2] - pad;
-// every edge of the sky within `reach` of a drone at p: calls f(nx, ny, nz, gap), gap measured from its prop guards
+export const inside = (p, pad) => p[2] >= pad;
+// how far p still is from the landing spot
+export const toPad = (p) => Math.sqrt((p[0] - PAD[0]) ** 2 + (p[1] - PAD[1]) ** 2 + (p[2] - PAD[2]) ** 2);
+// the ground, if it's within `reach` of a drone at p: calls f(nx, ny, nz, gap), gap measured from its prop guards
 export function edges(p, reach, f) {
-  for (let i = 0; i < 3; i++) {
-    const a = p[i] - R, b = ROOM[i] - R - p[i];
-    if (a < reach) f(i === 0 ? 1 : 0, i === 1 ? 1 : 0, i === 2 ? 1 : 0, a);
-    if (b < reach) f(i === 0 ? -1 : 0, i === 1 ? -1 : 0, i === 2 ? -1 : 0, b);
-  }
+  const a = p[2] - R; if (a < reach) f(0, 0, 1, a);
 }
-// Drones brake before they get to an edge. Limit v so it can still stop in the gap that's left; also keeps
-// a predicted position inside. Changes p and v, true if it had to step in.
+// Drones brake before they hit the ground. Limit v so it can still stop in the gap that's left; also keeps
+// a predicted position above it. Changes p and v, true if it had to step in.
 // `react` is how long it takes to lean the other way before any braking happens.
 export function brake(p, v, spare = 0.1, react = 0.1) {
   let hit = false; const sp2 = v[0] * v[0] + v[1] * v[1] + v[2] * v[2], a = ENV.brake, up = Math.min(a, 7.5);
