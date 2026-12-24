@@ -6,7 +6,7 @@
 // 3. Everything handed to a brain is locked against changes here, so reaching into the world would crash.
 // 4. With a person flying red they're told exactly that and nothing more: in one of the two worlds the thumb on the stick goes the
 //    other way while nobody can see it, and that mustn't change anything either. Not even what A writes down to learn from later.
-// 5. The files the brain is made of may not load the one the reds are programmed in.
+// 5. The files the brain is made of may not load the ones the reds are programmed in.
 import fs from 'node:fs';
 import * as E from './engine.js';
 import { Stick } from './stick.js';
@@ -43,5 +43,5 @@ for (const [name, more] of CASES) {
   const known = blind.balls[0].brain.tracks.length + blind.balls[1].brain.tracks.length; console.log(`${name}: taggers with useless cameras know ${known} drones`); if (known) bad++;
 }
 const loads = (f, seen = new Set()) => { if (seen.has(f)) return seen; seen.add(f); for (const m of fs.readFileSync(new URL(f, import.meta.url), 'utf8').matchAll(/from '(\.\/[^']+)'/g)) loads(m[1], seen); return seen; };
-const files = [...loads('./brain.js')]; console.log('the brain is made of', files.map((f) => f.slice(2)).join(', ')); if (files.includes('./engine.js')) { console.log('it can read how the reds are programmed'); bad++; }
+const files = [...loads('./brain.js')]; console.log('the brain is made of', files.map((f) => f.slice(2)).join(', ')); if (['./engine.js', './red.js', './skill.js'].some((f) => files.includes(f))) { console.log('it can read how the reds are programmed'); bad++; }
 if (bad) process.exit(1);

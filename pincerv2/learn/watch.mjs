@@ -3,10 +3,12 @@
 // node pincerv2/learn/watch.mjs first-seed chases out.bin [habits.json]     The first time leave the habits out: it starts from "anything goes"
 import fs from 'node:fs';
 import * as E from '../engine.js';
+import { STEP, tame } from '../red.js';
+import { SKILL } from '../skill.js';
 const [from, runs, out, file] = [+process.argv[2] || 1, +process.argv[3] || 8, process.argv[4] || 'seen.bin', process.argv[5]], known = file ? JSON.parse(fs.readFileSync(file)) : { w: new Array(176).fill(0), h: new Array(96).fill(0.25) };
-const LATE = [0.15, 0.2, 0.25, 0.3, 0.35], S = E.SIZE, WIDE = 68, rows = [], reds = [45, 55, 55, 65, 75]; let caught = 0; // (past 60 or so reds are simply flat out.) LATE: how long reds might take to react. habits.py finds out which one fits
+const LATE = [0.15, 0.2, 0.25, 0.3, 0.35], S = E.SIZE, WIDE = 68, rows = [], reds = [45, 50, 55, 55, 55], g = E.mulberry32(from * 7 + 3); let caught = 0; const skill = () => tame(SKILL.w.map((x, i) => x + 0.35 * STEP[i] * E.gauss(g))); // skill: no two of them fly quite the same. LATE: how long reds might take to react. habits.py finds out which one fits
 for (let i = 0; i < runs; i++) {
-  const s = new E.Sim({ seed: (from + i) * 97 + 5, speed: 45, red: reds[i % reds.length], habits: new E.Habits(known) }), br = s.balls[0].brain; let key = null, last = -9, k = 0, turned = -9;
+  const s = new E.Sim({ seed: (from + i) * 97 + 5, speed: 45, red: reds[i % reds.length], habits: new E.Habits(known), skill }), br = s.balls[0].brain; let key = null, last = -9, k = 0, turned = -9;
   while (s.t < 300) {
     s.step(); const tr = br.target; if (!tr || !tr.mind) continue; if (tr.key !== key) { key = tr.key; rows.push([3]); turned = -9; }
     const m = tr.mind, A = m.A; if (m.t <= last + 0.012) continue; last = m.t;
