@@ -11,9 +11,10 @@ export const craft = (n, i, t, big = 1) => ({ p: n.p, m: n.m, c: LED[i], on: 1, 
 
 const LOOP = Array.from({ length: 25 }, (_, i) => [Math.cos((i * TAU) / 24), Math.sin((i * TAU) / 24)]);
 export const GOLD = [1, 0.8, 0.42]; // the landing spot
+const ROUND = Array.from({ length: 65 }, (_, i) => [Math.cos((i * TAU) / 64), Math.sin((i * TAU) / 64)]);
 // The landing spot: a ring of light on the ground, as wide as red has to get, and a beam you can see from far away. t: s, k: how bright
 export function pad(S, t, k = 1) {
-  const u = (t * 0.45) % 1; for (const [r, w, a] of [[RING, 2.4, 0.95], [RING * (1 - u), 1.4, 0.6 * u * (1 - u) * 4], [RING * 0.32, 1.6, 0.6]]) S.line(LOOP.map(([x, y]) => [PAD[0] + x * r, PAD[1] + y * r, 0.25]), w, GOLD, a * k);
+  const u = (t * 0.45) % 1; for (const [r, w, a] of [[RING, 2.4, 0.95], [RING * (1 - u), 1.4, 0.6 * u * (1 - u) * 4], [RING * 0.32, 1.6, 0.6]]) S.line(ROUND.map(([x, y]) => [PAD[0] + x * r, PAD[1] + y * r, 0.25]), w, GOLD, a * k);
   for (let i = 0; i < 24; i += 3) { const [x, y] = LOOP[i]; S.line([0, 6, 14, 26].map((z) => [PAD[0] + x * RING, PAD[1] + y * RING, z]), 1.1, GOLD, (q) => 0.42 * k * (1 - q) ** 1.5); }
   S.line([0, 25, 60, 110].map((z) => [PAD[0], PAD[1], z]), 3, GOLD, (q) => 0.5 * k * (1 - q)); S.glow([PAD[0], PAD[1], 0.6], 5, GOLD, 0.75, 0.55 * k);
 }

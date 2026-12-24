@@ -34,7 +34,7 @@ export const TUNE = {
   duo: 0.85, sure: 16, recall: 30,
   // trapping one: how much the worst ways in count over the rest, how many seconds early is early enough, how long red may stray before it turns in, what being far off costs, from how near to go for
   // the catch, how far ahead to think, how much faster it may be than seen so far, how hard drones turn
-  soft: 1.5, enough: 1.2, wide: 1.6, pull: 0.2, nearer: 0.8, out: 42, aside: 32, high: 40, grab: 1, ahead: 0.23, extra: 1.07, reach: 0.94, span: 1,
+  soft: 1.5, moment: 0.5, enough: 1.2, wide: 1.6, pull: 0.2, nearer: 0.8, out: 42, aside: 32, high: 40, grab: 1, ahead: 0.23, extra: 1.07, reach: 0.94, span: 1,
   whim: 2.2, turn: 1.3, jink: 9, scare: 8, flee: 1.5, // the guesses: how often and how sharply they change course, how hard, and how they run from a tagger
 };
 const AROUND = [[0, 0, 1], [0, 0, -1]]; for (const e of [-0.6, 0, 0.6]) for (let k = 0; k < 8; k++) { const a = (k * Math.PI) / 4, c = Math.cos(e); AROUND.push([Math.cos(a) * c, Math.sin(a) * c, Math.sin(e)]); }
@@ -612,9 +612,9 @@ export class Brain {
     const me = { p: add(this.nav.p, this.nav.v, now - this.self.t), v: this.nav.v }, m = this.mate; return m && this.self.t - m.t < 0.6 ? [me, { p: add(add(m.pos, m.vel, now - m.t), this.off), v: m.vel }] : [me];
   }
   headStart(x, team) { // averaged over all ways, bad ones counting extra
-    const V = this.spec.speed, A = this.turnA, n = WHEN.length, T = TUNE.soft, tm = this.tm; let sum = 0;
+    const V = this.spec.speed, A = this.turnA, n = WHEN.length, T = TUNE.soft, tm = this.tm, late = this.late || 0; let sum = 0; // late: seconds that will have gone by then
     for (let j = 0; j < WAYS.length; j++) {
-      let best = Infinity; for (const q of team) for (let k = 0; k < n; k++) { const o = (j * n + k) * 3, m = flyTime(q.p, q.v, V, A, x[o], x[o + 1], x[o + 2]) - tm[j * n + k]; if (m < best) best = m; }
+      let best = Infinity; for (const q of team) for (let k = 0; k < n; k++) { const o = (j * n + k) * 3, m = late + flyTime(q.p, q.v, V, A, x[o], x[o + 1], x[o + 2]) - tm[j * n + k]; if (m < best) best = m; }
       sum += Math.exp(best / T) + Math.exp(-TUNE.enough / T); // being there long before it is no better than being there well before it
     }
     return T * Math.log(sum / WAYS.length);
@@ -632,9 +632,14 @@ export class Brain {
     return { p: e.p, v: e.v, end, who, x, n, show, mean: this.headStart(x, team), open };
   }
   trap(tr, now, raw) {
-    const T = TUNE, V = this.spec.speed, at = now + T.ahead, e = this.peek(tr, at), x = this.bolt(e), team = this.pair(at), me = team[0], far = team[1] ? dist(team[1].p, e.p) : Infinity, h = 0.3 * ENV.near;
-    const cost = (p) => { const d = dist(p, e.p); team[0] = { p, v: me.v }; return this.headStart(x, team) + (T.pull * d + T.nearer * Math.min(d, far)) / V; };
-    const g = [0, 1, 2].map((i) => { const a = me.p.slice(), b = me.p.slice(); a[i] += h; b[i] -= h; return (cost(a) - cost(b)) / (2 * h); }); return raw ? g : mul(g, -V / (len(g) || 1)); // straight down the slope
+    const T = TUNE, V = this.spec.speed, at = now + T.ahead, e = this.peek(tr, at), x = this.bolt(e), team = this.pair(at), me = team[0], pal = team[1];
+    const cost = (p, v, far) => { const d = dist(p, e.p); team[0] = { p, v }; return this.headStart(x, team) + (T.pull * d + T.nearer * Math.min(d, far)) / V; };
+    if (raw) { const far = pal ? dist(pal.p, e.p) : Infinity, h = 0.3 * ENV.near; return [0, 1, 2].map((i) => { const a = me.p.slice(), b = me.p.slice(); a[i] += h; b[i] -= h; return (cost(a, me.v, far) - cost(b, me.v, far)) / (2 * h); }); }
+    // Try every way to go for a moment, momentum and all: which one leaves the two of them best off by then?
+    const s = T.moment, A = this.turnA, ex = e.p.map((q, i) => q + e.v[i] * s), was = this.squeeze ? unit(this.squeeze) : null; if (pal) for (let i = 0; i < 3; i++) pal.p[i] += pal.v[i] * s; const far = pal ? dist(pal.p, ex) : Infinity; let best = 1e9, go = null; this.late = s;
+    const score = (u, pace) => { const w = mul(u, V * pace), dv = sub(w, me.v), ta = len(dv) / A, f = s < ta ? (s * s) / (2 * ta) : s - ta / 2, g = s < ta ? s / ta : 1, p = [0, 1, 2].map((i) => me.p[i] + me.v[i] * s + dv[i] * f), v = me.v.map((q, i) => q + dv[i] * g); if (p[2] < 1.5) return 1e9; team[0] = { p, v }; const d = dist(p, ex); return this.headStart(x, team) + (T.pull * d + T.nearer * Math.min(d, far)) / V; };
+    const L = AROUND.concat([unit(sub(ex, me.p)), unit(sub(PAD, me.p))]); for (const u of L) { const J = score(u, 1) - (was && dot(u, was) > 0.95 ? 0.03 : 0); if (J < best) { best = J; go = u; } } if (was) { const J = score(was, 1) - 0.03; if (J < best) { best = J; go = was; } }
+    let pace = 1; for (const k of [0.15, 0.55]) { const J = score(go, k); if (J < best - 0.02) { best = J; pace = k; } } this.late = 0; return mul(go, V * pace);
   }
 
   // A person is flying: then it's not every way out that counts but the ones people take. See plan.js

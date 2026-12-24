@@ -142,7 +142,7 @@ export class Sim {
     const d = b.drone;
     if (d.on) { // body slowly turns to face where it's going; brakes in time for walls
       if (Math.hypot(b.want[0], b.want[1]) > 0.5) { const e = Math.atan2(b.want[1], b.want[0]) - d.yaw; const m = Math.min(2.5, d.quick * 0.2) * dt; d.yaw += clamp(Math.atan2(Math.sin(e), Math.cos(e)), -m, m); }
-      G.brake(b.p.slice(), b.want, 0.06, d.react);
+      G.brake(b.p.slice(), b.want, b.kind === 'safe' ? 0.06 : 1.4, d.react * 1.3); // nobody's autopilot goes lower than that on purpose
     }
     for (let k = 0; k < SUB; k++) { if (d.on) d.control(b.want, d.yaw); d.physics(dt / SUB); }
     G.edges(b.p, 0, (x, y, z, gap) => { b.p[0] -= x * gap; b.p[1] -= y * gap; b.p[2] -= z * gap; d.bump([x, y, z], R); });

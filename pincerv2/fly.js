@@ -14,7 +14,7 @@ const roomTo = (gap, b, l) => (gap > 0 ? Math.sqrt(l * l + 2 * b * gap) - l : 0)
 // one step of one drone at A[o..o+12], asked to fly at (wx, wy, wz)
 export function fly(A, o, wx, wy, wz, dt, kT) {
   const x = A[o], y = A[o + 1], z = A[o + 2], vx = A[o + 3], vy = A[o + 4], vz = A[o + 5]; let ux = A[o + 6], uy = A[o + 7], uz = A[o + 8], rx = A[o + 9], ry = A[o + 10], rz = A[o + 11], T = A[o + 12];
-  const e = R + 0.06; let m;
+  const e = R + 1.4; let m; // (their autopilots stay that far off the ground)
   if (wz < 0 && z < 100 && -wz > (m = roomTo(z - e, 20, L20))) wz = -m;
   const D = LIN + QUAD * Math.sqrt(vx * vx + vy * vy + vz * vz); let fx = KV * (wx - vx) + D * vx, fy = KV * (wy - vy) + D * vy, fz = KV * (wz - vz) + D * vz + GR, n = Math.sqrt(fx * fx + fy * fy + fz * fz) + 1e-6;
   let c = (vx * fx + vy * fy + vz * fz) / n; const most = c > 0 ? MOST * Math.max(0, 1 - c * GP - c * c * GQ) : MOST;
