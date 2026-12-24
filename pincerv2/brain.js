@@ -12,7 +12,7 @@ import { Tell, Mind, Habits, WAIT, catchUp } from './tell.js';
 import { kitOf } from './fly.js';
 import { NOBODY, Past, Notes } from './people.js';
 import { Plan } from './plan.js';
-const { clamp, dot, len, sub, dist, cross, unit, focal, spot, flyTime, toPad, DEG, R, SPAN, ROOM, PAD, RING, ENV, WAYS } = G;
+const { clamp, dot, len, sub, dist, cross, unit, focal, spot, flyTime, DEG, R, SPAN, ROOM, PAD, RING, ENV, WAYS } = G;
 
 export const ROLL_DT = 0.05, HORIZON = 3;
 // found by measuring thousands of chases
@@ -34,7 +34,7 @@ export const TUNE = {
   duo: 0.85, sure: 16, recall: 30,
   // trapping one: how much the worst ways in count over the rest, how many seconds early is early enough, how long red may stray before it turns in, what being far off costs, from how near to go for
   // the catch, how far ahead to think, how much faster it may be than seen so far, how hard drones turn
-  soft: 1.5, moment: 0.4, front: 14, over: 3, together: 0, trust: 0, meet: 0, near2: 5, soon: 2.5, enough: 1.2, wide: 1.6, pull: 0.05, nearer: 0.4, out: 42, aside: 32, high: 40, grab: 1, ahead: 0.23, extra: 1.07, reach: 0.94, span: 1,
+  soft: 1.5, moment: 0.4, front: 14, over: 3, trust: 0.5, enough: 1.2, wide: 1.6, pull: 0.05, nearer: 0.4, out: 42, aside: 32, high: 40, grab: 1, ahead: 0.23, extra: 1.07, reach: 0.94, span: 1,
   whim: 2.2, turn: 1.3, jink: 9, scare: 8, flee: 1.5, // the guesses: how often and how sharply they change course, how hard, and how they run from a tagger
 };
 const AROUND = [[0, 0, 1], [0, 0, -1]]; for (const e of [-0.6, 0, 0.6]) for (let k = 0; k < 8; k++) { const a = (k * Math.PI) / 4, c = Math.cos(e); AROUND.push([Math.cos(a) * c, Math.sin(a) * c, Math.sin(e)]); }
@@ -615,7 +615,7 @@ export class Brain {
     const V = this.spec.speed, A = this.turnA, n = WHEN.length, T = TUNE.soft, tm = this.tm, late = this.late || 0; let sum = 0; // late: seconds that will have gone by then
     for (let j = 0; j < WAYS.length; j++) {
       let best = Infinity; for (const q of team) for (let k = 0; k < n; k++) { const o = (j * n + k) * 3, m = late + flyTime(q.p, q.v, V, A, x[o], x[o + 1], x[o + 2]) - tm[j * n + k]; if (m < best) best = m; }
-      sum += Math.exp(best / T) + Math.exp(-TUNE.enough / T); // being there long before it is no better than being there well before it
+      sum += (this.odd ? this.odd[j] : 1) * Math.exp(best / T) + Math.exp(-TUNE.enough / T); // being there long before it is no better than being there well before it
     }
     return T * Math.log(sum / WAYS.length);
   }
@@ -631,24 +631,20 @@ export class Brain {
     }
     return { p: e.p, v: e.v, end, who, x, n, show, mean: this.headStart(x, team), open };
   }
-  // also: what else counts, given where it'd be and how fast (see scheme). raw: only which way is downhill, for the first Pincer and for guessing people
-  trap(tr, now, raw, also) {
+  trap(tr, now) {
     const T = TUNE, V = this.spec.speed, at = now + T.ahead, e = this.peek(tr, at), x = this.bolt(e), team = this.pair(at), me = team[0], pal = team[1];
-    const cost = (p, v, far) => { const d = dist(p, e.p); team[0] = { p, v }; return this.headStart(x, team) + (T.pull * d + T.nearer * Math.min(d, far)) / V; };
-    if (raw) { const far = pal ? dist(pal.p, e.p) : Infinity, h = 0.3 * ENV.near; return [0, 1, 2].map((i) => { const a = me.p.slice(), b = me.p.slice(); a[i] += h; b[i] -= h; return (cost(a, me.v, far) - cost(b, me.v, far)) / (2 * h); }); }
     // Try every way to go for a moment, momentum and all: which one leaves the two of them best off by then?
     const s = T.moment, A = this.turnA, ex = e.p.map((q, i) => q + e.v[i] * s), was = this.squeeze ? unit(this.squeeze) : null; if (pal) for (let i = 0; i < 3; i++) pal.p[i] += pal.v[i] * s; const far = pal ? dist(pal.p, ex) : Infinity; let best = 1e9, go = null; this.late = s;
-    // If it just keeps going like this, how close do we get? Being on course to meet it is worth something by itself
-    const roll = this.roll && now - this.rollT < 0.1 ? this.roll : null, met = (p, v) => { if (!roll) return 0; let m = 1e9, w = 0; for (let k = 4; k < roll.length; k += 2) { const t = k * ROLL_DT - T.ahead - s; if (t < 0) continue; const q = roll[k], a = q[0] - p[0] - v[0] * t, b = q[1] - p[1] - v[1] * t, c = q[2] - p[2] - v[2] * t, d = a * a + b * b + c * c; if (d < m) { m = d; w = t; } if (toPad(q) < T.front) break; } return Math.exp(-m / (2 * T.near2 ** 2) - w / T.soon); };
-    const score = (u, pace) => { const w = mul(u, V * pace), dv = sub(w, me.v), ta = len(dv) / A, f = s < ta ? (s * s) / (2 * ta) : s - ta / 2, g = s < ta ? s / ta : 1, p = [0, 1, 2].map((i) => me.p[i] + me.v[i] * s + dv[i] * f), v = me.v.map((q, i) => q + dv[i] * g); if (p[2] < 1.5) return 1e9; team[0] = { p, v }; const d = dist(p, ex); return this.headStart(x, team) + (T.pull * d + T.nearer * Math.min(d, far) + (pal ? T.together * Math.abs(far - d) : 0)) / V + (also ? T.trust * also(p, v, s) : 0) - T.meet * met(p, v); };
-    const L = AROUND.concat([unit(sub(ex, me.p)), unit(sub(PAD, me.p))]); if (this.hit && this.hit.vf) L.push(unit(this.hit.vf)); for (const u of L) { const J = score(u, 1) - (was && dot(u, was) > 0.95 ? 0.03 : 0); if (J < best) { best = J; go = u; } } if (was) { const J = score(was, 1) - 0.03; if (J < best) { best = J; go = was; } }
+    const score = (u, pace) => { const w = mul(u, V * pace), dv = sub(w, me.v), ta = len(dv) / A, f = s < ta ? (s * s) / (2 * ta) : s - ta / 2, g = s < ta ? s / ta : 1, p = [0, 1, 2].map((i) => me.p[i] + me.v[i] * s + dv[i] * f), v = me.v.map((q, i) => q + dv[i] * g); if (p[2] < 1.5) return 1e9; team[0] = { p, v }; const d = dist(p, ex); return this.headStart(x, team) + (T.pull * d + T.nearer * Math.min(d, far)) / V; };
+    const L = AROUND.concat([unit(sub(ex, me.p)), unit(sub(PAD, me.p))]); for (const u of L) { const J = score(u, 1) - (was && dot(u, was) > 0.95 ? 0.03 : 0); if (J < best) { best = J; go = u; } } if (was) { const J = score(was, 1) - 0.03; if (J < best) { best = J; go = was; } }
     let pace = 1; for (const k of [0.15, 0.55]) { const J = score(go, k); if (J < best - 0.02) { best = J; pace = k; } } this.late = 0; return mul(go, V * pace);
   }
 
-  // A person is flying: then it's not every way out that counts but the ones people take. See plan.js
+  // A person is flying: then every way in counts as much as it's likely that people take it. See people.js and plan.js. Never less than a part
+  // of what it would count otherwise, so an unlikely way in doesn't stay wide open
   scheme(tr, now) {
     const at = now + TUNE.ahead, e = this.peek(tr, at), team = this.pair(at), top = Math.max(this.top * TUNE.extra, len(e.v)), P = this.plan; P.guess(e, tr.past || new Past(), top, this.turnR, team, this.turnA, this.book.b);
-    P.think(team, this.turnA, this.trap(tr, now, true), now); const go = this.trap(tr, now, false, (p, v, s) => P.worth(p, v, this.turnA, s)); P.took(team[0], this.turnA, go); return go;
+    this.odd = P.lean(WAYS, TUNE.trust); const go = this.trap(tr, now); this.odd = null; P.took(team, this.turnA, go, now); return go;
   }
 
   // ---- looking ----
