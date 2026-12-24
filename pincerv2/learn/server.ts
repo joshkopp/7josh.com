@@ -23,7 +23,7 @@ const wrong = (f: Flight, rows: number[][]): string => {
     if (q) { const dt = r[0] - q[0]; if (dt < 0.05) return 'times'; if (dt < 0.2) odd += [1, 7].filter((c) => Math.hypot(r[c] - q[c] - r[c + 3] * dt, r[c + 1] - q[c + 1] - r[c + 4] * dt, r[c + 2] - q[c + 2] - r[c + 5] * dt) > 5).length; }
   }
   if (off > 3 + n * 0.05) return 'place';
-  if (odd > n * 0.15) return 'path'; if (rows[0][0] < 2 && pad(rows[0]) < 150) return 'start'; const reach = Math.min(...rows.map((r) => pad(r))); if (f.near < reach - RING - 40 - 60 * Math.max(0, f.secs - last[0])) return 'near'; // it starts far away, and what A saw has to fit how near it says it got
+  if (odd > n * 0.2) return 'path'; if (rows[0][0] < 2 && rows.slice(0, 9).filter((r) => pad(r) < 150).length > 6) return 'start'; const reach = Math.min(...rows.map((r) => pad(r))); if (f.near < reach - RING - 12 - 60 * Math.max(0, f.secs - last[0])) return 'near'; // it starts far away, and what A saw has to fit how near it says it got
   if (f.how === 'caught' && f.secs < 88) { const near = Math.min(...[7, 13].map((c) => Math.hypot(last[1] - last[c], last[2] - last[c + 1], last[3] - last[c + 2]))); if (near > 14 + 110 * (f.secs - last[0])) return 'catch'; } return '';
 };
 async function put(f: Flight, dry: boolean) {
