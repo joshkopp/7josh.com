@@ -190,9 +190,9 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
 <section id="how">
   <h2>How it works</h2>
   <ol class="steps">
-    <li><img src="how/trap.webp" width="900" height="600" loading="lazy" alt="A bubble around red. Its near side is blue and green, its far side red, with lines from red along every way in that’s still open."><h3>1. Shut its ways in</h3><p>Red is faster, so chasing it goes nowhere. But it has to come to the landing spot. All the time they check 44 ways it could get there, and who’d be on each one first. Each flies whichever way leaves red the smallest head start. Nobody tells one to go out and the other to stay back. It just works out like that.</p></li>
+    <li><img src="how/trap.webp" width="900" height="600" loading="lazy" alt="A bubble around red, blue and green wherever A or B can shut a way in, with red lines along the ones that are still open. The landing spot glows next to it."><h3>1. Shut its ways in</h3><p>Red is faster, so chasing it goes nowhere. But it has to come to the landing spot. All the time they check 44 ways it could get there, and who’d be on each one first. Each flies whichever way leaves red the smallest head start. Nobody tells one to go out and the other to stay back. It just works out like that.</p></li>
     <li><img src="how/read.webp" width="900" height="600" loading="lazy" alt="Red through B’s camera, up close, leaning hard to one side"><h3>2. Read it up close</h3><p>Inside 43 m a dodge is too quick to copy, because a camera is 0.1 s late. So they look at what gives it away. A drone has to lean before it turns. It reacts to what it saw a quarter second ago. And it has habits, learned from <span id="seen"></span> moves they watched.</p></li>
-    <li><img src="how/split.webp" width="900" height="600" loading="lazy" alt="Twelve lines fan out from red. Most are blue, some are green, one is still red."><h3>3. Split its futures</h3><p>They play out twelve versions of its next second with real drone physics. Each of them goes for the ones the other can’t get, so together they cover as many as they can. Whoever gets within 3 m fires a net.</p></li>
+    <li><img src="how/split.webp" width="900" height="600" loading="lazy" alt="Right in front of the landing spot, twelve lines fan out from red. Some are blue, some are green, a few are still red."><h3>3. Split its futures</h3><p>They play out twelve versions of its next second with real drone physics. Each of them goes for the ones the other can’t get, so together they cover as many as they can. Whoever gets within 3 m fires a net.</p></li>
   </ol>
   <details class="math">
     <summary>The math, for engineers</summary>
@@ -216,7 +216,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
   <button class="go" id="now">Get past them</button>
 
   <h2>They learn from every flight</h2>
-  <p>When a person is flying, A and B look at 60 ways you could go from where you are, work out how likely each one is, and mind those ways in the most. What they know about people comes from real flights only, and every single one teaches them something.</p>
+  <p>When a person is flying, A and B look at 60 ways you could go from where you are, work out how likely each one is, and mind those ways in the most. What they know about people comes from real flights only, and every single one teaches them something. Whether it also stops more of you, only real flights can tell: in simulations their guesses got better, but not many got through to begin with.</p>
   <p>When yours is over, A goes back through its notes. What did it look like, and where were you a second or two later? That’s all they learn from. What your thumb did is never part of it, only what their cameras saw. Your last eight flights also stay in this browser and count extra, so if you keep flying, they get to know you.</p>
   <div id="better" hidden>
     <p>Before they learn from a flight, they have to guess it. This is how well that goes. Every dot is the average of a stretch of real flights.</p>

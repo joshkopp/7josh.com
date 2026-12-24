@@ -33,9 +33,9 @@ export const TUNE = {
   // remembered for this long)
   duo: 0.85, sure: 16, recall: 30,
   // trapping one: how much the worst ways in count over the rest, how far ahead it tries things out (s), from where on it's too late to stop red (m), how high to stand guard, how far to go by what people
-  // usually do, how much a lost red is drawn to the landing spot, how small a red may get in the picture, how many seconds early is early enough, how long red may stray before it turns in, what being far off costs, from how near to go for
+  // usually do, how much a lost red is drawn to the landing spot, how small a red may get in the picture, when a way counts as shut (m from the landing spot, s to spare), how many seconds early is early enough, how long red may stray before it turns in, what being far off costs, from how near to go for
   // the catch, how far ahead to think, how much faster it may be than seen so far, how hard drones turn
-  soft: 0.8, moment: 0.55, front: 14, over: 3, trust: 0.5, lure: 0.8, come: 0.8, faint: 4, enough: 1.2, wide: 1.6, pull: 0.05, nearer: 0.4, out: 42, aside: 32, high: 40, grab: 1, ahead: 0.23, extra: 1.07, reach: 0.94, span: 1,
+  soft: 0.8, moment: 0.55, front: 14, over: 3, trust: 0.5, lure: 0.8, come: 0.8, faint: 4, late: 70, spare: 0.5, enough: 1.2, wide: 1.6, pull: 0.05, nearer: 0.4, out: 42, aside: 32, high: 40, grab: 1, ahead: 0.23, extra: 1.07, reach: 0.94, span: 1,
   whim: 2.2, turn: 1.3, jink: 9, scare: 8, flee: 1.5, // the guesses: how often and how sharply they change course, how hard, and how they run from a tagger
 };
 const AROUND = [[0, 0, 1], [0, 0, -1]]; for (const e of [-0.6, 0, 0.6]) for (let k = 0; k < 8; k++) { const a = (k * Math.PI) / 4, c = Math.cos(e); AROUND.push([Math.cos(a) * c, Math.sin(a) * c, Math.sin(e)]); }
@@ -631,12 +631,13 @@ export class Brain {
     }
     return T * Math.log(sum / WAYS.length);
   }
-  bubble(tr, now) { // only for drawing it on the page: how far each way out goes before one of us cuts it off, looking 1.7 s ahead
+  bubble(tr, now) { // only for drawing it on the page: how far each way goes before one of us cuts it off, looking 1.7 s ahead. A way counts as shut if one of us can be
+    // on it with time to spare, and before red is nearly there
     const e = this.peek(tr, now), x = this.bolt(e), team = this.pair(now), V = this.spec.speed, A = this.turnA, n = WHEN.length, show = 4, end = [], who = [], tm = this.tm; let open = 0;
     for (let j = 0; j < WAYS.length; j++) {
       let was = 1, cut = null, by = -1;
       for (let k = 0; k < n && by < 0; k++) {
-        let m = Infinity, i = 0; const o = (j * n + k) * 3; team.forEach((q, c) => { const s = flyTime(q.p, q.v, V, A, x[o], x[o + 1], x[o + 2]) - tm[j * n + k]; if (s < m) { m = s; i = c; } });
+        let m = Infinity, i = 0; const o = (j * n + k) * 3; if (Math.hypot(x[o] - PAD[0], x[o + 1] - PAD[1], x[o + 2] - PAD[2]) < TUNE.late) break; team.forEach((q, c) => { const s = flyTime(q.p, q.v, V, A, x[o], x[o + 1], x[o + 2]) - tm[j * n + k] + TUNE.spare; if (s < m) { m = s; i = c; } });
         if (m <= 0) { by = i; if (k <= show) { const f = was / (was - m || 1), a = k ? o - 3 : -1; cut = [0, 1, 2].map((c) => { const p = a < 0 ? e.p[c] : x[a + c]; return p + (x[o + c] - p) * f; }); } } was = m;
       }
       const o = (j * n + show) * 3; end.push(cut || [x[o], x[o + 1], x[o + 2]]); who.push(by < 0 ? -1 : by ? 1 - this.id : this.id); if (by < 0) open++;
