@@ -1,5 +1,5 @@
 // Where to look from: high up, right behind one of ours, or around one that just got caught.
-import { dot, sub, cross, len, dist, unit, clamp, ROOM, SPAN } from './geom.js';
+import { dot, sub, cross, len, dist, unit, clamp, SPAN } from './geom.js';
 const ease = (t) => t * t * (3 - 2 * t); export const step = (a, b, x) => ease(clamp((x - a) / (b - a), 0, 1));
 export const pace = (d) => 0.34 + 0.8 * step(16, 70, d); // slower the closer they get (the film on the home page)
 const turnTo = (a, b, k) => { const w = Math.acos(clamp(dot(a, b), -1, 1)); if (w < 1e-4 || k >= 1) return b.slice(); if (w > 3.05) return turnTo(a, unit(b.map((x, i) => x + [a[1], -a[0], 0.2][i] * 0.2)), k); const s = Math.sin(w), p = Math.sin((1 - k) * w) / s, q = Math.sin(k * w) / s; return unit(a.map((x, i) => x * p + b[i] * q)); };
@@ -22,7 +22,7 @@ export class View {
     const dx = B[0] - A[0], dy = B[1] - A[1], h = Math.hypot(dx, dy); // which way is left to right?
     if (h > 5) { let e = Math.atan2(dx, -dy) - 0.6 * this.tall - this.az; e = Math.atan2(Math.sin(e), Math.cos(e)); const m = fresh ? 9 : 1.0 * dt * clamp((h - 5) / 20, 0.15, 1); this.az += clamp(e * (1 - Math.exp(-dt / 0.55)), -m, m); }
     const deep = this.low + 0.16 * this.tall + 0.07 * step(60, 200, this.D), floor = Math.asin(clamp((9 - this.at[2]) / Math.max(20, this.D), -1, 1)); this.pitch += (-Math.max(deep, floor) - this.pitch) * (1 - Math.exp(-dt / 0.8));
-    this.aim(); const { F, R, U } = this, q = [A, B, this.at, this.at.map((x, i) => clamp(x + this.vel[i] * 0.45, 0, ROOM[i])), ...more].map((p) => { const e = sub(p, this.at); return [dot(e, R), dot(e, U), dot(e, F)]; }), mid = (i) => (Math.min(...q.map((p) => p[i])) + Math.max(...q.map((p) => p[i]))) / 2, w = [mid(0) * 0.72, mid(1) * 0.72];
+    this.aim(); const { F, R, U } = this, q = [A, B, this.at, this.at.map((x, i) => x + this.vel[i] * 0.45), ...more].map((p) => { const e = sub(p, this.at); return [dot(e, R), dot(e, U), dot(e, F)]; }), mid = (i) => (Math.min(...q.map((p) => p[i])) + Math.max(...q.map((p) => p[i]))) / 2, w = [mid(0) * 0.72, mid(1) * 0.72];
     const kc = 1 - Math.exp(-dt / 0.45); for (let i = 0; i < 3; i++) this.off[i] += (R[i] * w[0] + U[i] * w[1] - this.off[i]) * kc;
     const o = [dot(this.off, R), dot(this.off, U)], tx = ((this.box[2] / 2) * this.fit) / this.f, ty = ((this.box[3] / 2) * this.fit) / this.f; let D = near; for (const p of q) D = Math.max(D, Math.abs(p[0] - o[0]) / tx - p[2], Math.abs(p[1] - o[1]) / ty - p[2]);
     this.D += (Math.min(D, 400) - this.D) * (1 - Math.exp(-dt / (D > this.D ? 0.3 : 0.7))); this.eye = this.at.map((x, i) => x + this.off[i] - F[i] * this.D); this.eye[2] = Math.max(4, this.eye[2]);

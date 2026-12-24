@@ -1,6 +1,6 @@
 // What's written over the picture: name tags, lock marks and the numbers in the camera views.
 import { dot, sub, clamp, DEG } from './geom.js';
-export const HUE = ['#6ea8ff', '#3fdca6', '#ff5a45'], BONE = '#eef2f4', NIGHT = 'rgba(7,12,22,'; // blue, green, red
+export const HUE = ['#6ea8ff', '#3fdca6', '#ff5a45'], BONE = '#eef2f4', GOLD = '#ffcc6b', NIGHT = 'rgba(7,12,22,'; // blue, green, red
 export const font = (px, bold) => `${bold ? 700 : 400} ${px}px B612, "DejaVu Sans", Verdana, sans-serif`;
 export function text(g, s, x, y, px, c = BONE, align = 'left', bold = false) { g.font = font(px, bold); g.textAlign = align; g.lineJoin = 'round'; g.lineWidth = 3.2; g.strokeStyle = NIGHT + '.62)'; g.strokeText(s, x, y); g.fillStyle = c; g.fillText(s, x, y); }
 const path = (g, P) => { g.beginPath(); P.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); };
@@ -19,6 +19,8 @@ export function lock(g, s, r, has, say, low) {
 export function aim(g, s, r, has, d, closing, low) {
   lock(g, s, r, has, '', low); const x = s[0], y = low ? s[1] + r + 24 : s[1] - r - 27, to = Math.round(Math.abs(closing)); text(g, `${d < 10 ? d.toFixed(1) : Math.round(d)} m`, x, y, 20, BONE, 'center', true); text(g, to < 2 ? 'keeping up' : closing > 0 ? `closing in, ${to} m/s` : `getting away, ${to} m/s`, x, y + 17, 12, BONE, 'center');
 }
+// the landing spot: a mark that hangs over it, and how far it is
+export function goal(g, s, say) { const [x, y] = s; g.fillStyle = GOLD; g.strokeStyle = NIGHT + '.6)'; g.lineWidth = 3; g.lineJoin = 'round'; g.beginPath(); g.moveTo(x, y - 4); g.lineTo(x - 8, y - 17); g.lineTo(x + 8, y - 17); g.closePath(); g.stroke(); g.fill(); text(g, say, x, y - 24, 14, GOLD, 'center', true); }
 // something that's out of the picture: an arrow at the edge, pointing to it. box: the part of the picture nothing covers. e: where it is, seen from the camera. k0: how big. clear: boxes to stay out of. taken: where the other arrows are
 export function edge(g, box, e, c, letter, say, k0 = 1, clear = [], taken = []) {
   const l = Math.hypot(e[0], e[1]) || 1, u = e[0] / l, v = -e[1] / l, cx = box[0] + box[2] / 2, cy = box[1] + box[3] / 2, k = Math.min((box[2] / 2 - 26) / Math.max(1e-6, Math.abs(u)), (box[3] / 2 - 22) / Math.max(1e-6, Math.abs(v))), z = 10 * k0, side = Math.abs(u) > Math.abs(v) * 0.6; let x = cx + u * k, y = cy + v * k; for (const q of clear) if (x > q[0] - 34 && x < q[0] + q[2] + 34 && y > q[1] - 34 && y < q[1] + q[3] + 34) y = q[1] + q[3] / 2 > cy ? q[1] - 34 : q[1] + q[3] + 34;

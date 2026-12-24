@@ -16,7 +16,7 @@
 //     has nothing left at 1.10 times its own pitch, and that's carried over to this one's pitch
 //   mass, inertia, motor lag: about those of the drone in the NeuroBEM paper (0.77 kg, 2.5/2.1/4.3 g m^2, 33 ms)
 //   rotor drag: Faessler, Franchi and Scaramuzza measured 0.24 to 0.54 per second on a 610 g racer with 6 inch props
-//   CdA: nobody publishes this for a racing quad. 140 cm^2 flat on makes it top out at 57 m/s (205 km/h), about what a slim racer does
+//   CdA: nobody publishes this for a racing quad. 140 cm^2 flat on makes it top out at 55 m/s (198 km/h), about what a slim racer does
 export const g = 9.81, SUB = 4, RHO = 1.225; // SUB: physics steps per game tick
 export const DROP = 0.85; // upright, the flight controller keeps the props turning, so it never falls harder than this many g
 export const BODY = {

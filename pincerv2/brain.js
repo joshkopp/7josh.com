@@ -16,7 +16,7 @@ const { clamp, dot, len, sub, dist, cross, unit, focal, spot, flyTime, DEG, R, S
 
 export const ROLL_DT = 0.05, HORIZON = 3;
 // found by measuring thousands of chases
-const TUNE = {
+export const TUNE = {
   // reading the roll: how much the push follows it, how much throttle comes with it (m/s^2 per rad/s), how long one lasts, how suddenly one starts
   swing: 0.78, gas: 3.2, tu: 0.11, tr: 0.13, qr: 138,
   // path filter: how hard drones push around and for how long, how far to trust the lean, how odd a sighting may be and still count as the same drone
@@ -34,13 +34,12 @@ const TUNE = {
   duo: 0.85, sure: 16, recall: 30,
   // trapping one: how much the worst ways in count over the rest, how many seconds early is early enough, how long red may stray before it turns in, what being far off costs, from how near to go for
   // the catch, how far ahead to think, how much faster it may be than seen so far, how hard drones turn
-  soft: 1.5, enough: 1.2, wide: 1.6, pull: 0.2, nearer: 0.8, grab: 1, ahead: 0.23, extra: 1.07, reach: 0.94, span: 1,
+  soft: 1.5, enough: 1.2, wide: 1.6, pull: 0.2, nearer: 0.8, out: 42, aside: 32, high: 40, grab: 1, ahead: 0.23, extra: 1.07, reach: 0.94, span: 1,
   whim: 2.2, turn: 1.3, jink: 9, scare: 8, flee: 1.5, // the guesses: how often and how sharply they change course, how hard, and how they run from a tagger
 };
 const AROUND = [[0, 0, 1], [0, 0, -1]]; for (const e of [-0.6, 0, 0.6]) for (let k = 0; k < 8; k++) { const a = (k * Math.PI) / 4, c = Math.cos(e); AROUND.push([Math.cos(a) * c, Math.sin(a) * c, Math.sin(e)]); }
 // the moments ahead at which somebody might be at the end of one of those ways first
 const WHEN = [0.25, 0.5, 0.8, 1.2, 1.7, 2.3, 3, 4, 5.5, 7.5, 10]; // s
-const POSTS = [[42, -32, 40], [42, 32, 40]].map((d) => PAD.map((x, i) => x + d[i])); // where they wait when there's nothing about
 const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 const mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
 const side = (u) => { const a = unit(cross(u, Math.abs(u[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0])); return [a, cross(u, a)]; };
@@ -201,6 +200,7 @@ export class Brain {
   tick(self, pictures, radio, clicks) {
     this.self = self; const now = self.t, out = []; if (self.total > this.count) { const k = (self.total - this.count) / this.odds.length; this.odds = this.odds.map((x) => x + k); this.count = self.total; } // told that another one is up, not where
     this.nav.feel(now, self.imu, self.fixes); if (this.tell) this.feelRoll();
+    if (self.news) this.gone(self.news, now); // one is home, or its battery is empty
     if (clicks) this.around = now + TUNE.around;
     for (let i = 0; i < clicks; i++) { const m = { kind: 'tag', p: this.nav.p.slice(), t: now }; this.gone(m.p, now); if (this.share) this.again.push({ m, left: 6, at: now }); }
     for (const q of this.again) if (q.left && now >= q.at) { out.push(q.m); q.left--; q.at = now + 0.07; } // the radio loses things, so it says so a few times
@@ -522,7 +522,7 @@ export class Brain {
   }
   search(mate) {
     const now = this.self.t, { p: pos } = this.nav; this.mode = 'search'; this.roll = null; this.hit = null;
-    if (!this.tracks.some((tr) => tr.conf)) { this.aim = POSTS[this.id]; return; } // nothing about: wait in front of the landing spot
+    if (!this.tracks.some((tr) => tr.conf)) { this.aim = [PAD[0] + TUNE.out, PAD[1] + (this.id ? 1 : -1) * TUNE.aside, PAD[2] + TUNE.high]; return; } // nothing about: wait in front of the landing spot
     if (now < this.searchAt && this.aim) return;
     this.searchAt = now + 0.4; const range = (focal(this.spec.cam.px, this.spec.cam.fov / Math.min(2, this.spec.cam.zoom)) * SPAN) / 3.5; let best = -Infinity; const big = Math.max(...this.odds), all = this.odds.reduce((a, b) => a + b, 0) || 1;
     this.cells.forEach((v, j) => {

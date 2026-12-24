@@ -7,12 +7,12 @@ const put = (g, s, x, y, px, c = BONE, align = 'left', bold = false) => { g.font
 
 // ---------------- how far off is each of them? ----------------
 // Far on the left, a catch on the right. In between is the line where trapping stops and reading starts
-const FAR = 200, TAG = 3, along = (d) => clamp(Math.log(FAR / Math.max(d, TAG)) / Math.log(FAR / TAG), 0, 1);
+const FAR = 400, TAG = 3, along = (d) => clamp(Math.log(FAR / Math.max(d, TAG)) / Math.log(FAR / TAG), 0, 1);
 export function track(c, s) { // s: { d: [A's, B's], phase, words, read: where that line is, in meters }
   const [g, w, h] = fit(c); if (w < 40) return; const L = 1, R = w - 1, x = (d) => L + (R - L) * along(d), y = h / 2 + 2, m = x(s.read), now = s.phase === 'tell' ? 1 : s.phase === 'trap' ? 0 : -1;
   [[L, m - 1.5], [m + 1.5, R]].forEach(([a, b], i) => { g.fillStyle = now === i ? 'rgba(238,242,244,.92)' : DIM + '.22)'; g.fillRect(a, y - 1.5, b - a, 3); });
   put(g, s.words[0], L, 13, 14, now === 0 ? BONE : DIM + '.66)', 'left', now === 0); put(g, s.words[1], m + 1.5, 13, 14, now === 1 ? BONE : DIM + '.66)', 'left', now === 1);
-  for (const d of [100, s.read, s.read > 40 ? 20 : 15, s.read > 40 ? 10 : 8]) { g.fillStyle = DIM + '.5)'; g.fillRect(x(d) - 0.5, y + 4, 1, 5); put(g, String(d), x(d), h - 2, 12, DIM + '.72)', 'center'); } put(g, '3 m', R, h - 2, 12, DIM + '.72)', 'right');
+  for (const d of [200, 100, s.read, s.read > 40 ? 20 : 15, s.read > 40 ? 10 : 8]) { g.fillStyle = DIM + '.5)'; g.fillRect(x(d) - 0.5, y + 4, 1, 5); put(g, String(d), x(d), h - 2, 12, DIM + '.72)', 'center'); } put(g, '3 m', R, h - 2, 12, DIM + '.72)', 'right');
   s.d.forEach((d, i) => { if (d === null) return; const X = clamp(x(d), 9, w - 9); g.beginPath(); g.moveTo(X, y); g.lineTo(X - 8, y + (i ? 15 : -15)); g.lineTo(X + 8, y + (i ? 15 : -15)); g.closePath(); g.fillStyle = HUE[i]; g.strokeStyle = '#0b1220'; g.lineWidth = 3; g.stroke(); g.fill(); });
 }
 
@@ -44,16 +44,18 @@ export function dial(c, s) { // s: { v, trap: the bubble or null, a: how much of
 }
 
 // ---------------- meanwhile, the first Pincer ----------------
-export function race(c, s) { // s: { t, rows: [[{ at, by }], [...]] }
-  const [g, w, h] = fit(c); if (w < 20) return; const span = Math.max(60, s.t), y = [h * 0.25, h * 0.75]; s.rows.forEach((L, i) => { g.fillStyle = DIM + '.22)'; g.fillRect(0, y[i] - 1, w, 2); const X = (s.t / span) * w; g.fillStyle = DIM + '.6)'; g.fillRect(0, y[i] - 1, X, 2); for (const k of L) { const x = (k.at / span) * w; g.fillStyle = HUE[k.by]; g.fillRect(x - 1.5, y[i] - 8, 3, 16); } });
+export function race(c, s) { // s: { t, rows: [[{ at, by, how }], [...]] }. A bar is a catch, a red dot is one that got through
+  const [g, w, h] = fit(c); if (w < 20) return; const span = Math.max(60, s.t), y = [h * 0.25, h * 0.75]; s.rows.forEach((L, i) => { g.fillStyle = DIM + '.22)'; g.fillRect(0, y[i] - 1, w, 2); const X = (s.t / span) * w; g.fillStyle = DIM + '.6)'; g.fillRect(0, y[i] - 1, X, 2); for (const k of L) { const x = (k.at / span) * w; if (k.how === 'home') { g.fillStyle = HUE[2]; g.beginPath(); g.arc(x, y[i], 5.5, 0, TAU); g.fill(); } else if (k.how === 'caught') { g.fillStyle = HUE[k.by]; g.fillRect(x - 1.5, y[i] - 8, 3, 16); } } });
 }
 
 // ---------------- you and everybody before you ----------------
-// How many real flights lasted how long, one bar a second. The bright ones were over sooner than yours. all: see lasts() in memory.js, mine: your time or null
+// How near to the landing spot real people got, one bar every 20 m, the ones that made it on the right. The bright ones didn't get as far as you.
+// all: meters that were left, 0 for the ones that landed. mine: yours, or null
 export function compare(c, all, mine) {
-  const [g, w, h] = fit(c), n = 30, H = Array(n).fill(0); if (w < 40) return; for (const t of all) H[Math.min(n - 1, Math.floor(Math.abs(t) / 10))]++; const you = mine != null, top = Math.max(...H), base = h - 20, k = w / n, x = Math.min(mine || 0, n) * k, X = clamp(x, 1.5, w - 1.5);
-  H.forEach((m, i) => { const l = Math.max(m ? 2 : 0, (m / top) * (base - 24)); g.fillStyle = !you || i + 0.5 < mine ? 'rgba(238,242,244,.88)' : DIM + '.34)'; g.beginPath(); g.roundRect(i * k + 1, base - l, k - 2, l, [Math.min(2, l), Math.min(2, l), 0, 0]); g.fill(); }); g.fillStyle = DIM + '.4)'; g.fillRect(0, base, w, 1);
-  for (let t = 0; t <= n; t += 10) put(g, t < n ? String(t) : w < 280 ? '30+ s' : '30 s or more', t * k, h - 3, 12.5, DIM + '.8)', t === 0 ? 'left' : t === n ? 'right' : 'center');
-  const who = `${all.length.toLocaleString('en-US')} real flights`; g.font = font(12.5); if (!you || X + 22 < w - g.measureText(who).width) put(g, who, w, 11, 12.5, DIM + '.8)', 'right'); if (!you) return;
+  const [g, w, h] = fit(c), n = 19, H = Array(n + 1).fill(0); if (w < 40) return; const bin = (m) => (m <= 0 ? n : clamp(n - 1 - Math.floor(m / 20), 0, n - 1)); for (const m of all) H[bin(m)]++;
+  const you = mine != null ? bin(mine) : -1, top = Math.max(...H), base = h - 20, end = Math.max(26, w * 0.09), k = (w - end - 8) / n, at = (i) => (i === n ? w - end : i * k);
+  H.forEach((m, i) => { const l = Math.max(m ? 2 : 0, (m / top) * (base - 24)), wide = i === n ? end : k - 2; g.fillStyle = i === n ? 'rgb(255,204,107)' : you < 0 || i <= you ? 'rgba(238,242,244,.88)' : DIM + '.34)'; g.beginPath(); g.roundRect(at(i) + (i === n ? 0 : 1), base - l, wide, l, [Math.min(2, l), Math.min(2, l), 0, 0]); g.fill(); }); g.fillStyle = DIM + '.4)'; g.fillRect(0, base, w, 1);
+  for (const m of [300, 200, 100]) put(g, m === 300 ? '300 m to go' : String(m), (n - m / 20) * k, h - 3, 12.5, DIM + '.8)', 'center'); put(g, w < 300 ? 'in' : 'landed', w, h - 3, 12.5, DIM + '.8)', 'right');
+  const X = you < 0 ? 0 : at(you) + (you === n ? end : k) / 2, who = `${all.length.toLocaleString('en-US')} real flights`; g.font = font(12.5); if (you < 0 || X - 22 > g.measureText(who).width) put(g, who, 0, 11, 12.5, DIM + '.8)'); if (you < 0) return;
   g.fillStyle = HUE[2]; g.fillRect(X - 1.5, 16, 3, base - 16); const left = X > w - 24 ? 'right' : X < 14 ? 'left' : 'center'; put(g, 'you', left === 'right' ? w : left === 'left' ? 0 : X, 11, 13, BONE, left, true);
 }

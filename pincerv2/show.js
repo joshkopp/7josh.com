@@ -1,5 +1,5 @@
-// What gets drawn around the drones: their trails, the piece of sky they may use, red's ways out and its futures. Shared by this page and the little film on the home page.
-import { ROOM, TAU, WAYS, clamp, dot, cross, unit, sub, len, mulberry32 } from './geom.js';
+// What gets drawn around the drones: their trails, the landing spot, red's ways out and its futures. Shared by this page and the little film on the home page.
+import { PAD, RING, TAU, WAYS, clamp, dot, cross, unit, sub, len, mulberry32 } from './geom.js';
 import { grown } from './scene.js';
 import { step } from './view.js';
 
@@ -9,20 +9,15 @@ export const mat = ([w, x, y, z]) => [1 - 2 * (y * y + z * z), 2 * (x * y - w * 
 export const blend = (a, b, u) => { const s = a.q[0] * b.q[0] + a.q[1] * b.q[1] + a.q[2] * b.q[2] + a.q[3] * b.q[3] < 0 ? -1 : 1, q = a.q.map((x, k) => x + (b.q[k] * s - x) * u), l = Math.hypot(...q); return { p: a.p.map((x, k) => x + (b.p[k] - x) * u), m: mat(q.map((x) => x / l)) }; };
 export const craft = (n, i, t, big = 1) => ({ p: n.p, m: n.m, c: LED[i], on: 1, shape: i < 2 ? 0 : 1, big, flash: (t + i * 0.37) % 1.3 < 0.07 ? 1 : 0 }); // big: how much bigger than usual this one was built
 
-const EDGES = []; for (let a = 0; a < 3; a++) for (const u of [0, 1]) for (const v of [0, 1]) { const p = [0, 0, 0], b = (a + 1) % 3, c = (a + 2) % 3; p[b] = u * ROOM[b]; p[c] = v * ROOM[c]; const q = p.slice(); q[a] = ROOM[a]; EDGES.push([p, q, a < 2 && p[2] === 0]); }
-const RING = Array.from({ length: 25 }, (_, i) => [Math.cos((i * TAU) / 24), Math.sin((i * TAU) / 24)]);
-export const fence = (S) => { for (const [p, q, low] of EDGES) S.line([p, p.map((x, i) => (x + q[i]) / 2), q], 1, [0.62, 0.72, 0.86], low ? 0.30 : 0.13); };
-export function below(S, p, c) { const z = clamp(p[2] * 0.03, 1, 2.4); S.line([p, [p[0], p[1], 0]], 1, c, (u) => 0.34 - 0.2 * u); S.line(RING.map(([x, y]) => [p[0] + x * z, p[1] + y * z, 0.1]), 1.2, c, 0.55); } // how high is it? A line down to the ground
-// The sky has an edge, and nobody can fly past it. For whoever flies by hand it shows up as a net of lines, brighter the closer it gets
-export function rim(S, p) {
-  const far = 42, gap = 7; for (let a = 0; a < 3; a++) for (const end of a === 2 ? [ROOM[2]] : [0, ROOM[a]]) {
-    const k = step(70, 12, Math.abs(end - p[a])); if (k < 0.02) continue;
-    for (const [u, w] of [[(a + 1) % 3, (a + 2) % 3], [(a + 2) % 3, (a + 1) % 3]]) for (let i = Math.ceil(Math.max(0, p[u] - far) / gap); i * gap <= Math.min(ROOM[u], p[u] + far); i++) {
-      const x = i * gap, l = Math.sqrt(Math.max(0, far * far - (x - p[u]) ** 2)), lo = Math.max(0, p[w] - l), hi = Math.min(ROOM[w], p[w] + l); if (hi - lo < 2) continue;
-      S.line(Array.from({ length: 9 }, (_, n) => { const q = [0, 0, 0]; q[a] = end; q[u] = x; q[w] = lo + ((hi - lo) * n) / 8; return q; }), 1.2, [0.62, 0.72, 0.86], (t) => 0.62 * k * Math.max(0, 1 - Math.hypot(x - p[u], lo + (hi - lo) * t - p[w]) / far));
-    }
-  }
+const LOOP = Array.from({ length: 25 }, (_, i) => [Math.cos((i * TAU) / 24), Math.sin((i * TAU) / 24)]);
+export const GOLD = [1, 0.8, 0.42]; // the landing spot
+// The landing spot: a ring of light on the ground, as wide as red has to get, and a beam you can see from far away. t: s, k: how bright
+export function pad(S, t, k = 1) {
+  const u = (t * 0.45) % 1; for (const [r, w, a] of [[RING, 2.4, 0.95], [RING * (1 - u), 1.4, 0.6 * u * (1 - u) * 4], [RING * 0.32, 1.6, 0.6]]) S.line(LOOP.map(([x, y]) => [PAD[0] + x * r, PAD[1] + y * r, 0.25]), w, GOLD, a * k);
+  for (let i = 0; i < 24; i += 3) { const [x, y] = LOOP[i]; S.line([0, 6, 14, 26].map((z) => [PAD[0] + x * RING, PAD[1] + y * RING, z]), 1.1, GOLD, (q) => 0.42 * k * (1 - q) ** 1.5); }
+  S.line([0, 25, 60, 110].map((z) => [PAD[0], PAD[1], z]), 3, GOLD, (q) => 0.5 * k * (1 - q)); S.glow([PAD[0], PAD[1], 0.6], 5, GOLD, 0.75, 0.55 * k);
 }
+export function below(S, p, c) { const z = clamp(p[2] * 0.03, 1, 2.4); S.line([p, [p[0], p[1], 0]], 1, c, (u) => 0.34 - 0.2 * u); S.line(LOOP.map(([x, y]) => [p[0] + x * z, p[1] + y * z, 0.1]), 1.2, c, 0.55); } // how high is it? A line down to the ground
 // newest first. eye: where the camera is, if a trail shouldn't run right through it
 export const trail = (S, L, c, eye) => { const n = L.length - 1, k = eye && L.map((p) => step(3, 13, len(sub(p, eye)))); S.line(L, (u) => 3 - 2.3 * u, c, (u) => 0.85 * (1 - u) ** 1.5 * (k ? k[Math.round(u * n)] : 1)); };
 // Dust and seeds hanging in the evening air. They stay where they are, so the faster the camera goes, the longer the streaks

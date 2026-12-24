@@ -66,7 +66,7 @@ export class Sim {
   }
   // a red is done. how: 'caught', 'home' or 'flat' (its battery is)
   end(b, how, by = -1) {
-    const now = this.t, x = { s: now - b.upAt, by, at: now, how, from: b.from, nearest: b.nearest, left: b.drone.left, w: b.w, id: b.id }; b.kind = 'out'; b.tagT = now; b.by = by; b.how = how; b.drone.on = false; this.over.push(x); if (how === 'caught') this.took.push(x); if (!this.stick) this.queue.push(now + 1.6);
+    const now = this.t, x = { s: now - b.upAt, by, at: now, how, from: b.from, nearest: b.nearest, left: b.drone.left, w: b.w, id: b.id }; b.kind = how === 'home' ? 'safe' : 'out'; b.tagT = now; b.by = by; b.how = how; b.drone.on = how === 'home'; this.over.push(x); if (how === 'caught') this.took.push(x); else for (const t of this.balls) if (t.kind === 'tagger') t.news = b.p.slice(); if (!this.stick) this.queue.push(now + (how === 'home' ? 5 : 1.6)); // A and B get told when one is home or out of battery
   }
   // p and v belong to the drone's rigid body: the game only ever reads them
   fly(b, p, yaw) { b.drone = new Drone(p, yaw, b.kind === 'tagger' ? this.set : b.set || (b.set = this.build())); b.size = b.drone.set.size; b.p = b.drone.p; b.v = b.drone.v; b.want = [0, 0, 0]; }
@@ -81,6 +81,10 @@ export class Sim {
       const d = dist(b.p, q.p), s = b.saw[c.id]; if (d > reach || G.blocked(this.sight, b.p, q.p)) continue;
       if ((s && now - s.t < 0.8) || b.rng() < 0.05 + 0.6 * (1 - d / reach)) b.saw[c.id] = { p: q.p.slice(), v: q.v.slice(), t: now };
     }
+  }
+  // it made it. From here its autopilot brakes and sets it down in the middle, with the same motors as before
+  settle(b) {
+    const e = sub([PAD[0], PAD[1], PAD[2] + 0.3], b.p), h = Math.hypot(e[0], e[1]), sp = Math.min(22, Math.sqrt(2 * 7 * h)), k = h > 0.05 ? sp / h : 0, z = h > 5 ? 5 - b.p[2] : e[2]; b.want = [e[0] * k, e[1] * k, clamp(z * 1.5, -5, 8)]; if (h < 0.7 && b.p[2] < 0.4) { b.drone.on = false; b.kind = 'out'; b.downT = this.t; }
   }
   pilot(b, dt) {
     if (this.stick) { const { go, speed } = this.stick, sp = speed * this.o.red; b.want = [go[0] * sp, go[1] * sp, clamp(go[2] * sp, -0.5 * this.o.red, 0.67 * this.o.red)]; return; } // a person is flying it (see stick.js). Same motors, same limits
@@ -100,10 +104,10 @@ export class Sim {
     const cam = this.spec.cam, ax = G.camAxes(me.dir), f = G.focal(cam.px, me.fov), n = me.n++, dets = [], half = cam.px / 2;
     const was = me.lastLook || { p: me.p, dir: me.dir }, wax = G.camAxes(was.dir);
     for (const b of this.balls) {
-      if (b === me || b.kind === 'out') continue;
+      if (b === me || b.kind === 'out' || b.kind === 'safe') continue;
       const q = G.toPicture(me.p, me.dir, me.fov, b.p, ax); if (Math.abs(q.x) > 1 || Math.abs(q.y) > 1 || G.blocked(this.sight, me.p, b.p)) continue;
       const u = unit(sub(b.p, me.p));
-      if (this.balls.some((o) => { if (o === me || o === b || o.kind === 'out') return false; const e = sub(o.p, me.p), al = dot(e, u); return al > 0 && al < q.d - R && Math.sqrt(Math.max(0, dot(e, e) - al * al)) < R * 0.9; })) continue;
+      if (this.balls.some((o) => { if (o === me || o === b || o.kind === 'out' || o.kind === 'safe') return false; const e = sub(o.p, me.p), al = dot(e, u); return al > 0 && al < q.d - R && Math.sqrt(Math.max(0, dot(e, e) - al * al)) < R * 0.9; })) continue;
       const r = mulberry32(seedOf(this.o.seed, me.id, n, b.id)), up = [b.drone.R[2], b.drone.R[5], b.drone.R[8]];
       // the wider side of the box around it, for a flat disc of props tilted this way
       const px = (f * SPAN * b.size * Math.sqrt(1 - Math.min(dot(up, ax.right) ** 2, dot(up, ax.up) ** 2))) / q.d;
@@ -159,12 +163,12 @@ export class Sim {
       if (now >= b.next) { this.shoot(b); b.next += 1 / cam.fps; if (b.next < now) b.next = now; }
       const pics = [], mail = []; while (b.film.length && b.film[0].at <= now) pics.push(b.film.shift());
       this.air = this.air.filter((m) => { if (m.to !== b.id || m.at > now) return true; mail.push(m.msg); return false; });
-      const self = Object.assign({ t: now, dir: b.dir.slice(), fov: b.fov, total: this.total, done: this.over.length }, this.feel(b, dt)), cmd = b.brain.tick(this.o.strict ? freeze(self) : self, pics, mail, b.bumps); b.bumps = 0; b.cmd = cmd;
+      const self = Object.assign({ t: now, dir: b.dir.slice(), fov: b.fov, total: this.total, news: b.news || null }, this.feel(b, dt)); b.news = null; const cmd = b.brain.tick(this.o.strict ? freeze(self) : self, pics, mail, b.bumps); b.bumps = 0; b.cmd = cmd;
       const q = this.airRng, w = this.o.radio; if (now > this.deaf && q() < w.cuts * dt) this.deaf = now + w.out * q(); // now and then the link is gone for a moment
       for (const m of cmd.send) if (now > this.deaf && q() >= w.loss) this.air.push({ at: now + w.delay + w.jitter * q(), to: 1 - b.id, msg: (this.o.strict ? freeze : (x) => x)(copy(Object.assign({}, m, { from: b.id }))) });
     }
     for (const b of B) {
-      if (b.kind === 'red') this.pilot(b, dt);
+      if (b.kind === 'red') this.pilot(b, dt); else if (b.kind === 'safe') this.settle(b);
       else if (b.kind === 'tagger') {
         // its brain asks for a push in some direction. Nobody gets past their top speed.
         const v = b.v, sp = len(v), kv = b.drone.kv, a = b.cmd.acc.slice();
@@ -175,7 +179,7 @@ export class Sim {
       this.move(b, dt);
     }
     for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) {
-      const a = B[i], b = B[j]; if (a.kind === 'out' || b.kind === 'out') continue;
+      const a = B[i], b = B[j]; if (a.kind === 'out' || b.kind === 'out' || a.kind === 'safe' || b.kind === 'safe') continue;
       const ex = b.p[0] - a.p[0], ey = b.p[1] - a.p[1], ez = b.p[2] - a.p[2], d2 = ex * ex + ey * ey + ez * ez, lim = a.kind !== b.kind ? G.ENV.tag : 2 * R + 0.01; if (d2 >= lim * lim) continue;
       const e = [ex, ey, ez], d = Math.sqrt(d2), n = d > 1e-6 ? e.map((x) => x / d) : [0, 0, 1], push = Math.max(0, 2 * R - d) / 2, vr = d < 2 * R + 0.01 ? dot(sub(b.v, a.v), n) : 0;
       for (let k = 0; k < 3; k++) { a.p[k] -= n[k] * push; b.p[k] += n[k] * push; if (vr < 0) { a.v[k] += 0.65 * vr * n[k]; b.v[k] -= 0.65 * vr * n[k]; } }

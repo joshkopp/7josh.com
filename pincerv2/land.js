@@ -1,7 +1,7 @@
 // The place under the sky: a flying field, with farms, hedges, woods, lanes and a river around it. Grown from a seed, so it's the same every time.
-import { mulberry32, ROOM } from './geom.js';
+import { mulberry32, PAD, RING, ROOM } from './geom.js';
 export const MID = [ROOM[0] / 2, ROOM[1] / 2], CLOSE = 1024, WIDE = 8192; // m: the middle of it, and how much the two maps show
-export const PADS = [[30, 78], [30, 182]], BASE = [-38, 130]; // where blue and green took off, and where their pilot has parked
+export const PADS = [[62, 98], [62, 162]], BASE = [-38, 130]; // where blue and green took off, and where their pilot has parked
 const FIELD = [[-96, -84], [508, -70], [520, 338], [-82, 350]]; // mown grass, nothing taller than a drone can clear
 
 const area = (P) => { let s = 0; P.forEach((p, i) => { const q = P[(i + 1) % P.length]; s += p[0] * q[1] - q[0] * p[1]; }); return Math.abs(s) / 2; };
@@ -59,6 +59,7 @@ export function chart(c, L, size) {
   g.lineCap = 'round'; for (const { s, w } of L.roads) { const lane = w < 5; g.beginPath(); g.moveTo(X(s[0][0]), Y(s[0][1])); g.lineTo(X(s[1][0]), Y(s[1][1])); g.strokeStyle = 'rgba(92,100,62,.9)'; g.lineWidth = (w + 4) * k; g.stroke(); g.strokeStyle = lane ? '#8d7f63' : '#5f6063'; g.lineWidth = Math.max(lane ? 0.9 : 1.6, w * k); g.stroke(); if (fine && !lane) { g.setLineDash([3 * k, 6 * k]); g.strokeStyle = 'rgba(214,212,200,.8)'; g.lineWidth = 0.35 * k; g.lineCap = 'butt'; g.stroke(); g.setLineDash([]); g.lineCap = 'round'; } }
   const T = fine ? [L.trees] : [L.trees, L.far]; for (const A of T) for (let i = 0; i < A.length; i += 4) { const x = X(A[i]), y = Y(A[i + 1]), q = A[i + 2] * (fine ? 0.62 : 0.46) * k; g.fillStyle = fine ? 'rgba(24,30,20,.34)' : 'rgba(34,46,28,.8)'; g.beginPath(); g.arc(x, y, Math.max(0.8, q), 0, 6.283); g.fill(); }
   if (!fine) { for (const { s: [p, q], full } of L.hedges) { g.beginPath(); g.moveTo(X(p[0]), Y(p[1])); g.lineTo(X(q[0]), Y(q[1])); g.strokeStyle = `rgba(38,50,30,${0.35 + full * 0.5})`; g.lineWidth = 1.1; g.stroke(); } for (const f of L.fields) if (f.kind === 'wood') { path(f.P); g.closePath(); g.fillStyle = 'rgba(34,46,28,.85)'; g.fill(); } }
+  if (fine) { const [x, y] = [X(PAD[0]), Y(PAD[1])], ring = (r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r * k, 0, 6.283); g.fill(); }; ring(RING + 0.6, '#e9e6da'); ring(RING, '#3c4048'); ring(RING * 0.62, '#e9e6da'); ring(RING * 0.57, '#3c4048'); g.strokeStyle = '#e9e6da'; g.lineWidth = 1.1 * k; g.beginPath(); for (const s of [-1.9, 1.9]) { g.moveTo(x - 2.8 * k, y + s * k); g.lineTo(x + 2.8 * k, y + s * k); } g.moveTo(x, y - 1.9 * k); g.lineTo(x, y + 1.9 * k); g.stroke(); } // the landing spot
   if (fine) PADS.forEach(([x, y]) => { g.lineWidth = 1.2 * k; g.fillStyle = '#c9602a'; g.beginPath(); g.arc(X(x), Y(y), 5 * k, 0, 6.283); g.fill(); g.strokeStyle = '#e9e6da'; g.beginPath(); g.arc(X(x), Y(y), 4 * k, 0, 6.283); g.stroke(); g.beginPath(); for (const s of [-1.3, 1.3]) { g.moveTo(X(x + s), Y(y - 1.9)); g.lineTo(X(x + s), Y(y + 1.9)); } g.moveTo(X(x - 1.3), Y(y)); g.lineTo(X(x + 1.3), Y(y)); g.stroke(); });
   for (let i = 0; i < L.houses.length; i += 8) { const [x, y, a, , w, l] = L.houses.slice(i, i + 8); g.save(); g.translate(X(x), Y(y)); g.rotate(a); g.fillStyle = 'rgba(26,26,24,.55)'; g.fillRect((-l / 2 - 1.4) * k, (-w / 2 - 1.4) * k, (l + 2.8) * k, (w + 2.8) * k); g.restore(); }
   return c;

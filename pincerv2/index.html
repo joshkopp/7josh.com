@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Pincer V2 | 7josh</title>
-<meta name="description" content="Two drones work together to catch a faster one, live in your browser. Fly it yourself and try to escape. Real quadcopter physics, and all they get is their own cameras, sensors and a radio.">
+<meta name="description" content="Two drones guard a landing spot from a faster one, live in your browser. Fly it yourself and try to get past them. Physics from measured motors and props, and all they get is their own cameras, sensors and a radio.">
 <link rel="canonical" href="https://7josh.com/pincerv2/">
 <meta name="theme-color" content="#0b1220">
 <meta name="color-scheme" content="dark">
@@ -14,7 +14,7 @@
 <meta property="og:url" content="https://7josh.com/pincerv2/">
 <meta property="og:title" content="Pincer V2">
 <meta property="og:site_name" content="7josh">
-<meta property="og:description" content="Two drones work together to catch a faster one, live in your browser. Fly it yourself and try to escape.">
+<meta property="og:description" content="Two drones guard a landing spot from a faster one, live in your browser. Fly it yourself and try to get past them.">
 <meta property="og:image" content="https://7josh.com/pincerv2/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -43,6 +43,9 @@
 <link rel="modulepreload" href="./results.js">
 <link rel="modulepreload" href="./sound.js">
 <link rel="modulepreload" href="./escape.js">
+<link rel="modulepreload" href="./why.js">
+<link rel="modulepreload" href="./red.js">
+<link rel="modulepreload" href="./skill.js">
 <link rel="modulepreload" href="./stick.js">
 <script>window.goatcounter={path:function(p){return location.host+p}}</script>
 <script data-goatcounter="https://joshkopp.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
@@ -65,7 +68,7 @@ canvas{display:block}
 .top{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:14px;padding:calc(14px + var(--st)) calc(var(--g) + var(--sr)) 34px calc(var(--g) + var(--sl));background:linear-gradient(rgba(7,12,22,.62),rgba(7,12,22,.34) 55%,transparent);pointer-events:none}.top>*{pointer-events:auto}
 .logo{display:block;margin:-6px;padding:6px}.logo svg{display:block;width:34px;height:34px;overflow:visible}.logo path{fill:none;stroke:currentColor;stroke-width:10}.logo circle{fill:#a9c6d8}
 .name{flex:1;min-width:0}h1{font-size:21px;letter-spacing:-.01em}.name p{font-size:14px;line-height:1.35;color:#d3dbe5}
-#score{text-align:right;line-height:1.2;font-size:13.5px;color:#d3dbe5;text-shadow:0 0 4px rgba(7,12,22,.7)}#score b{display:block;font-size:25px;color:var(--bone)}#score #time{display:inline-block;min-width:2.2em}
+#score{text-align:right;line-height:1.2;font-size:13.5px;color:#d3dbe5;text-shadow:0 0 4px rgba(7,12,22,.7)}#score b{display:block;font-size:25px;color:var(--bone)}#count{font-variant-numeric:tabular-nums}#count.low{color:var(--r);font-weight:700}
 .tools{display:flex;gap:8px}.tools button{display:flex;align-items:center;justify-content:center;gap:9px;min-width:44px;height:44px;padding:0 12px;background:rgba(7,12,22,.58);border-radius:6px}.tools svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .cam{position:absolute;bottom:calc(var(--g) + var(--sb));width:clamp(200px,25%,300px);aspect-ratio:4/3}#ca{left:calc(var(--g) + var(--sl))}#cb{right:var(--g)}
 #say{position:absolute;left:calc(25% + 40px);right:calc(25% + 40px);bottom:calc(var(--g) + var(--sb));text-align:center;font-size:19px;font-weight:700;line-height:1.3;text-shadow:0 0 3px rgba(7,12,22,.9),0 1px 12px rgba(7,12,22,.8);pointer-events:none;transform-origin:50% 100%;transition:transform .16s cubic-bezier(.2,.9,.3,1.2)}#say.got{transform:scale(1.42)}
@@ -74,8 +77,8 @@ canvas{display:block}
 #track{width:100%;height:70px;flex:none}#math{flex:1 1 auto;display:flex;flex-direction:column;min-height:0}
 #panel h2{font-size:17px}#math>p,.meanwhile>p{color:var(--soft);font-size:13.5px;line-height:1.45;margin-top:3px}#how1{min-height:2.9em}
 #dial{width:100%;flex:1 1 220px;min-height:170px;max-height:400px;margin:12px 0}
-#sums div,#know div,#you div{display:flex;justify-content:space-between;gap:12px;padding:4.5px 0;border-top:1px solid var(--rule);font-size:14px;line-height:1.4}#sums b,#know b,#you b{font-weight:700;white-space:nowrap}#sums span,#know span,#you span{color:#cfd8e3}
-#sums .a span::before,#sums .b span::before,#sums .r span::before,#know .a span::before,#know .b span::before,#know .r span::before{content:"";display:inline-block;width:9px;height:9px;margin-right:8px;background:var(--a)}#sums .b span::before,#know .b span::before{background:var(--b)}#sums .r span::before,#know .r span::before{background:var(--r);border-radius:50%}#know,#you{margin-top:8px}.mine{display:none}.fly .mine{display:block}
+#sums div,#know div,#you div,#know2 div{display:flex;justify-content:space-between;gap:12px;padding:4.5px 0;border-top:1px solid var(--rule);font-size:14px;line-height:1.4}#sums b,#know b,#you b,#know2 b{font-weight:700;white-space:nowrap}#sums span,#know span,#you span,#know2 span{color:#cfd8e3}
+#sums .a span::before,#sums .b span::before,#sums .r span::before,#know .a span::before,#know .b span::before,#know .r span::before{content:"";display:inline-block;width:9px;height:9px;margin-right:8px;background:var(--a)}#sums .b span::before,#know .b span::before{background:var(--b)}#sums .r span::before,#know .r span::before{background:var(--r);border-radius:50%}#know,#you,#know2{margin-top:8px}.mine{display:none}.fly .mine{display:block}
 #dial,#sums{transition:opacity .4s}.asleep #dial,.asleep #sums{opacity:.32}
 .meanwhile{padding-top:14px;border-top:1px solid var(--rule)}.lanes{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:12px;margin-top:8px;font-size:14px}.lanes span,.lanes div{height:27px;line-height:27px;white-space:nowrap}.lanes canvas{grid-area:1/2/3/3;width:100%;height:54px}.lanes span{grid-area:1/1}.lanes div{grid-area:1/3;text-align:right}.lanes span+span,.lanes div+div{grid-row:2}.lanes i{font-style:normal;color:var(--soft);margin-left:8px;font-size:13px}
 
@@ -97,7 +100,7 @@ details{margin-top:12px}summary{cursor:pointer;width:max-content;color:var(--sof
 #fly{flex:none;height:44px;padding:0 18px;border-radius:6px;background:var(--r);color:#07101d;font-weight:700;white-space:nowrap}.fly #fly{background:rgba(7,12,22,.58);color:var(--bone)}
 .fly .cam{cursor:default;pointer-events:none}.fly #stage{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.fly #hud{touch-action:none;cursor:default}
 #card{position:absolute;inset:0;display:grid;place-items:end center;padding:20px 16px calc(18px + var(--sb));pointer-events:none}@media (min-width:641px){#card{place-items:start;padding:86px 0 0 calc(var(--g) + var(--sl))}}#card[hidden]{display:none}
-#card>div{pointer-events:auto;width:min(410px,100%);padding:24px 26px 14px;border-radius:8px;background:rgba(9,15,27,.93)}#card h2{font-size:32px;letter-spacing:-.015em;line-height:1.15}#card p{margin-top:9px;font-size:16px;line-height:1.5;color:#d3dbe5}#card .go{margin-top:20px}
+#card>div{pointer-events:auto;width:min(410px,100%);padding:24px 26px 14px;border-radius:8px;background:rgba(9,15,27,.93)}#card h2{font-size:32px;letter-spacing:-.015em;line-height:1.15}#card p{margin-top:9px;font-size:16px;line-height:1.5;color:#d3dbe5}#card .go{margin-top:20px}#card .why{color:var(--bone);font-size:17px;line-height:1.45}
 #cv{width:100%;height:92px;margin-top:16px}#cv[hidden]{display:none}#cs{display:block;width:100%;height:48px;margin-top:2px;color:var(--soft)}
 #how .go{width:auto;padding:0 28px;background:var(--r)}
 #brake{display:none;position:absolute;right:calc(22px + var(--sr));bottom:calc(30px + var(--sb));width:92px;height:92px;border-radius:50%;background:rgba(7,12,22,.5);border:2px solid rgba(238,242,244,.75);font-weight:700;touch-action:none;-webkit-touch-callout:none}#brake.down{background:var(--bone);color:#07101d}.thumbs.air #brake{display:block}
@@ -122,7 +125,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
   .steps{grid-template-columns:minmax(0,1fr)}
 }
 @media (max-width:640px){
-  .top{flex-wrap:wrap;gap:4px 12px;padding-bottom:26px;padding-top:calc(10px + var(--st))}#score{order:3;flex:1 1 calc(100% - 160px);display:flex;align-items:baseline;gap:10px;text-align:left;white-space:nowrap}#fly{order:4;padding:0 14px}#score b{font-size:22px}#score #time{min-width:0}.name p{font-size:12.5px}.tools span{display:none}.tools{gap:6px}
+  .top{flex-wrap:wrap;gap:4px 12px;padding-bottom:26px;padding-top:calc(10px + var(--st))}#score{order:3;flex:1 1 calc(100% - 160px);display:flex;align-items:baseline;gap:10px;text-align:left;white-space:nowrap}#fly{order:4;padding:0 14px}#score b{font-size:22px}.name p{font-size:12.5px}.tools span{display:none}.tools{gap:6px}
   .cam{width:calc(50% - var(--g) - 4px);aspect-ratio:3/2;bottom:calc(12px + var(--sb))}#say{left:var(--g);right:var(--g);bottom:calc(12px + (50vw - var(--g) - 4px)*.6667 + 12px);font-size:17px}#say.got{transform:scale(1.3)}
 }
 @media (min-width:641px) and (max-width:1180px){#say{left:var(--g);right:var(--g);bottom:calc(var(--g) + var(--sb) + 174px)}#say.got{transform:scale(1.3)}}
@@ -141,12 +144,12 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
 <main id="top">
   <section id="stage" aria-label="The chase">
     <canvas id="sky" aria-hidden="true"></canvas>
-    <canvas id="hud" role="img" aria-label="Right behind one of two drones, A in blue and B in green, as they chase a faster red one above fields at dusk. A bubble shows everywhere red can still get to first."></canvas>
+    <canvas id="hud" role="img" aria-label="Right behind one of two drones, A in blue and B in green, as they keep a faster red one away from a landing spot, above fields at dusk. A bubble shows which ways in are still open."></canvas>
     <header class="top">
       <a class="logo" href="/" aria-label="7josh, home"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M36 22H80L56.5 63C50.5 73.4 40 89 23 80"/><circle cx="22" cy="22" r="7"/></svg></a>
-      <div class="name"><h1>Pincer V2</h1><p>Two drones work together to catch a faster one.</p></div>
-      <p id="score"><b><span id="time">0.0</span> s</b><span id="count">none caught yet</span></p>
-      <button id="fly">Try to escape</button>
+      <div class="name"><h1>Pincer V2</h1><p>Red wants to land. A and B won’t let it.</p></div>
+      <p id="score"><b id="time">0.0 s</b><span id="count">none caught yet</span></p>
+      <button id="fly">Get past them</button>
       <div class="tools">
         <button id="play" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
         <button id="open" aria-haspopup="dialog" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h9M18 7h3M3 17h3M12 17h9"/><circle cx="15" cy="7" r="3"/><circle cx="9" cy="17" r="3"/></svg><span>Settings</span></button>
@@ -164,9 +167,9 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
   <aside id="panel" aria-label="What they’re working out">
     <canvas id="track" role="img" aria-label="How far A and B are from red"></canvas>
     <div id="math">
-      <h2 id="what">Which way can it still go?</h2><p id="how1">Head start = our flight time − its flight time, for 44 ways out.</p>
+      <h2 id="what">Which ways in are still open?</h2><p id="how1">Head start = our flight time − its flight time, for 44 ways to the landing spot.</p>
       <canvas id="dial" role="img" aria-label="Every direction as red sees it. The middle is straight on, the rim is straight back."></canvas>
-      <div id="sums"><div><span>A gets there first</span><b>–</b></div><div><span>B gets there first</span><b>–</b></div><div><span>Red gets away</span><b>–</b></div><div><span>Its head start on average</span><b>–</b></div><div><span>so A pushes, in g</span><b>–</b></div></div>
+      <div id="sums"><div><span>Ways in A can shut</span><b>–</b></div><div><span>Ways in B can shut</span><b>–</b></div><div><span>Still open</span><b>–</b></div><div><span>Its head start on average</span><b>–</b></div><div><span>so A pushes, in g</span><b>–</b></div></div>
     </div>
     <div class="with">
       <h2>What they have to go on</h2>
@@ -177,8 +180,12 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
       <div id="you"><div><span>Real flights they learned from</span><b id="y0">–</b></div><div><span>Yours they remember</span><b id="y1">–</b></div><div><span>Their guesses right now</span><b id="y2">–</b></div></div>
     </div>
     <div class="meanwhile see">
-      <h2>Racing the first Pincer</h2><p>V1 is hunting in its own copy of this sky.</p>
+      <h2>Racing the first Pincer</h2><p>V1 guards its own copy of this sky. A bar is a catch, a red dot got through.</p>
       <div class="lanes"><span>V2</span><span>V1</span><canvas id="race" aria-hidden="true"></canvas><div><b id="r0">0</b><i id="e0"></i></div><div><b id="r1">0</b><i id="e1"></i></div></div>
+    </div>
+    <div class="meanwhile see">
+      <h2>Red learns too</h2>
+      <div id="know2"><div><span>Flights it practised</span><b id="l0">–</b></div><div><span>Some of them here, in your browser</span><b id="l1">–</b></div></div>
     </div>
   </aside>
 </main>
@@ -186,40 +193,45 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
 <section id="how">
   <h2>How it works</h2>
   <ol class="steps">
-    <li><img src="how/trap.webp" width="900" height="600" loading="lazy" alt="A bubble around red. Its near side is blue and green, its far side red, with lines from red to every way that’s still open."><h3>1. Trap it from far away</h3><p>Red is faster, so chasing it goes nowhere. All the time they check 44 ways it could bolt, and who would get there first. Each flies whichever way shrinks red’s head start the most. Nobody tells them to come from two sides. It just works out like that.</p></li>
-    <li><img src="how/read.webp" width="900" height="600" loading="lazy" alt="Red through B’s camera, up close, leaning hard to one side"><h3>2. Read it up close</h3><p>Inside 43 m a dodge is too quick to copy, because a camera is 0.1 s late. So they look at what gives it away. A drone has to lean before it turns. It reacts to what it saw a quarter second ago. And it has habits, learned from <span id="seen"></span> dodges they watched.</p></li>
+    <li><img src="how/trap.webp" width="900" height="600" loading="lazy" alt="A bubble around red. Its near side is blue and green, its far side red, with lines from red along every way in that’s still open."><h3>1. Shut its ways in</h3><p>Red is faster, so chasing it goes nowhere. But it has to come to the landing spot. All the time they check 44 ways it could get there, and who’d be on each one first. Each flies whichever way shrinks red’s head start the most. Nobody tells one to go out and the other to stay back. It just works out like that.</p></li>
+    <li><img src="how/read.webp" width="900" height="600" loading="lazy" alt="Red through B’s camera, up close, leaning hard to one side"><h3>2. Read it up close</h3><p>Inside 43 m a dodge is too quick to copy, because a camera is 0.1 s late. So they look at what gives it away. A drone has to lean before it turns. It reacts to what it saw a quarter second ago. And it has habits, learned from <span id="seen"></span> moves they watched.</p></li>
     <li><img src="how/split.webp" width="900" height="600" loading="lazy" alt="Twelve lines fan out from red. Most are blue, some are green, one is still red."><h3>3. Split its futures</h3><p>They play out twelve versions of its next second with real drone physics. Each of them goes for the ones the other can’t get, so together they cover as many as they can. Whoever gets within 3 m fires a net.</p></li>
   </ol>
   <details class="math">
     <summary>The math, for engineers</summary>
     <dl>
       <dt>Seeing</dt><dd><code>distance = focal length · 0.44 m / width in pixels</code> That and the direction go into a Kalman filter with eleven states: position, velocity, acceleration, how big this red really is and how much air it catches. Each of them runs its own, fed by both cameras, and slots late radio in where it belongs.</dd>
-      <dt>Trapping</dt><dd><code>head start = our flight time − its flight time</code> For 44 ways out and 8 moments each. The ways are averaged as <code>1.5 · ln(mean(e^(head start / 1.5)))</code> so the worst ones count more, and each flies straight down that slope, 40 times a second.</dd>
-      <dt>Its habits</dt><dd><code>P(way) = e^score / sum of all e^score</code> For 24 ways it could turn. The score adds up reasons: against our slide, straight on, up, near a wall, into open air. How much each one counts was fitted to the dodges they watched, separately for four levels of danger. A table says how likely it is to turn at all in the next 0.1&nbsp;s.</dd>
+      <dt>Shutting it out</dt><dd><code>head start = our flight time − its flight time</code> For 44 ways to the landing spot and up to 11 moments on each. The ways are averaged as <code>T · ln(mean(e^(head start / T)))</code> so the most open ones count more, and each flies straight down that slope, 40 times a second. Being there more than a second early earns nothing extra, so whoever has time to spare goes out and hunts.</dd>
+      <dt>Its habits</dt><dd><code>P(way) = e^score / sum of all e^score</code> For 24 ways it could turn. The score adds up reasons: against our slide, straight on, up, into the ground, toward the landing spot, far from both of us. How much each one counts was fitted to the dodges they watched, separately for four levels of danger. A table says how likely it is to turn at all in the next 0.1&nbsp;s.</dd>
       <dt>Its plan</dt><dd><code>weight ×= e^(−error² / 2σ²)</code> Each keeps up to 24 theories of what red wants, flies them forward with the real drone physics and compares their lean to the lean the camera saw. σ is about 17°. Wrong ones die out before red has really moved.</dd>
       <dt>Their push</dt><dd><code>gain = sum of max(0, mine − partner’s)</code> Over the twelve futures, for every push that could still meet one of them, 60 times a second. That’s how they split red’s options without a leader.</dd>
-      <dt>Where people go</dt><dd><code>P(way) = e^score / sum of all e^score</code> The same idea when a person flies, but for 54 ways over the next four seconds, with 30 reasons like staying on course, turning before the edge or the side this one usually takes. After a flight those 30 numbers move to where they’d have seen it coming, held back by everything they learned before. That’s Newton’s method on a bell curve that gets a bit narrower every time.</dd>
+      <dt>Where people go</dt><dd><code>P(way) = e^score / sum of all e^score</code> The same idea when a person flies, but for 60 ways over the next four seconds, with 30 reasons like staying on course, heading for the landing spot or the side this one usually takes. After a flight those 30 numbers move to where they’d have seen it coming, held back by everything they learned before. That’s Newton’s method on a bell curve that gets a bit narrower every time.</dd>
       <dt>Being there first</dt><dd><code>time = sum of P(way) · min(A’s time, B’s time)</code> For each of the likeliest 24 ways, when could either of them be on it? They take the direction that makes the average shortest, 40 times a second. Red’s head start still counts too, so an unlikely way out never stays wide open.</dd>
+      <dt>Red’s practice</dt><dd><code>score = sum of reason · how much it counts</code> Red’s own pilot picks the best of 29 ways to go like that, with 16 numbers nobody set by hand. After every flight they move toward whatever got it further than usual. That’s an evolution strategy, and it goes on in your browser.</dd>
+      <dt>Its motors</dt><dd><code>thrust = k · w² · (1 − 0.36 x − 0.64 x²)</code> <code>x = air speed / (w · pitch)</code> k is from a 2207.5 motor with a 5.1 inch prop on its maker’s test stand, the rest from a three-blade 5 inch prop in a wind tunnel. The battery, the motor’s resistance and its voltage decide how fast it can still turn at speed.</dd>
       <dt>The chance on screen</dt><dd>“A catch in the next second” is measured. We ran an hour of chases, looked at 21,000 moments, and wrote down how often a catch really followed.</dd>
     </dl>
   </details>
 
-  <h2 id="away">Can you get away?</h2>
-  <p>You can fly red yourself. It has the same motors as always and it’s faster than both of them, so it sounds easy. <span id="people"></span></p>
-  <canvas id="crowd" role="img" aria-label="How many real flights lasted how long" hidden></canvas>
-  <button class="go" id="now">Try to escape</button>
+  <h2 id="away">Can you get past them?</h2>
+  <p>You can fly red yourself. Get inside the ring of light and you’ve landed. There’s no wall and no ceiling, so fly around them as wide as you want, but your battery only lasts about half a minute flat out. You’re faster than both of them, so it sounds easy. Afterwards you get told what went wrong. <span id="people"></span></p>
+  <canvas id="crowd" role="img" aria-label="How close to the landing spot real flights got" hidden></canvas>
+  <button class="go" id="now">Get past them</button>
 
   <h2>They learn from every flight</h2>
-  <p>When a person is flying, there are no habits to know by heart. So A and B look at 54 ways you could go from where you are, work out how likely each one is, and fly to where one of them would already be waiting. What they know about people comes from real flights only, and every single one teaches them something.</p>
+  <p>When a person is flying, there are no habits to know by heart. So A and B look at 60 ways you could go from where you are, work out how likely each one is, and fly to where one of them would already be waiting. What they know about people comes from real flights only, and every single one teaches them something.</p>
   <p>When yours is over, A goes back through its notes. What did it look like, and where were you a second or two later? That’s all they learn from. What your thumb did is never part of it, only what their cameras saw. Your last eight flights also stay in this browser and count extra, so if you keep flying, they get to know you.</p>
   <div id="better" hidden>
     <p>Before they learn from a flight, they have to guess it. This is how well that goes. Every dot is the average of a stretch of real flights.</p>
     <div class="plot" id="curve"></div>
   </div>
-  <p>What gets saved is A’s notes, how long you lasted and a random number, so nothing that says who you are. You can turn it off in the settings.</p>
+  <p>What gets saved is A’s notes, how the flight ended, how long it took, how close you got and a random number, so nothing that says who you are. You can turn it off in the settings.</p>
+
+  <h2>Red learns too</h2>
+  <p>When nobody’s flying, red has its own pilot. It used to have the same habits forever, and A and B just learned them by heart. Now it practises. It flew against them <span id="prac"></span> times, kept what got it further, and then A and B had to learn its new habits all over again. That went back and forth <span id="rounds"></span> times. <span id="arms"></span> It doesn’t stop there: every flight you watch here teaches it a bit more.</p>
 
   <h2>Compared to the first Pincer</h2>
-  <p>Same drones, same cameras, same skies. <span id="gain"></span></p>
+  <p>Same drones, same cameras, same reds. <span id="gain"></span></p>
   <div class="plot" id="plot"></div>
   <p id="solo"></p>
   <details><summary>Show the numbers</summary><div id="table"></div></details>
@@ -227,7 +239,11 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
   <h2>No cheating</h2>
   <p>A and B never get told where anything is. Each has a camera, motion sensors, a GPS that’s a few meters off, and a radio to the other one. All of it is late and a bit wrong, like on a real drone. The radio loses one message in twelve and now and then it cuts out completely. They fly on motors and tilt, so nothing up there can turn on the spot.</p>
   <p>No two reds are built the same either. How strong this one is, how big and how streamlined, they have to find out by watching it. When you’re flying, they know that it’s a person, because a drone that’s flown by hand has a radio link you can listen for. That’s it. A test in <a href="https://github.com/joshkopp/7josh.com/tree/main/pincerv2">the code</a> checks that nothing else gets through.</p>
-  <p>Some things are still easier than outside. There’s no wind and nothing to hide behind. The sky ends somewhere, and that helps them a lot: out there you’d just fly away, because you’re faster. And you see more than a real pilot would, with arrows to A and B and the lines they think you’ll take.</p>
+  <p>Some things are still easier than outside. There’s no wind and nothing to hide behind, and the net always works. And you see more than a real pilot would, with arrows to A and B and the lines they think you’ll take.</p>
+
+  <h2>Is the physics real?</h2>
+  <p>Every drone up there is four motors, a body and a battery, worked out 480 times a second. The thrust comes from a real motor and prop on a test stand, and how it fades with speed from a wind tunnel. Mass, inertia and how quickly the motors react are those of a research drone people have measured. All together red tops out at 198 km/h, leans up to 76° to do it, hovers for 8 minutes and is empty after 27 seconds flat out. That’s about what a real racing drone does.</p>
+  <p>One number is a guess. Nobody publishes how much air a racing drone catches, so I picked 140 cm², which gives it the top speed that real ones have. The air is always still, and the props don’t stir each other up. A test in the code checks the rest against the measurements.</p>
 
   <h2>Is it new?</h2>
   <p>The parts aren’t. There are papers on teams that cover ground together, and on drones that guess an opponent’s plan. None we found puts them together like this: reading the lean, using their own past as the reason for red’s next move, and two drones sharing its futures. That doesn’t prove nobody has.</p>
@@ -240,8 +256,8 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
   <fieldset><legend>How they hunt</legend><div class="seg"><label><input type="radio" name="tell" value="1" checked>Pincer V2</label><label><input type="radio" name="tell" value="">The first one</label></div></fieldset>
   <fieldset><legend>A and B</legend><div class="seg"><label><input type="radio" name="team" value="1" checked>Together</label><label><input type="radio" name="team" value="">On their own</label></div></fieldset>
   <fieldset class="see"><legend>Reds at once</legend><div class="seg"><label><input type="radio" name="reds" value="1" checked>1</label><label><input type="radio" name="reds" value="3">3</label><label><input type="radio" name="reds" value="6">6</label></div></fieldset>
-  <fieldset><label class="lab" for="red">Red’s top speed <output id="redo"></output></label><input type="range" id="red" min="25" max="60" step="1" value="55" style="--c:var(--r)"></fieldset>
-  <fieldset><label class="lab" for="blue">A and B’s top speed <output id="blueo"></output></label><input type="range" id="blue" min="25" max="60" step="1" value="45" style="--c:var(--a)"></fieldset>
+  <fieldset><label class="lab" for="red">Red’s top speed <output id="redo"></output></label><input type="range" id="red" min="25" max="55" step="1" value="55" style="--c:var(--r)"></fieldset>
+  <fieldset><label class="lab" for="blue">A and B’s top speed <output id="blueo"></output></label><input type="range" id="blue" min="25" max="55" step="1" value="45" style="--c:var(--a)"></fieldset>
   <fieldset class="see"><legend>Close calls</legend><div class="seg"><label><input type="radio" name="slow" value="1" checked>Slow motion</label><label><input type="radio" name="slow" value="">Real speed</label></div></fieldset>
   <fieldset><legend>Sound</legend><div class="seg"><label><input type="radio" name="sound" value="" checked>Off</label><label><input type="radio" name="sound" value="1">On</label></div></fieldset>
   <fieldset><legend>Learn from my flights</legend><div class="seg"><label><input type="radio" name="learn" value="1" checked>On</label><label><input type="radio" name="learn" value="">Off</label></div></fieldset>
