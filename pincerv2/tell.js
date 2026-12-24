@@ -15,7 +15,7 @@ import { kitOf, use, fly, flyPush } from './fly.js';
 import { HABITS } from './habits.js';
 const { R, ENV, PAD } = G;
 
-export const STORIES = 24, FUTURES = 12, STEP = 1 / 30, STEPS = 36, SPREAD = 16; // how many stories it keeps, futures it plays out, and how finely and far
+export const STORIES = 24, FUTURES = 12, STEP = 1 / 30, STEPS = 36; // how many stories it keeps, futures it plays out, and how finely and far
 export const WAIT = 0.25; // s, how long after seeing something the reds act on it (also learned: this fits what they do best)
 export const SIZE = 22; // numbers per story: where 3, how fast 3, its up 3, how it rolls 3, push 1, | heading it wants 3, heading it asks for 3, since when 1, just dodged 1, how likely 1
 const WAYS = 24, S = SIZE; // ways to go that it tells apart
@@ -138,17 +138,6 @@ function futures(X, lead, w, rnd) {
   }
 }
 
-// The habits belong to one pilot. When it's a person flying, the dozen know nothing about pilots: they keep going the way it's rolling right
-// now, give or take an odd push of SPREAD m/s^2, in pairs so together they stay centred. This close, physics decides most of it anyway.
-// Learning people's dodges on top of that didn't catch anybody sooner, learning where they go from far away did (people.js)
-const odd = [0, 0, 0];
-function plain(X, roll, rnd) { // roll: where it's going, a point every 0.05 s
-  for (let m = 0; m < FUTURES; m++) {
-    const s = m % 2 ? -1 : 1; if (s > 0) for (let c = 0; c < 3; c++) odd[c] = G.gauss(rnd) * SPREAD;
-    for (let k = 0; k < STEPS; k++) { const t = (k + 1) * STEP, f = t / 0.05, i = Math.min(roll.length - 2, Math.floor(f)), u = Math.min(1, f - i), q = (m * STEPS + k) * 3; for (let c = 0; c < 3; c++) { const x = roll[i][c] + (roll[i + 1][c] - roll[i][c]) * u + (s * odd[c] * t * t) / 2; X[q + c] = c === 2 && x < R ? R : x; } }
-  }
-}
-
 // ---------------- who can be there? ----------------
 // A path is 6 numbers a step: where and how fast. `body` is 13 numbers, see `fly`
 const mover = new Float64Array(S), kSpin = 1 - Math.exp(-STEP / 0.04);
@@ -195,13 +184,13 @@ export class Tell {
     }
     return n;
   }
-  // me: 13 numbers. mate: { body, push } or null, as it last said over the radio. w: what's known about the red and who it can see. roll: where it's going if nothing changes
-  think(mind, seenAt, now, me, mate, w, roll) {
+  // me: 13 numbers. mate: { body, push } or null, as it last said over the radio. w: what's known about the red and who it can see
+  think(mind, seenAt, now, me, mate, w) {
     const { X, Y, Z, J, best, mine, theirs, rng } = this, V = this.speed, lead = Math.max(0, Math.min(11, Math.round((now - seenAt) / STEP))); this.t = now;
     use(this.kit); const p0 = this.push || [0, 0, 0]; path(Y, 0, me, p0[0], p0[1], p0[2], V); if (mate) { const q = mate.push || [0, 0, 0]; path(Z, 0, mate.body, q[0], q[1], q[2], V); }
-    if (!w.person) this.look(lead, now, w, Y, mate ? Z : null);
-    if (!w.person) { const A = mind.A; let u = rng() / FUTURES, s = A[21], j = 0; for (let m = 0; m < FUTURES; m++) { while (s < u + m / FUTURES && j < mind.n - 1) s += A[++j * S + 21]; for (let c = 0; c < S; c++) herd[m * S + c] = A[j * S + c]; beat[m] = Math.floor(rng() * 3); } }
-    if (w.person) plain(X, roll, rng); else { use(w.kit); futures(X, lead, w, rng); use(this.kit); }
+    this.look(lead, now, w, Y, mate ? Z : null);
+    { const A = mind.A; let u = rng() / FUTURES, s = A[21], j = 0; for (let m = 0; m < FUTURES; m++) { while (s < u + m / FUTURES && j < mind.n - 1) s += A[++j * S + 21]; for (let c = 0; c < S; c++) herd[m * S + c] = A[j * S + c]; beat[m] = Math.floor(rng() * 3); } }
+    use(w.kit); futures(X, lead, w, rng); use(this.kit);
     // Its word is a moment old by the time it's here. So first work out what the partner will be doing by now, then fill in around that
     theirs.fill(0);
     if (mate) {

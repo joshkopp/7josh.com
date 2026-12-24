@@ -1,3 +1,3 @@
 // What red's pilot learned from practice against A and B (learn/arms.mjs). See WHY in red.js for what each number is.
 // rounds: how many percent of flights got through before and after every round of practice, and A and B learned its new habits after each
-export const SKILL = { flights: 1800, rounds: [[17,34]], w: [1.418, 1.351, 0.629, 0.516, 0.077, 0.364, 0.437, 0.346, 0.191, 0.377, 0.927, 0.577, 0.89, 0.415, 0.554, 51.18] };
+export const SKILL = { flights: 5400, rounds: [], w: [1.173, 2, 1.178, 0.251, -0.134, 0.257, 0.135, 0.139, -0.661, 0.12, 1.57, 0.446, 0.678, 0.47, 0.544, 58.919] };

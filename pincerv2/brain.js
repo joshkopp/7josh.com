@@ -32,9 +32,10 @@ export const TUNE = {
   // teaming up: from what share of its own speed a red is too fast for one of them (seen in this many pictures in a row,
   // remembered for this long)
   duo: 0.85, sure: 16, recall: 30,
-  // trapping one: how much the worst ways in count over the rest, how many seconds early is early enough, how long red may stray before it turns in, what being far off costs, from how near to go for
+  // trapping one: how much the worst ways in count over the rest, how far ahead it tries things out (s), from where on it's too late to stop red (m), how high to stand guard, how far to go by what people
+  // usually do, how much a lost red is drawn to the landing spot, how small a red may get in the picture, how many seconds early is early enough, how long red may stray before it turns in, what being far off costs, from how near to go for
   // the catch, how far ahead to think, how much faster it may be than seen so far, how hard drones turn
-  soft: 1.5, moment: 0.4, front: 14, over: 3, trust: 0.5, enough: 1.2, wide: 1.6, pull: 0.05, nearer: 0.4, out: 42, aside: 32, high: 40, grab: 1, ahead: 0.23, extra: 1.07, reach: 0.94, span: 1,
+  soft: 0.8, moment: 0.55, front: 14, over: 3, trust: 0.5, lure: 0.8, come: 0.8, faint: 4, enough: 1.2, wide: 1.6, pull: 0.05, nearer: 0.4, out: 42, aside: 32, high: 40, grab: 1, ahead: 0.23, extra: 1.07, reach: 0.94, span: 1,
   whim: 2.2, turn: 1.3, jink: 9, scare: 8, flee: 1.5, // the guesses: how often and how sharply they change course, how hard, and how they run from a tagger
 };
 const AROUND = [[0, 0, 1], [0, 0, -1]]; for (const e of [-0.6, 0, 0.6]) for (let k = 0; k < 8; k++) { const a = (k * Math.PI) / 4, c = Math.cos(e); AROUND.push([Math.cos(a) * c, Math.sin(a) * c, Math.sin(e)]); }
@@ -139,6 +140,7 @@ export class Swarm {
   whim(o, top, turn, calm, me) {
     const x = this.x, g = () => G.gauss(this.rng), s = Math.hypot(x[o + 6], x[o + 7], x[o + 8]) || 1; let ax = x[o + 6] / s, ay = x[o + 7] / s, az = x[o + 8] / s;
     if (me) { const ex = x[o] - me[0], ey = x[o + 1] - me[1], ez = x[o + 2] - me[2], d = Math.sqrt(ex * ex + ey * ey + ez * ez) || 1; if (d < TUNE.scare * ENV.near && (!calm || this.rng() < 0.7)) { const k = TUNE.flee / d; ax = 0.5 * ax + ex * k; ay = 0.5 * ay + ey * k; az = 0.5 * az + ez * k; calm = false; } }
+    { const ex = PAD[0] - x[o], ey = PAD[1] - x[o + 1], ez = PAD[2] + 5 - x[o + 2], k = TUNE.lure / (Math.sqrt(ex * ex + ey * ey + ez * ez) || 1); ax += ex * k; ay += ey * k; az += ez * k; } // wherever it is by now, it still wants to land
     const d = unit([ax + turn * g(), ay + turn * g(), az + 0.6 * turn * g()]), sp = calm ? clamp(s * (1 + 0.35 * g()), 0.1 * top, top) : top * (0.45 + 0.55 * Math.sqrt(this.rng())); x[o + 6] = d[0] * sp; x[o + 7] = d[1] * sp; x[o + 8] = d[2] * sp;
   }
   fly(t, top, push, me) {
@@ -170,7 +172,7 @@ export class Swarm {
 
 export class Brain {
   constructor({ id, map, spec, share, team, start, count, tell, habits, person, people }) {
-    this.person = !!person; this.book = people || NOBODY(); // told before take-off whether a person is flying (that takes a radio link, and you can hear those) or the pilot whose habits it knows. book: what people taught them so far
+    this.person = !!person; this.book = people || NOBODY(); // told before take-off whether a person is flying (that takes a radio link, and you can hear those) or red's own pilot. book: what people taught them so far
     this.id = id; this.map = map; this.spec = spec; this.share = share; this.nav = new Nav(start, spec.nav);
     this.tracks = []; this.wasAt = [null, null]; this.log = []; // recent pictures with the memory from just before each, to slot late radio in
     this.count = count; this.caught = 0; this.hope = count; // told at the start: how many there are, not where
@@ -190,7 +192,7 @@ export class Brain {
     this.red = spec.guess || spec.drone; this.span = SPAN * (this.red.size || 1); this.most = 0.92 * this.red.power * GR; // what it was told to expect of a red. That's never quite right, and how wrong it is it has to find out
     this.top = 2.2 * ENV.spd; this.climb = this.sink = 0.5 * this.top;
     this.tell = tell !== false ? new Tell(spec.drone, spec.speed, 104729 * (id + 1)) : null; this.habits = habits || new Habits(); this.mateLog = []; this.move = null; this.callAt = 0; this.wasUp = null; this.spin = [0, 0, 0]; this.did = null; this.out = []; this.close = -9; this.again = []; this.toldT = -9; this.plan = person && this.tell ? new Plan(spec.speed) : null; this.notes = this.plan && id === 0 ? new Notes() : null; // plan: the long view, notes: what gets learned from afterwards, close: when it last went by what it read up close
-    this.world = { kit: kitOf(this.red), past: (t, E, e, wait) => this.past(t, E, e, wait), top: 0, climb: 0, sink: 0, speed: spec.speed, habits: this.habits, rng: this.rng, person: this.person }; this.knows();
+    this.world = { kit: kitOf(this.red), past: (t, E, e, wait) => this.past(t, E, e, wait), top: 0, climb: 0, sink: 0, speed: spec.speed, habits: this.habits, rng: this.rng }; this.knows();
   }
   get turnA() { return TUNE.reach * authority(this.spec.drone, [0.6 * this.spec.speed, 0, 0], [0, 1, 0]); }
   get turnR() { const t = this.target; return TUNE.reach * authority(t ? Object.assign({}, this.red, { power: this.red.power * t.k }) : this.red, [0.6 * this.spec.speed, 0, 0], [0, 1, 0]); } // and how hard it thinks this red can turn
@@ -416,10 +418,20 @@ export class Brain {
     const s = this.swarms.get(tr.key), [nx, ny] = this.grid; if (!s) return;
     for (let i = 0; i < GUESSES; i++) { const o = i * 9, c = [0, 1, 2].map((k) => clamp(Math.floor(s.x[o + k] / this.cell[k]), 0, this.grid[k] - 1)); this.odds[(c[2] * ny + c[1]) * nx + c[0]] += s.w[i]; }
   }
-  spread(now) { // unseen drones don't sit still: let the odds seep into neighbouring patches
-    if (now < this.spreadAt) return; this.spreadAt = now + 0.25; const [nx, ny, nz] = this.grid, o = this.odds, out = new Float64Array(o.length), k = Math.min(0.12, 0.25 * 0.35 * (this.top / this.cell[0]));
+  // Unseen drones don't sit still: let the odds seep into neighbouring patches, and most of all toward the landing spot, because that's where
+  // red wants to go. If it's not there yet, it must still be on its way
+  spread(now) {
+    if (now < this.spreadAt) return; this.spreadAt = now + 0.25; this.drift(); const [nx, ny, nz] = this.grid, o = this.odds, out = new Float64Array(o.length), k = Math.min(0.12, 0.25 * 0.35 * (this.top / this.cell[0]));
     for (let z = 0; z < nz; z++) for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) { const i = (z * ny + y) * nx + x, v = o[i] * k; let left = o[i]; for (const [j, ok] of [[i - 1, x > 0], [i + 1, x < nx - 1], [i - nx, y > 0], [i + nx, y < ny - 1], [i - nx * ny, z > 0], [i + nx * ny, z < nz - 1]]) if (ok) { out[j] += v; left -= v; } out[i] += left; }
     this.odds = out;
+  }
+  drift() {
+    const [nx, ny] = this.grid, o = this.odds, out = new Float64Array(o.length), pace = TUNE.come * this.top * 0.25, home = PAD.map((x, i) => clamp(Math.floor(x / this.cell[i]), 0, this.grid[i] - 1)); let lost = 0;
+    this.cells.forEach((c, i) => {
+      const at = [i % nx, Math.floor(i / nx) % ny, Math.floor(i / nx / ny)], e = [PAD[0] - c[0], PAD[1] - c[1], PAD[2] + 8 - c[2]], l = len(e) || 1; let left = o[i]; if (at.every((x, k) => x === home[k])) { lost += 0.3 * left; out[i] += 0.7 * left; return; }
+      for (let k = 0; k < 3; k++) { if (at[k] === home[k]) continue; const f = Math.min(0.4, (pace * Math.abs(e[k])) / l / this.cell[k]), to = i + Math.sign(home[k] - at[k]) * [1, nx, nx * ny][k]; out[to] += o[i] * f; left -= o[i] * f; } out[i] += left;
+    });
+    if (lost > 0) { const far = this.cells.map((c) => (dist(c, PAD) > 250 ? 1 : 0)), n = far.reduce((a, b) => a + b, 0) || 1; far.forEach((q, i) => { out[i] += (lost * q) / n; }); } this.odds = out;
   }
 
   // ---- prediction ----
@@ -567,7 +579,7 @@ export class Brain {
   // every picture of the one it's after says something about what it's up to
   read(tr, ray, fr) {
     if (tr.key !== this.key || !tr.conf) return; const F = this.leanOf(tr.v, tr.a, tr), T = Math.max(5, len(F)), up = ray.up || mul(F, 1 / T), fuzz = ray.up ? Math.hypot(0.26, fr.cam.noise * (0.05 + 1.8 / ray.px)) : 0.5;
-    if (ray.up) this.gauge(tr, F); this.world.kit = kitOf(Object.assign({}, this.red, { power: this.red.power * tr.k }), 1 + tr.e[1]); if (this.person) { const H = tr.past || (tr.past = new Past()); if (fr.t >= H.t + 0.095) { H.see(fr.t, tr.v); if (this.notes) this.notes.add(fr.t, tr, this.world.past); } return; } // no habits to go by. But how it's been flying so far says something too
+    if (ray.up) this.gauge(tr, F); this.world.kit = kitOf(Object.assign({}, this.red, { power: this.red.power * tr.k }), 1 + tr.e[1]); if (this.person) { const H = tr.past || (tr.past = new Past()); if (fr.t >= H.t + 0.095) { H.see(fr.t, tr.v); if (this.notes) this.notes.add(fr.t, tr, this.world.past); } } // how a person has been flying so far says something about where they'll go
     if (tr.mind) tr.mind.see(fr.t, tr.p, tr.v, up, T, fuzz, this.world); else tr.mind = Mind.start(fr.t, tr.p, tr.v, up, T, this.world.top);
   }
   // How strong are its motors? Nobody saw a drone push harder than it can, and one that's hunted pushes as hard as it can a lot of the time. So
@@ -580,10 +592,10 @@ export class Brain {
   body(p, v, up, spin, T) { return [...p, ...v, ...up, ...spin, T]; }
   call(tr, now) {
     const { p, v } = this.nav, T = this.tell, at = this.peek(tr, now).p, d = dist(at, p), m = this.teams ? this.move : null, k = m ? now - m.t : 9, mate = m && k < 0.25 && m.on && dist(add(m.on, this.off), at) < 2 * ENV.near ? m : null, md = mate ? dist(add(add(m.pos, m.vel, k), this.off), at) : Infinity;
-    const seen = this.person ? tr.lastSeen : tr.mind ? tr.mind.t : -9; if (now - seen > 0.3 || (d > TUNE.think && md > TUNE.think)) { T.clear(); return null; }
+    const seen = tr.mind ? tr.mind.t : -9; if (now - seen > 0.3 || (d > TUNE.think && md > TUNE.think)) { T.clear(); return null; }
     if (now >= this.callAt) {
       this.callAt = now + 1 / 60 - 1e-6; const me = this.body(p, v, this.wasUp, this.spin, this.pushing), pal = mate ? { push: m.push, body: catchUp(this.body(add(m.pos, this.off), m.vel, m.up, m.spin, m.pushing), m.doing, k, this.spec.speed, T.kit) } : null;
-      T.think(tr.mind, seen, now, me, pal, this.world, this.roll); this.out.push({ kind: 'move', t: now, pos: p.slice(), vel: v.slice(), up: this.wasUp, spin: this.spin.slice(), pushing: this.pushing, push: T.push, doing: this.did, on: at });
+      T.think(tr.mind, seen, now, me, pal, this.world); this.out.push({ kind: 'move', t: now, pos: p.slice(), vel: v.slice(), up: this.wasUp, spin: this.spin.slice(), pushing: this.pushing, push: T.push, doing: this.did, on: at });
     }
     if (!T.push || d > TUNE.act) return null; this.close = now; const l = len(T.push), u = mul(T.push, 1 / (l || 1)); return mul(u, Math.min(1.15 * l, authority(this.spec.drone, v, u)));
   }
@@ -668,7 +680,7 @@ export class Brain {
   zoomFor(tr, d, now) {
     const cam = this.spec.cam, lo = cam.fov / cam.zoom; if (cam.zoom <= 1) return cam.fov; const age = now - tr.t + 0.12, blind = this.tell ? Math.max(0, now - tr.own - 0.15 - cam.latency / 1000) : 0, slip = 3 * this.sigma(tr, now) + 0.5 * 3 * ENV.acc * 2 * age * age + SPAN + Math.min(0.4 * d, 25 * blind), // going by the teammate's word for a while: look wider, the two maps never quite agree
       need = 2 * Math.atan(slip / d / 0.5) / DEG, px = TUNE.frame + (TUNE.frameFar - TUNE.frame) * clamp((d / ENV.near - 4) / 5, 0, 1), size = (2 * Math.atan((cam.px * SPAN) / (2 * px * d))) / DEG;
-    return clamp(Math.max(need, size), lo, cam.fov);
+    const least = (2 * Math.atan((cam.px * SPAN) / (2 * TUNE.faint * d))) / DEG; return clamp(Math.min(Math.max(need, size), least), lo, cam.fov); // wider than that and it's too small to make out at all
   }
   // the most useful direction and zoom to look right now: where drones it lost could be, where one it never saw
   // could hide, and known ones it's losing track of. `mine` is the one it's hunting: its guesses count extra.

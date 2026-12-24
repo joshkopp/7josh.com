@@ -1,6 +1,6 @@
 // Shared 3D geometry: the sky, its clouds and basic math. z is up, metres.
 export const ROOM = [400, 260, 120]; // the piece of sky they search first. Nothing ends there: red may fly wherever it likes, and only the ground is solid
-export const PAD = [20, 130, 0], RING = 10; // the landing spot red is after and A and B are guarding, and how near it has to get (m)
+export const PAD = [20, 130, 0], RING = 7; // the landing spot red is after and A and B are guarding, and how near it has to get (m)
 export const R = 0.22; // every drone, out to its prop guards
 export const SPAN = 2 * R; // m across
 // Scales that everything else is reasoned in: how long and how fast things are up here, and what counts as near.
