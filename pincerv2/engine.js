@@ -157,7 +157,8 @@ export class Sim {
   }
   step() {
     const dt = DT, B = this.balls; this.t += dt; this.tick++;
-    const now = this.t, cam = this.spec.cam; if (this.queue.length && now >= this.queue[0] && (now > this.queue[0] + 6 || this.balls.every((b) => b.kind !== 'tagger' || dist(b.p, POSTS[b.id]) < 70))) { this.queue.shift(); this.launch(); } // the next one, once A and B are back G.setBrake(this.set); wander(this.skyRng, this.shared, this.kit.nav.shared * this.o.gps, this.kit.nav.tau, dt);
+    const now = this.t, cam = this.spec.cam; if (this.queue.length && now >= this.queue[0] && (now > this.queue[0] + 6 || this.balls.every((b) => b.kind !== 'tagger' || dist(b.p, POSTS[b.id]) < 70))) { this.queue.shift(); this.launch(); } // the next one, once A and B are back
+    G.setBrake(this.set); wander(this.skyRng, this.shared, this.kit.nav.shared * this.o.gps, this.kit.nav.tau, dt);
     for (const b of B) {
       if (b.kind !== 'tagger') continue;
       if (now >= b.next) { this.shoot(b); b.next += 1 / cam.fps; if (b.next < now) b.next = now; }
