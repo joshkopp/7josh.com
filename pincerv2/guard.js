@@ -4,7 +4,7 @@ import * as G from './geom.js';
 import { authority } from './drone.js';
 import { kitOf, use, flyPush } from './fly.js';
 const { PAD, RING, ENV, R } = G;
-export const SET = { delta: 3, ring: 7.3, lagR: 0.15, s0: 0.3, s1: 0.45, sT: 1.2, A: 78, tag: 3, keep: 0.004, eps: 0.02, hab: 1.0, early: 1 };
+export const SET = { delta: 3, ring: 7.3, lagR: 0.15, s0: 0.3, s1: 0.45, sT: 1.2, A: 78, tag: 3, keep: 0.004, eps: 0.02, hab: 1.0, early: 1, worst: 0.15 };
 const STEP = 1 / 30, MW = 64, K = 6, MC = 64, BEFORE = [0.3, 0.2, 0.13, 0.08, 0.04, 0]; // s before it's in: how early a catch may count
 const DOORS = []; for (const [el, n] of [[5, 18], [27, 15], [50, 11], [74, 5]]) for (let k = 0; k < n; k++) { const a = ((k + (n % 2) / 2) * 2 * Math.PI) / n, e = (el * Math.PI) / 180; DOORS.push([Math.cos(a) * Math.cos(e), Math.sin(a) * Math.cos(e), Math.sin(e)]); }
 const DIRS = [[0, 0, 0]]; for (const [z, n] of [[-0.9, 4], [-0.45, 7], [0, 12], [0.45, 7], [0.9, 4]]) for (let k = 0; k < n; k++) { const a = ((k + (z ? 0.5 : 0)) * 2 * Math.PI) / n, c = Math.sqrt(1 - z * z); DIRS.push([Math.cos(a) * c, Math.sin(a) * c, z]); }
@@ -18,10 +18,10 @@ export class Guard {
     for (const d of DOORS) {
       const yx = PAD[0] + d[0] * rr, yy = PAD[1] + d[1] * rr, yz = Math.max(0.6, PAD[2] + d[2] * rr); let ex = yx - p[0], ey = yy - p[1], ez = yz - p[2];
       let T = Math.sqrt(ex * ex + ey * ey + ez * ez) / Math.max(top, sp) + 0.02, qx = 0, qy = 0, qz = 0, w = 0, ok = false;
-      for (let it = 0; it < 40; it++) { // the first moment it could be there
+      for (let it = 0; it < 60; it++) { // the first moment it could be there
         const hh = T > L ? (L * T) / 2 - (L * L) / 6 : (T * T) / 2 - (T * T * T) / (6 * L); qx = ex - v[0] * T - a[0] * hh; qy = ey - v[1] * T - a[1] * hh; qz = ez - v[2] * T - a[2] * hh;
         const s = T > L ? T - L : 0, along = qx * f[0] + qy * f[1] + qz * f[2], l2 = Math.max(0, qx * qx + qy * qy + qz * qz - along * along), Aa = along > 0 ? Af : Ab, need = Math.sqrt(l2 / (Al * Al) + (along * along) / (Aa * Aa)), have = 0.5 * s * s; w = need; if (need <= have) { ok = true; break; }
-        T += Math.min(0.12, Math.max(0.012, 0.35 * (Math.sqrt(2 * need) - s))); if (T > 4) break;
+        T += Math.min(0.12, Math.max(0.012, 0.35 * (Math.sqrt(2 * need) - s))); if (T > 6) break;
       }
       if (!ok) continue; const s = T - L, k2 = 2 / (s * s), ax = qx * k2, ay = qy * k2, az = qz * k2; // the push that takes it there
       const vx = v[0] + (a[0] * L) / 2 + ax * s, vy = v[1] + (a[1] * L) / 2 + ay * s, vz = v[2] + (a[2] * L) / 2 + az * s; if (vx * d[0] + vy * d[1] + vz * d[2] > 0) continue; // that would be on its way out: it came in somewhere else
@@ -30,9 +30,9 @@ export class Guard {
     }
     let sum = 0; for (let i = 0; i < n; i++) sum += this.q[i]; for (let i = 0; i < n; i++) this.q[i] /= sum || 1; this.go = go; this.n = n; return n;
   }
-  cover(who, me, now) {
+  cover(who, me, now, only = false) {
     const { V, n } = this, P = this.P[who], S = this.S[who], C = this.C[who], dn = SET.delta, sd = dn * STEP; use(this.kit); let nc = 0; const cand = (x, y, z) => { C[nc * 3] = x; C[nc * 3 + 1] = y; C[nc * 3 + 2] = z; nc++; };
-    if (now) cand(now[0], now[1], now[2]); for (const d of DIRS) cand(d[0] * 80, d[1] * 80, d[2] * 80); const H = SET.A / 2;
+    if (now) cand(now[0], now[1], now[2]); if (!only) for (const d of DIRS) cand(d[0] * 80, d[1] * 80, d[2] * 80); const H = SET.A / 2;
     for (let c = 0; c < nc; c++) {
       for (let i = 0; i < 13; i++) body[i] = me[i]; for (let k = 0; k < dn; k++) { flyPush(body, 0, C[c * 3], C[c * 3 + 1], C[c * 3 + 2], V, STEP, kT); early[k * 3] = body[0]; early[k * 3 + 1] = body[1]; early[k * 3 + 2] = body[2]; }
       const px = body[0], py = body[1], pz = body[2], vx = body[3], vy = body[4], vz = body[5], ux = body[6], uy = body[7], uz = body[8];
@@ -40,7 +40,8 @@ export class Guard {
         let best = -99; for (let k = 0, i = m * K, a = i * 3; k < K; k++, i++, a += 3) {
           const t = TT[i]; if (t <= 0) continue; const s = t - sd; let sl, sg = SET.s1 + SET.sT * t;
           if (s <= 0) { const j = Math.max(0, Math.round(t / STEP) - 1) * 3, x = X[a] - early[j], y = X[a + 1] - early[j + 1], z = X[a + 2] - early[j + 2]; sl = SET.tag - Math.sqrt(x * x + y * y + z * z); }
-          else { const x = X[a] - px - vx * s, y = X[a + 1] - py - vy * s, z = X[a + 2] - pz - vz * s, d = Math.sqrt(x * x + y * y + z * z) + 1e-6, i2 = SET.A / d, tx = x * i2, ty = y * i2, tz = z * i2 + 9.81, q = 1 - (tx * ux + ty * uy + tz * uz) / Math.sqrt(tx * tx + ty * ty + tz * tz), l = 0.05 + 0.1 * q + 0.025 * q * q, r = s - l; sl = SET.tag - d + (r > 0 ? H * r * r : 0); }
+          else { const x = X[a] - px - vx * s, y = X[a + 1] - py - vy * s, z = X[a + 2] - pz - vz * s, d = Math.sqrt(x * x + y * y + z * z) + 1e-6, i2 = SET.A / d, tx = x * i2, ty = y * i2, tz = z * i2 + 9.81, q = 1 - (tx * ux + ty * uy + tz * uz) / Math.sqrt(tx * tx + ty * ty + tz * tz), l = 0.05 + 0.1 * q + 0.025 * q * q, r = s - l; sl = SET.tag - d + (r > 0 ? H * r * r : 0);
+            if (s > 0.5) { const dx = X[a] - px, dy = X[a + 1] - py, dz = X[a + 2] - pz, D = Math.sqrt(dx * dx + dy * dy + dz * dz) + 1e-6, tt = Math.sqrt(Math.max(0, V * V + vx * vx + vy * vy + vz * vz - (2 * V * (dx * vx + dy * vy + dz * vz)) / D)) / 150, ex = dx - vx * tt, ey = dy - vy * tt, ez = dz - vz * tt, far = (r - tt) * V + SET.tag - Math.sqrt(ex * ex + ey * ey + ez * ez); if (far < sl) sl = far; } }
           sl = (sl - SET.s0) / sg; if (sl > best) best = sl;
         }
         const o = c * MW + m; P[o] = best > 4 ? 0.001 : best < -4 ? 0.999 : 1 / (1 + Math.exp(1.7 * best)); S[o] = best > 1 ? 0 : 1 - best; // chance it gets past me there, and how far I am from being sure
@@ -48,9 +49,13 @@ export class Guard {
     }
     return nc;
   }
+  // if I push like this for a moment, and my partner does what it says it's doing, how much of the ring is open then? 0 to 1
+  open(me, mate) {
+    const { n, q, P } = this; if (!n) return 0; this.cover(0, me.body, me.push, true); if (mate) this.cover(1, mate.body, mate.push || [0, 0, 0], true); let s = 0, w = 0; for (let m = 0; m < n; m++) { const x = P[0][m] * (mate ? P[1][m] : 1); s += q[m] * x; if (x > w) w = x; } return s + SET.worst * w;
+  }
   // me, mate: { body: 13 numbers, push }. Returns the push for me
-  plan(red, set, top, lead, me, mate) {
-    const n = this.ways(red, set, top, lead); if (!n) return null; const na = this.cover(0, me.body, me.push), nb = mate ? this.cover(1, mate.body, mate.push) : 0, [A, B] = this.P, [SA, SB] = this.S, { q } = this, eps = SET.eps; let best = 1e9, bi = 0, bj = 0;
+  plan(me, mate) {
+    const { n } = this; if (!n) return null; const na = this.cover(0, me.body, me.push), nb = mate ? this.cover(1, mate.body, mate.push) : 0, [A, B] = this.P, [SA, SB] = this.S, { q } = this, eps = SET.eps; let best = 1e9, bi = 0, bj = 0;
     if (!nb) { for (let i = 0; i < na; i++) { let s = me.push && i === 0 ? -SET.keep : 0; for (let m = 0; m < n; m++) s += q[m] * (A[i * MW + m] + eps * SA[i * MW + m]); if (s < best) { best = s; bi = i; } } }
     else for (let i = 0; i < na; i++) for (let j = 0; j < nb; j++) { let s = (me.push && i === 0 ? -SET.keep : 0) - (mate.push && j === 0 ? SET.keep : 0); for (let m = 0, a = i * MW, b = j * MW; m < n; m++, a++, b++) s += q[m] * (A[a] * B[b] + eps * (SA[a] + SB[b])); if (s < best) { best = s; bi = i; bj = j; } }
     this.esc = best; const C = this.C[0]; this.push = [C[bi * 3], C[bi * 3 + 1], C[bi * 3 + 2]]; this.pal = nb ? [this.C[1][bj * 3], this.C[1][bj * 3 + 1], this.C[1][bj * 3 + 2]] : null; return this.push;

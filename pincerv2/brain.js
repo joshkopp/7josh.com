@@ -37,7 +37,7 @@ export const TUNE = {
   // usually do, how much a lost red is drawn to the landing spot, how small a red may get in the picture, when a way counts as shut (m from the landing spot, s to spare), how many seconds early is early enough, how long red may stray before it turns in, what being far off costs, from how near to go for
   // the catch, how far ahead to think, how much faster it may be than seen so far, how hard drones turn
   soft: 0.8, moment: 0.55, front: 14, over: 3, trust: 0.5, lure: 0.8, come: 0.8, faint: 4, late: 70, spare: 0.5, enough: 1.2, wide: 1.6, pull: 0.05, nearer: 0.4, out: 18, aside: 10, high: 7, grab: 1, ahead: 0.23, extra: 1.07, reach: 0.94, span: 1,
-  guard: 3, gGo: 0.8, gLead: 0.25, gOut: 10, gOutK: 0.1, gHalf: 3.5, gHalfK: 0.15, gHigh: 3, sq: 1, phys: 1, phLo: 0.8, phMin: 0.1, mir: 0.7, mirT: 0.06, mirS: 1, mirW: 0, whim: 2.2, turn: 1.3, jink: 9, scare: 8, flee: 1.5, // the guesses: how often and how sharply they change course, how hard, and how they run from a tagger
+  guard: 3, gGo: 0.8, gSafe: 0.25, gHope: 0.1, gLead: 0.25, gOut: 10, gOutK: 0.1, gFrac: 0.5, gHalf: 3.5, gHalfK: 0.15, gHigh: 3, sq: 1, phys: 1, phLo: 0.8, phMin: 0.1, mir: 0.7, mirT: 0.06, mirS: 1, mirW: 0, whim: 2.2, turn: 1.3, jink: 9, scare: 8, flee: 1.5, // the guesses: how often and how sharply they change course, how hard, and how they run from a tagger
 };
 const AROUND = [[0, 0, 1], [0, 0, -1]]; for (const e of [-0.6, 0, 0.6]) for (let k = 0; k < 8; k++) { const a = (k * Math.PI) / 4, c = Math.cos(e); AROUND.push([Math.cos(a) * c, Math.sin(a) * c, Math.sin(e)]); }
 // the moments ahead at which somebody might be at the end of one of those ways first
@@ -193,7 +193,7 @@ export class Brain {
     this.red = spec.guess || spec.drone; this.span = SPAN * (this.red.size || 1); this.most = 0.92 * this.red.power * GR; // what it was told to expect of a red. That's never quite right, and how wrong it is it has to find out
     this.top = 2.2 * ENV.spd; this.climb = this.sink = 0.5 * this.top;
     this.tell = tell !== false ? new Tell(spec.drone, spec.speed, 104729 * (id + 1)) : null; this.habits = habits || new Habits(); this.mateLog = []; this.move = null; this.callAt = 0; this.wasUp = null; this.spin = [0, 0, 0]; this.did = null; this.out = []; this.close = -9; this.again = []; this.toldT = -9; this.plan = person && this.tell ? new Plan(spec.speed) : null; this.notes = this.plan && id === 0 ? new Notes() : null; // plan: the long view, notes: what gets learned from afterwards, close: when it last went by what it read up close
-    this.guard = new Guard(spec.drone, spec.speed); this.guardAt = 0; this.heldAt = -9; this.world = { kit: kitOf(this.red), past: (t, E, e, wait) => this.past(t, E, e, wait), top: 0, climb: 0, sink: 0, speed: spec.speed, habits: this.habits, rng: this.rng }; this.knows();
+    this.guard = new Guard(spec.drone, spec.speed); this.guardAt = 0; this.sayAt = 0; this.heldAt = -9; this.how = 'wait'; this.world = { kit: kitOf(this.red), past: (t, E, e, wait) => this.past(t, E, e, wait), top: 0, climb: 0, sink: 0, speed: spec.speed, habits: this.habits, rng: this.rng }; this.knows();
   }
   get turnA() { return TUNE.reach * authority(this.spec.drone, [0.6 * this.spec.speed, 0, 0], [0, 1, 0]); }
   get turnR() { const t = this.target; return TUNE.reach * authority(t ? Object.assign({}, this.red, { power: this.red.power * t.k }) : this.red, [0.6 * this.spec.speed, 0, 0], [0, 1, 0]); } // and how hard it thinks this red can turn
@@ -611,31 +611,33 @@ export class Brain {
     for (let i = 0; i < M.length; i++) { const w = Math.exp((M[i] -= big)); sum += w; k += w * MIGHT[i]; } tr.k = Math.exp(k / sum);
   }
   body(p, v, up, spin, T) { return [...p, ...v, ...up, ...spin, T]; }
-  call(tr, now) {
-    const { p, v } = this.nav, T = this.tell, at = this.peek(tr, now).p, d = dist(at, p), m = this.teams ? this.move : null, k = m ? now - m.t : 9, mate = m && k < 0.25 && m.on && dist(add(m.on, this.off), at) < 2 * ENV.near ? m : null, md = mate ? dist(add(add(m.pos, m.vel, k), this.off), at) : Infinity;
-    const seen = tr.mind ? tr.mind.t : -9; if (now - seen > 0.3 || (d > TUNE.think && md > TUNE.think)) { T.clear(); return null; }
-    if (now >= this.callAt) {
-      this.callAt = now + 1 / 60 - 1e-6; const me = this.body(p, v, this.wasUp, this.spin, this.pushing), pal = mate ? { push: m.push, body: catchUp(this.body(add(m.pos, this.off), m.vel, m.up, m.spin, m.pushing), m.doing, k, this.spec.speed, T.kit) } : null;
-      T.think(tr.mind, seen, now, me, pal, this.world); this.out.push({ kind: 'move', t: now, pos: p.slice(), vel: v.slice(), up: this.wasUp, spin: this.spin.slice(), pushing: this.pushing, push: T.push, doing: this.did, on: at });
-    }
-    if (!T.push || d > TUNE.act) return null; this.close = now; const l = len(T.push), u = mul(T.push, 1 / (l || 1)); return mul(u, Math.min(1.15 * l, authority(this.spec.drone, v, u)));
+  call(tr, now, me, mate) { // the push that meets most of what red might do next
+    const { p } = this.nav, T = this.tell, at = this.peek(tr, now).p, d = dist(at, p), seen = tr.mind ? tr.mind.t : -9; if (now - seen > 0.3 || d > TUNE.act) { T.clear(); return null; }
+    T.think(tr.mind, seen, now, me.body, mate, this.world); return T.push && T.hope > TUNE.gHope ? T.push : null;
   }
 
   // ---- keeping every way in shut ----
-  hold(tr, now) {
-    if (now >= this.guardAt) {
-      const g = this.guard, { p, v } = this.nav, lost = this.swarms.has(tr.key), old = now - tr.t > 0.3 || lost, s = old ? this.peek(tr, now) : tr, lead = old ? 0 : now - tr.t;
-      const m = this.move, k = m ? now - m.t : 9, me = { body: this.body(p, v, this.wasUp, this.spin, this.pushing), push: g.push && now - this.heldAt < 0.1 ? g.push : null }; let mate = null;
-      if (this.teams && k < 0.3) mate = { push: m.push, body: catchUp(this.body(add(m.pos, this.off), m.vel, m.up, m.spin, m.pushing), m.doing, k, this.spec.speed, g.kit) }; else if (this.teams && this.mate && now - this.mate.t < 0.8) { const q = this.mate; mate = { push: null, body: this.body(add(add(q.pos, q.vel, now - q.t), this.off), q.vel, [0, 0, 1], [0, 0, 0], GR) }; }
-      const got = g.plan({ p: s.p, v: s.v, a: lost ? [0, 0, 0] : s.a }, Object.assign({}, this.red, { power: this.red.power * tr.k }), Math.max(this.top * 1.03, len(s.v)), lead, me, mate); this.guardAt = now + 1 / 60 - 1e-6; if (!got) { g.push = null; return null; } this.heldAt = now;
-      this.out.push({ kind: 'move', t: now, pos: p.slice(), vel: v.slice(), up: this.wasUp, spin: this.spin.slice(), pushing: this.pushing, push: g.push, doing: this.did, on: s.p });
+  // red as it was last seen, me and my partner as we are now
+  scene(tr, now, slow) {
+    const g = this.guard, { p, v } = this.nav, lost = this.swarms.has(tr.key), old = now - tr.t > 0.3 || lost, s = old ? this.peek(tr, now) : tr, lead = old ? 0 : now - tr.t, m = this.move, k = m ? now - m.t : 9, me = { body: this.body(p, v, this.wasUp, this.spin, this.pushing), push: g.push && now - this.heldAt < 0.1 ? g.push : null }; let mate = null;
+    if (this.teams && k < 0.3) mate = { push: m.push, body: catchUp(this.body(add(m.pos, this.off), m.vel, m.up, m.spin, m.pushing), m.doing, k, this.spec.speed, g.kit) }; else if (this.teams && this.mate && now - this.mate.t < 0.8) { const q = this.mate; mate = { push: null, body: this.body(add(add(q.pos, q.vel, now - q.t), this.off), q.vel, [0, 0, 1], [0, 0, 0], GR) }; }
+    g.ways({ p: s.p, v: s.v, a: lost ? [0, 0, 0] : s.a }, Object.assign({}, this.red, { power: this.red.power * tr.k }), Math.max(this.top * 1.03, len(s.v)), lead); return { me, mate };
+  }
+  say(now, push, on) { if (now < this.sayAt) return; this.sayAt = now + 1 / 60 - 1e-6; const { p, v } = this.nav; this.out.push({ kind: 'move', t: now, pos: p.slice(), vel: v.slice(), up: this.wasUp, spin: this.spin.slice(), pushing: this.pushing, push, doing: this.did, on }); }
+  guarding(tr, now, lost, push) {
+    const T = TUNE, g = this.guard, e = this.peek(tr, now), D = G.toPad(e.p), { v } = this.nav, firm = (P) => { const l = len(P), u = mul(P, 1 / (l || 1)); return mul(u, Math.min(1.15 * l, authority(this.spec.drone, v, u))); }; this.aim = lost ? lost.p : e.p; this.hit = null; this.rollT = 0;
+    if (lost) { const a = push(this.slots(tr, now)); this.say(now, a, e.p); return a; }
+    if (now >= this.guardAt) { // what's open, and is there anything better to do than wait?
+      const { me, mate } = this.scene(tr, now); this.guardAt = now + (g.go < 1.6 ? 1 / 60 : 1 / 30) - 1e-6; this.how = 'wait';
+      if (g.n && g.go < T.gGo) { if (g.plan(me, mate)) { this.how = 'hold'; this.heldAt = now; } }
+      if (this.how !== 'hold' && this.tell) { const a = this.call(tr, now, me, mate); if (a) { this.risk = g.open({ body: me.body, push: a }, mate); if (this.risk < T.gSafe) { this.how = 'go'; this.goes = a; } else if (g.n && g.plan(me, mate)) { this.how = 'hold'; this.heldAt = now; } } }
     }
-    const P = this.guard.push; if (!P) return null; this.close = now; const l = len(P), u = mul(P, 1 / (l || 1)), { v } = this.nav; return mul(u, Math.min(1.15 * l, authority(this.spec.drone, v, u)));
+    const a = this.how === 'hold' ? firm(g.push) : this.how === 'go' ? firm(this.goes) : push(this.slots(tr, now)); if (this.how !== 'wait') this.close = now; this.say(now, a, e.p); return a;
   }
 
   // a gate in front of the landing spot (experiment): one on either side of the line red comes in on
   slots(tr, now) {
-    const T = TUNE, e = this.peek(tr, now + T.gLead), c = [PAD[0], PAD[1], PAD[2] + 2], g = sub(e.p, c), D = len(g) || 1, u = mul(g, 1 / D), h = Math.hypot(u[0], u[1]) || 1e-6, w = [u[1] / h, -u[0] / h, 0], out = Math.min(D * 0.5, T.gOut + T.gOutK * Math.max(0, D - 40)), half = clamp(T.gHalf + T.gHalfK * Math.max(0, D - 25), 0, 40);
+    const T = TUNE, e = this.peek(tr, now + T.gLead), c = [PAD[0], PAD[1], PAD[2] + 2], g = sub(e.p, c), D = len(g) || 1, u = mul(g, 1 / D), h = Math.hypot(u[0], u[1]) || 1e-6, w = [u[1] / h, -u[0] / h, 0], out = Math.min(D * T.gFrac, T.gOut + T.gOutK * Math.max(0, D - 40)), half = clamp(T.gHalf + T.gHalfK * Math.max(0, D - 25), 0, 40);
     const m = add(c, u, out); m[2] = Math.max(m[2], T.gHigh); const a = add(m, w, half), b = add(m, w, -half), me = this.nav.p, q = this.mate && now - this.mate.t < 0.8 ? add(add(this.mate.pos, this.mate.vel, now - this.mate.t), this.off) : null;
     let mine = this.id ? b : a, other = this.id ? a : b; if (q) { const keep = dist(me, mine) + dist(q, other), swap = dist(me, other) + dist(q, mine); if (this.crossed ? keep > swap - 4 : keep > swap + 4) { mine = other; this.crossed = true; } else this.crossed = false; }
     // fly there like it's a moving post: its own speed (from how red moves) and a smooth stop
@@ -756,9 +758,7 @@ export class Brain {
     const push = (want) => { const dv = sub(want, v), s = this.shove(v, dv), h = Math.hypot(dv[0], dv[1]), one = dv[2] >= 0 || s.all, kh = Math.min(kv, s.h / Math.max(1e-6, one ? len(dv) : h)), kz = one ? kh : Math.min(kv, s.z / -dv[2]); return [dv[0] * kh, dv[1] * kh, dv[2] * kz]; }, tr = this.mode === 'chase' ? this.target : null;
     let goal = this.aim, vf = null; 
     const lost = tr && this.swarms.get(tr.key);
-    if (tr && TUNE.guard) { const e = this.peek(tr, now), D = G.toPad(e.p), go = (D - RING) / Math.max(this.top, 20); this.go = go;
-      if (TUNE.guard === 1 || go < TUNE.gGo) { const a = this.hold(tr, now); if (a) { this.aim = lost ? lost.p : this.aim; return a; } }
-      else if (TUNE.guard === 3) { this.aim = lost ? lost.p : e.p; this.hit = null; this.rollT = 0; if (!this.move || now >= this.callAt) { this.callAt = now + 1 / 30; this.out.push({ kind: 'move', t: now, pos: pos.slice(), vel: v.slice(), up: this.wasUp, spin: this.spin.slice(), pushing: this.pushing, push: null, doing: this.did, on: e.p }); } return push(this.slots(tr, now)); } }
+    if (tr && TUNE.guard) return this.guarding(tr, now, lost, push);
     if (lost) { if (this.teams) { if (now >= this.trapAt) { this.trapAt = now + 1 / 20; this.squeeze = this.trap(tr, now); } this.aim = lost.p; this.roll = null; this.hit = null; this.rollT = 0; return push(this.squeeze); } goal = this.aim = this.hunt(lost) || lost.p; this.roll = null; this.hit = null; this.rollT = 0; } // together they'd rather mind the landing spot than go and look
     else if (tr) { // re-solve the catch with the latest picture
       if (now - this.rollT > 0.024 || this.rollN !== tr.hits) { this.roll = this.rollout(tr, now); this.rollT = now; this.rollN = tr.hits; this.hit = this.intercept(this.roll); }
