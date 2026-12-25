@@ -7,9 +7,9 @@ export function pool(n=2,P=HOME){
   return {run,end:()=>W.forEach((w)=>w.terminate())};
 }
 if(!isMainThread){
-  const {P}=workerData;const E=await import(P+'engine.js'),B=await import(P+'brain.js'),PI=await import(P+'learn/pilots.mjs'),PE=await import(P+'people.js'),{worth}=await import(P+'red.js');const base={...B.TUNE};
+  const {P}=workerData;const E=await import(P+'engine.js'),B=await import(P+'brain.js'),PI=await import(P+'learn/pilots.mjs'),PE=await import(P+'people.js'),{worth}=await import(P+'red.js');let G=null;try{G=await import(P+'guard.js');}catch{}const base={...B.TUNE},set=G?{...G.SET}:null;
   parentPort.on('message',(j)=>{
-    Object.assign(B.TUNE,base,j.tune||{});const o={...(j.o||{})};if(j.nav)Object.assign(E.SKY.nav,j.nav);if(j.w)o.skill=j.w;if(j.habits)o.habits=new E.Habits(j.habits);let over,sim,trace=[];
+    {const {SET,...t}=j.tune||{};Object.assign(B.TUNE,base,t);E.ENV.tag=j.tag||3;if(G)Object.assign(G.SET,set,{tag:j.tag||3},SET||{});}const o={...(j.o||{})};if(j.nav)Object.assign(E.SKY.nav,j.nav);if(j.w)o.skill=j.w;if(j.habits)o.habits=new E.Habits(j.habits);let over,sim,trace=[];
     const look=(s)=>{ if(!j.diag||s.tick%4)return; const r=s.balls.find((b)=>b.kind==='red');if(!r)return;const row={t:s.t,p:r.p.slice(),v:r.v.slice(),h:s.balls.slice(0,2).map((b)=>{const br=b.brain,tr=br.target,est=tr?br.peek(tr,s.t).p:null;return {p:b.p.slice(),v:b.v.slice(),nav:E.sub(br.nav.p,b.p),err:est?E.sub(est,r.p.map((x,i)=>x+br.nav.p[i]-b.p[i])):null,mode:br.mode,close:br.close>s.t-0.03,swarm:!!(tr&&br.swarms.has(tr.key)),sig:tr?br.sigma(tr,s.t):null,own:tr?s.t-tr.own:9};})};trace.push(row);if(trace.length>75)trace.shift();};
     if(j.kind==='red'||j.kind==='skilled'){sim=new E.Sim({seed:j.k*97+5,...(j.kind==='skilled'?{person:true}:{}),...o});while(!sim.over.length&&sim.t<70){sim.step();look(sim);}over=sim.over[0]||{how:'flat',s:70,from:380,nearest:380,by:-1};}
     else{const f=PI.flight(j.kind,j.k,j.book||PE.NOBODY(),o,look);over=f;sim=f.sim;}
