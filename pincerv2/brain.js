@@ -10,6 +10,7 @@ import * as G from './geom.js';
 import { authority, BODY, DROP, fade, g as GR } from './drone.js';
 import { Tell, Mind, Habits, WAIT, catchUp } from './tell.js';
 import { kitOf } from './fly.js';
+import { Guard } from './guard.js';
 import { NOBODY, Past, Notes } from './people.js';
 import { Plan } from './plan.js';
 const { clamp, dot, len, sub, dist, cross, unit, focal, spot, flyTime, DEG, R, SPAN, ROOM, PAD, RING, ENV, WAYS } = G;
@@ -36,7 +37,7 @@ export const TUNE = {
   // usually do, how much a lost red is drawn to the landing spot, how small a red may get in the picture, when a way counts as shut (m from the landing spot, s to spare), how many seconds early is early enough, how long red may stray before it turns in, what being far off costs, from how near to go for
   // the catch, how far ahead to think, how much faster it may be than seen so far, how hard drones turn
   soft: 0.8, moment: 0.55, front: 14, over: 3, trust: 0.5, lure: 0.8, come: 0.8, faint: 4, late: 70, spare: 0.5, enough: 1.2, wide: 1.6, pull: 0.05, nearer: 0.4, out: 42, aside: 32, high: 40, grab: 1, ahead: 0.23, extra: 1.07, reach: 0.94, span: 1,
-  whim: 2.2, turn: 1.3, jink: 9, scare: 8, flee: 1.5, // the guesses: how often and how sharply they change course, how hard, and how they run from a tagger
+  guard: 0, sq: 1, whim: 2.2, turn: 1.3, jink: 9, scare: 8, flee: 1.5, // the guesses: how often and how sharply they change course, how hard, and how they run from a tagger
 };
 const AROUND = [[0, 0, 1], [0, 0, -1]]; for (const e of [-0.6, 0, 0.6]) for (let k = 0; k < 8; k++) { const a = (k * Math.PI) / 4, c = Math.cos(e); AROUND.push([Math.cos(a) * c, Math.sin(a) * c, Math.sin(e)]); }
 // the moments ahead at which somebody might be at the end of one of those ways first
@@ -192,7 +193,7 @@ export class Brain {
     this.red = spec.guess || spec.drone; this.span = SPAN * (this.red.size || 1); this.most = 0.92 * this.red.power * GR; // what it was told to expect of a red. That's never quite right, and how wrong it is it has to find out
     this.top = 2.2 * ENV.spd; this.climb = this.sink = 0.5 * this.top;
     this.tell = tell !== false ? new Tell(spec.drone, spec.speed, 104729 * (id + 1)) : null; this.habits = habits || new Habits(); this.mateLog = []; this.move = null; this.callAt = 0; this.wasUp = null; this.spin = [0, 0, 0]; this.did = null; this.out = []; this.close = -9; this.again = []; this.toldT = -9; this.plan = person && this.tell ? new Plan(spec.speed) : null; this.notes = this.plan && id === 0 ? new Notes() : null; // plan: the long view, notes: what gets learned from afterwards, close: when it last went by what it read up close
-    this.world = { kit: kitOf(this.red), past: (t, E, e, wait) => this.past(t, E, e, wait), top: 0, climb: 0, sink: 0, speed: spec.speed, habits: this.habits, rng: this.rng }; this.knows();
+    this.guard = new Guard(spec.drone, spec.speed); this.guardAt = 0; this.world = { kit: kitOf(this.red), past: (t, E, e, wait) => this.past(t, E, e, wait), top: 0, climb: 0, sink: 0, speed: spec.speed, habits: this.habits, rng: this.rng }; this.knows();
   }
   get turnA() { return TUNE.reach * authority(this.spec.drone, [0.6 * this.spec.speed, 0, 0], [0, 1, 0]); }
   get turnR() { const t = this.target; return TUNE.reach * authority(t ? Object.assign({}, this.red, { power: this.red.power * t.k }) : this.red, [0.6 * this.spec.speed, 0, 0], [0, 1, 0]); } // and how hard it thinks this red can turn
@@ -313,9 +314,9 @@ export class Brain {
       }
       tr.leant = t;
     }
-    const seen = t - tr.leant < 0.1, lean = seen ? tr.up : unit(this.leanOf(tr.v, tr.a, tr)), wide = this.squash(lean, fr.ax), lnD = Math.log((fr.f * this.span * wide) / ray.px), rr = ray.sr + (seen ? 0.03 : 0.07) ** 2;
-    for (const e of [ray.e1, ray.e2]) { // direction, one way then the other
-      const q = [X[0] - o[0], X[1] - o[1], X[2] - o[2]], d = len(q); fuse(tr, 0, mul(e, 1 / d), -dot(e, q) / d, ray.sb + (extra * (quad3(this.offP, e) + 1e-4)) / (d * d) + (extra ? (0.17 * DEG) ** 2 : 0));
+    const seen = t - tr.leant < 0.1, lean = seen ? tr.up : unit(this.leanOf(tr.v, tr.a, tr)), wide = this.squash(lean, fr.ax), lnD = Math.log((fr.f * this.span * wide) / ray.px), pxs = TUNE.sq ? Math.max(1.5, (fr.f * this.span * wide * Math.exp(tr.e[0])) / dist(tr.p, o)) : ray.px, rr = ((0.5 * fr.cam.noise) / pxs) ** 2 + (0.03 * fr.cam.noise) ** 2 + (seen ? 0.03 : 0.07) ** 2; // (how shaky the size is depends on how big it should look, not on how big it happened to look)
+    for (const i of [0, 1]) { // direction, one way then the other. Measured square to where it should be, not to where it was seen: the other way round, every shaky picture pulls it closer
+      const q = [X[0] - o[0], X[1] - o[1], X[2] - o[2]], d = len(q), n = mul(q, 1 / d), e = TUNE.sq ? side(n)[i] : [ray.e1, ray.e2][i], res = TUNE.sq ? dot(e, ray.u) / Math.max(0.3, dot(n, ray.u)) : -dot(e, q) / d; fuse(tr, 0, mul(e, 1 / d), res, ray.sb + (extra * (quad3(this.offP, e) + 1e-4)) / (d * d) + (extra ? (0.17 * DEG) ** 2 : 0));
     }
     { const q = [X[0] - o[0], X[1] - o[1], X[2] - o[2]], d = len(q); fuse(tr, 0, mul(q, 1 / (d * d)), lnD - Math.log(d) + tr.e[0], rr, -1); } // distance, from how big it looks. Or how big it is, if both of them know where it is
     if (tr.leant === t) { // its push has to point along its up: sideways of that there can't be any
@@ -380,8 +381,8 @@ export class Brain {
   align(ray, fr, p, C, mine) {
     const P = this.offP, dt = Math.max(0, fr.t - this.offT), n = this.spec.nav, q = ((4 * (n.drift * n.gps) ** 2) / n.tau) * dt; if (dt > 0) { P[0] += q; P[4] += q; P[8] += 2.25 * q; this.offT = fr.t; }
     const o = mine ? fr.pos : add(fr.pos, this.off), sign = mine ? 1 : -1, v = sub(p, o), d = len(v); if (d < 0.3) return;
-    for (const e of [ray.e1, ray.e2]) { // only directions: they're the sharp part
-      const h = mul(e, sign / d), res = -dot(e, v) / d, r = ray.sb + (0.17 * DEG) ** 2 + (C ? (1.5 * quad3(C, e)) / (d * d) : (0.03 * ENV.len ** 0.5 / d) ** 2), k = [0, 1, 2].map((i) => P[i * 3] * h[0] + P[i * 3 + 1] * h[1] + P[i * 3 + 2] * h[2]), S = h[0] * k[0] + h[1] * k[1] + h[2] * k[2] + r; if ((res * res) / S > 12) continue;
+    for (const e of TUNE.sq ? side(mul(v, 1 / d)) : [ray.e1, ray.e2]) { // only directions: they're the sharp part
+      const h = mul(e, sign / d), res = TUNE.sq ? dot(e, ray.u) / Math.max(0.3, dot(v, ray.u) / d) : -dot(e, v) / d, r = ray.sb + (0.17 * DEG) ** 2 + (C ? (1.5 * quad3(C, e)) / (d * d) : (0.03 * ENV.len ** 0.5 / d) ** 2), k = [0, 1, 2].map((i) => P[i * 3] * h[0] + P[i * 3 + 1] * h[1] + P[i * 3 + 2] * h[2]), S = h[0] * k[0] + h[1] * k[1] + h[2] * k[2] + r; if ((res * res) / S > 12) continue;
       for (let i = 0; i < 3; i++) { this.off[i] += (k[i] / S) * res * 0.5; for (let j = 0; j < 3; j++) P[i * 3 + j] -= (0.5 * k[i] * k[j]) / S; } // half weight: the same look repeats many times a second
     }
   }
@@ -600,6 +601,18 @@ export class Brain {
     if (!T.push || d > TUNE.act) return null; this.close = now; const l = len(T.push), u = mul(T.push, 1 / (l || 1)); return mul(u, Math.min(1.15 * l, authority(this.spec.drone, v, u)));
   }
 
+  // ---- keeping every way in shut ----
+  hold(tr, now) {
+    if (now >= this.guardAt) {
+      const g = this.guard, { p, v } = this.nav, lost = this.swarms.has(tr.key), old = now - tr.t > 0.3 || lost, s = old ? this.peek(tr, now) : tr, lead = old ? 0 : now - tr.t, F = this.leanOf(s.v, lost ? [0, 0, 0] : s.a, tr), T = Math.max(3, len(F)), up = !old && tr.up && tr.t - tr.leant < 0.1 ? tr.up : mul(F, 1 / T), spin = !old && tr.roll ? cross(up, tr.roll) : [0, 0, 0];
+      const m = this.move, k = m ? now - m.t : 9, me = { body: this.body(p, v, this.wasUp, this.spin, this.pushing), push: g.push }; let mate = null;
+      if (this.teams && k < 0.3) mate = { push: m.push, body: catchUp(this.body(add(m.pos, this.off), m.vel, m.up, m.spin, m.pushing), m.doing, k, this.spec.speed, g.kit) }; else if (this.teams && this.mate && now - this.mate.t < 0.8) { const q = this.mate; mate = { push: null, body: this.body(add(add(q.pos, q.vel, now - q.t), this.off), q.vel, [0, 0, 1], [0, 0, 0], GR) }; }
+      g.plan(this.body(s.p, s.v, up, spin, T), kitOf(Object.assign({}, this.red, { power: this.red.power * tr.k }), 1 + tr.e[1]), Math.max(this.top * 1.03, len(s.v)), lead, me, mate); this.guardAt = now + (g.go > 1.6 ? 1 / 20 : 1 / 40) - 1e-6;
+      this.out.push({ kind: 'move', t: now, pos: p.slice(), vel: v.slice(), up: this.wasUp, spin: this.spin.slice(), pushing: this.pushing, push: g.push, doing: this.did, on: s.p });
+    }
+    const P = this.guard.push; if (!P) return null; const l = len(P), u = mul(P, 1 / (l || 1)), { v } = this.nav; return mul(u, Math.min(1.15 * l, authority(this.spec.drone, v, u)));
+  }
+
   // ---- working together ----
   // A red that's faster can't be run down, but it has to come to the landing spot, and there it can be met. Take every way in: 44 ways to
   // start off, flat out, each of them coming round to the landing spot in the end. Its head start on a way in is how much sooner it gets
@@ -713,6 +726,7 @@ export class Brain {
     const push = (want) => { const dv = sub(want, v), s = this.shove(v, dv), h = Math.hypot(dv[0], dv[1]), one = dv[2] >= 0 || s.all, kh = Math.min(kv, s.h / Math.max(1e-6, one ? len(dv) : h)), kz = one ? kh : Math.min(kv, s.z / -dv[2]); return [dv[0] * kh, dv[1] * kh, dv[2] * kz]; }, tr = this.mode === 'chase' ? this.target : null;
     let goal = this.aim, vf = null; 
     const lost = tr && this.swarms.get(tr.key);
+    if (tr && TUNE.guard) { const a = this.hold(tr, now); if (a) { this.aim = lost ? lost.p : this.aim; return a; } }
     if (lost) { if (this.teams) { if (now >= this.trapAt) { this.trapAt = now + 1 / 20; this.squeeze = this.trap(tr, now); } this.aim = lost.p; this.roll = null; this.hit = null; this.rollT = 0; return push(this.squeeze); } goal = this.aim = this.hunt(lost) || lost.p; this.roll = null; this.hit = null; this.rollT = 0; } // together they'd rather mind the landing spot than go and look
     else if (tr) { // re-solve the catch with the latest picture
       if (now - this.rollT > 0.024 || this.rollN !== tr.hits) { this.roll = this.rollout(tr, now); this.rollT = now; this.rollN = tr.hits; this.hit = this.intercept(this.roll); }
