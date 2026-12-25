@@ -37,7 +37,7 @@ export const TUNE = {
   // usually do, how much a lost red is drawn to the landing spot, how small a red may get in the picture, when a way counts as shut (m from the landing spot, s to spare), how many seconds early is early enough, how long red may stray before it turns in, what being far off costs, from how near to go for
   // the catch, how far ahead to think, how much faster it may be than seen so far, how hard drones turn
   soft: 0.8, moment: 0.55, front: 14, over: 3, trust: 0.5, lure: 0.8, come: 0.8, faint: 4, late: 70, spare: 0.5, enough: 1.2, wide: 1.6, pull: 0.05, nearer: 0.4, out: 42, aside: 32, high: 40, grab: 1, ahead: 0.23, extra: 1.07, reach: 0.94, span: 1,
-  guard: 0, sq: 1, whim: 2.2, turn: 1.3, jink: 9, scare: 8, flee: 1.5, // the guesses: how often and how sharply they change course, how hard, and how they run from a tagger
+  guard: 0, gGo: 1.2, gLead: 0.25, gOut: 10, gOutK: 0.1, gHalf: 3.5, gHalfK: 0.15, gHigh: 3, sq: 1, mir: 0.7, mirT: 0.06, mirS: 1, mirW: 0, whim: 2.2, turn: 1.3, jink: 9, scare: 8, flee: 1.5, // the guesses: how often and how sharply they change course, how hard, and how they run from a tagger
 };
 const AROUND = [[0, 0, 1], [0, 0, -1]]; for (const e of [-0.6, 0, 0.6]) for (let k = 0; k < 8; k++) { const a = (k * Math.PI) / 4, c = Math.cos(e); AROUND.push([Math.cos(a) * c, Math.sin(a) * c, Math.sin(e)]); }
 // the moments ahead at which somebody might be at the end of one of those ways first
@@ -110,7 +110,7 @@ const MIGHT = [-0.24, -0.16, -0.08, 0, 0.08, 0.16, 0.24]; // how much stronger o
 class Track { // everything remembered about one drone. Copied on every picture, so that late radio can be slotted in
   constructor(o) {
     this.key = o.key; this.X = o.X; this.P = o.P; this.up = o.up; this.roll = o.roll; this.Pu = o.Pu; this.leant = o.leant; this.t = o.t; this.hits = o.hits; this.sure = o.sure; this.blue = o.blue; this.conf = o.conf; this.fresh = o.fresh; this.avg = o.avg;
-    this.lastSeen = o.lastSeen; this.seenAt = o.seenAt; this.gap = o.gap; this.own = o.own; this.mate = o.mate; this.pair = o.pair; this.p = o.p; this.v = o.v; this.a = o.a; this.C = o.C; this.vv = o.vv; this.pv = o.pv; this.sp = o.sp; this.run = o.run; this.gone = false; this.mind = o.mind || null; this.past = o.past || null; this.e = o.e; this.ce = o.ce; this.se = o.se; this.from = o.from; this.fromV = o.fromV; this.might = o.might || new Float64Array(MIGHT.length); this.k = o.k || 1; // mind: what it seems to be up to. past: how it has been flying. k: how strong its motors are, compared to the guess
+    this.lastSeen = o.lastSeen; this.seenAt = o.seenAt; this.gap = o.gap; this.own = o.own; this.mate = o.mate; this.pair = o.pair; this.p = o.p; this.v = o.v; this.a = o.a; this.C = o.C; this.vv = o.vv; this.pv = o.pv; this.sp = o.sp; this.run = o.run; this.gone = false; this.mind = o.mind || null; this.past = o.past || null; this.e = o.e; this.ce = o.ce; this.se = o.se; this.from = o.from; this.fromV = o.fromV; this.might = o.might || new Float64Array(MIGHT.length); this.k = o.k || 1; this.sign = o.sign || 0; // sign: how sure it is that it leans this way and not the mirror image of it. mind: what it seems to be up to. past: how it has been flying. k: how strong its motors are, compared to the guess
   }
 }
 const clone = (tr) => { const c = new Track(tr); c.X = tr.X.slice(); c.P = tr.P.slice(); c.up = tr.up.slice(); c.roll = tr.roll.slice(); c.e = tr.e.slice(); c.ce = tr.ce.slice(); c.se = tr.se.slice(); c.might = tr.might.slice(); if (tr.mind) c.mind = tr.mind.clone(); if (tr.past) c.past = new Past(tr.past); return c; };
@@ -298,7 +298,7 @@ export class Brain {
     const e = Math.exp(-dt / T.tr), q = T.qr * ENV.agile, [a, b, c] = tr.Pu, g = T.tr * (1 - e); for (let i = 0; i < 3; i++) { u[i] += w[i] * g; w[i] *= e; } const l = len(u) || 1; for (let i = 0; i < 3; i++) u[i] /= l;
     tr.Pu = [a + 2 * g * b + g * g * c + (q * dt ** 3) / 3, (b + g * c) * e + (q * dt * dt) / 2, c * e * e + q * dt];
     const p = [X[0], X[1], X[2]], v = [X[3], X[4], X[5]]; if (G.brake(p, v)) for (let i = 0; i < 3; i++) { X[3 + i] = v[i]; X[6 + i] *= 0.5; } for (let i = 0; i < 3; i++) X[i] = p[i]; // drones brake for walls
-    unpack(tr); tr.t = t1;
+    unpack(tr); tr.t = t1; tr.sign *= Math.exp(-dt / 0.3);
   }
   // which way a drone moving like this has to be leaning: its props can only push along its own up
   leanOf(v, a, tr) { const k = tr ? ((1 + tr.e[1]) * (BODY.lin + this.red.quad * len(v))) / BODY.m : (BODY.lin + this.spec.drone.quad * len(v)) / BODY.m; return [a[0] + k * v[0], a[1] + k * v[1], a[2] + k * v[2] + GR]; }
@@ -307,6 +307,7 @@ export class Brain {
   update(tr, ray, fr, o) {
     const mine = fr.from === this.id, t = fr.t, extra = mine ? 0 : 1, X = tr.X;
     if (ray.up) { // it can see which way it leans. Toward the camera or away from it is hard to tell, so it goes with the one that fits how it's flying
+      if (TUNE.mir) ray = Object.assign({}, ray, { up: this.mirror(tr, ray, fr, t) }); else
       { const u = ray.u, k = 2 * dot(ray.up, u), F = this.leanOf(tr.v, tr.a, tr), ref = t - tr.leant < 0.3 ? tr.up : mul(F, 1 / (len(F) || 1)), wrong = 0.5 * Math.exp((12 - ray.px) / 9); if ((-k * dot(u, ref)) / ((t - tr.leant < 0.3 ? tr.Pu[0] : 0.1) + 0.05) > Math.log((1 - wrong) / wrong)) ray = Object.assign({}, ray, { up: [ray.up[0] - k * u[0], ray.up[1] - k * u[1], ray.up[2] - k * u[2]] }); }
       const r = (fr.cam.noise * (0.05 + 1.8 / ray.px)) ** 2 + 0.0004, [a, b, c] = tr.Pu, S = a + r, ka = a / S, kb = b / S, u = tr.up, w = tr.roll;
       if (t - tr.leant > 0.3) { tr.up = ray.up.slice(); tr.roll = [0, 0, 0]; tr.Pu = [r, 0, 4]; } else {
@@ -320,13 +321,26 @@ export class Brain {
     }
     { const q = [X[0] - o[0], X[1] - o[1], X[2] - o[2]], d = len(q); fuse(tr, 0, mul(q, 1 / (d * d)), lnD - Math.log(d) + tr.e[0], rr, -1); } // distance, from how big it looks. Or how big it is, if both of them know where it is
     if (tr.leant === t) { // its push has to point along its up: sideways of that there can't be any
-      const [b1, b2] = side(tr.up), r = tr.Pu[0] + TUNE.leanr; for (const b of [b1, b2]) { const v = [X[3], X[4], X[5]], F = this.leanOf(v, [X[6], X[7], X[8]], tr), n = Math.max(4, len(F)); fuse(tr, 6, mul(b, 1 / n), -dot(b, F) / n, r, 0, (dot(b, v) * (BODY.lin + this.red.quad * len(v))) / BODY.m / n); }
+      const [b1, b2] = side(tr.up), r0 = tr.Pu[0] + TUNE.leanr, wrong = TUNE.mir ? 1 / (1 + Math.exp(TUNE.mirS * tr.sign)) : 0, flip = 2 * dot(tr.up, ray.u); for (const b of [b1, b2]) { const v = [X[3], X[4], X[5]], F = this.leanOf(v, [X[6], X[7], X[8]], tr), n = Math.max(4, len(F)), r = r0 + TUNE.mirW * wrong * (flip * dot(b, ray.u)) ** 2; fuse(tr, 6, mul(b, 1 / n), -dot(b, F) / n, r, 0, (dot(b, v) * (BODY.lin + this.red.quad * len(v))) / BODY.m / n); }
     } else if (t - tr.leant > 0.3) { tr.up = unit(this.leanOf(tr.v, tr.a, tr)); tr.roll = [0, 0, 0]; }
     { const { e, se: Q } = tr; e[0] = clamp(e[0], -0.35, 0.35); e[1] = clamp(e[1], -0.4, 0.5); Q[0] = Math.max(Q[0], 3e-4); Q[3] = Math.max(Q[3], 1e-3); } // never quite sure, and nothing absurd
     unpack(tr); tr[mine ? 'own' : 'mate'] = t; tr.from = o; tr.fromV = fr.vel; tr.hits++; if (this.tell) this.read(tr, ray, fr); tr.lastSeen = t; tr.seenAt = tr.p; tr.gap = 0; tr.sure = 1 / (1 + (1 - tr.sure) / tr.sure / 12);
     if (ray.col === 'blue') tr.blue++; else if (ray.col === 'red') tr.blue = Math.max(0, tr.blue - 1);
     if (tr.hits > 4 && tr.vv < (0.3 * ENV.spd) ** 2) { tr.avg += ((tr.sp - tr.avg) * 2) / Math.min(tr.hits, 5 * fr.cam.fps); if (tr.conf) { const q = tr.sp - 2 * Math.sqrt(tr.vv); if (q > this.top) this.top = q; const e = 2 * Math.sqrt(tr.vv); if (tr.v[2] - e > this.climb) this.climb = tr.v[2] - e; if (-tr.v[2] - e > this.sink) this.sink = -tr.v[2] - e; if (this.tell) this.knows(); tr.run = tr.hits > 50 && q > TUNE.duo * this.spec.speed ? tr.run + 1 : 0; if (tr.run >= TUNE.sure) this.fastAt = t; } }
     if (tr.hits >= 3 && tr.sure > 0.9 && !tr.conf) { tr.conf = true; tr.fresh = true; }
+  }
+  // From one side, a small flat thing leaning toward you looks just like one leaning away. So it goes with one of the two and keeps score: every
+  // picture speaks a little for or against it, and when most of them say otherwise it changes its mind, about the lean and about the push that goes with it
+  mirror(tr, ray, fr, t) { // returns the version of what it saw that goes with what it believes
+    const u = ray.u, k = 2 * dot(ray.up, u), other = add(ray.up, u, -k), F = this.leanOf(tr.v, tr.a, tr), T = len(F), known = t - tr.leant < 0.3, ref = known ? tr.up : mul(F, 1 / (T || 1)), w = clamp(0.5 * Math.exp((12 - ray.px) / 9), 0.002, 0.498), s2 = 2 * ((known ? tr.Pu[0] : 0.15) + (fr.cam.noise * (0.05 + 1.8 / ray.px)) ** 2 + 0.01);
+    const near = Math.exp(-(dist(ray.up, ref) ** 2) / s2) + 1e-9, far = Math.exp(-(dist(other, ref) ** 2) / s2) + 1e-9;
+    if (!known) { const a = (1 - w) * near, b = w * far; tr.sign = clamp(Math.abs(Math.log(a / b)), 0, 2); return a > b ? ray.up : other; } // first look: whichever fits how it's flying
+    tr.sign = clamp(tr.sign + Math.log(((1 - w) * near + w * far) / ((1 - w) * far + w * near)), -5, 5);
+    if (tr.sign < -TUNE.mir) { // the other one after all. Its push was thought to point the wrong way for a moment, so its speed is off as well
+      const q = 2 * dot(ref, u), d = -T * q, v = d * TUNE.mirT, { X, P } = tr; tr.up = add(ref, u, -q); tr.roll = add(tr.roll, u, -2 * dot(tr.roll, u)); tr.sign = -tr.sign;
+      for (let i = 0; i < 3; i++) { X[6 + i] += u[i] * d; X[3 + i] += u[i] * v; for (let j = 0; j < 3; j++) { const uu = u[i] * u[j]; P[(6 + i) * 9 + 6 + j] += uu * (0.4 * d) ** 2; P[(3 + i) * 9 + 3 + j] += uu * v * v; P[(6 + i) * 9 + 3 + j] += uu * 0.3 * d * v; P[(3 + i) * 9 + 6 + j] += uu * 0.3 * d * v; } } unpack(tr);
+    }
+    return dist(other, tr.up) < dist(ray.up, tr.up) ? other : ray.up;
   }
   // chance that a drone at p would have been picked out of this picture. blur: mind how much it's smeared
   chance(fr, o, p, m = 0.96, blur = false) {
@@ -613,6 +627,16 @@ export class Brain {
     const P = this.guard.push; if (!P) return null; const l = len(P), u = mul(P, 1 / (l || 1)), { v } = this.nav; return mul(u, Math.min(1.15 * l, authority(this.spec.drone, v, u)));
   }
 
+  // a gate in front of the landing spot (experiment): one on either side of the line red comes in on
+  slots(tr, now) {
+    const T = TUNE, e = this.peek(tr, now + T.gLead), c = [PAD[0], PAD[1], PAD[2] + 2], g = sub(e.p, c), D = len(g) || 1, u = mul(g, 1 / D), h = Math.hypot(u[0], u[1]) || 1e-6, w = [u[1] / h, -u[0] / h, 0], out = Math.min(D * 0.5, T.gOut + T.gOutK * Math.max(0, D - 40)), half = clamp(T.gHalf + T.gHalfK * Math.max(0, D - 25), 0, 40);
+    const m = add(c, u, out); m[2] = Math.max(m[2], T.gHigh); const a = add(m, w, half), b = add(m, w, -half), me = this.nav.p, q = this.mate && now - this.mate.t < 0.8 ? add(add(this.mate.pos, this.mate.vel, now - this.mate.t), this.off) : null;
+    let mine = this.id ? b : a, other = this.id ? a : b; if (q) { const keep = dist(me, mine) + dist(q, other), swap = dist(me, other) + dist(q, mine); if (this.crossed ? keep > swap - 4 : keep > swap + 4) { mine = other; this.crossed = true; } else this.crossed = false; }
+    // fly there like it's a moving post: its own speed (from how red moves) and a smooth stop
+    const ev = e.v, ds = 0.2, e2 = add(e.p, ev, ds), g2 = unit(sub(e2, c)), h2 = Math.hypot(g2[0], g2[1]) || 1e-6, w2 = [g2[1] / h2, -g2[0] / h2, 0], m2 = add(c, g2, out); m2[2] = Math.max(m2[2], T.gHigh); const s2 = add(m2, w2, (dot(sub(mine, m), w) >= 0 ? 1 : -1) * half), vs = mul(sub(s2, mine), 1 / ds), d = sub(mine, me), l = len(d), sp = Math.min(this.spec.speed, Math.sqrt(2 * 22 * l), 4 * l);
+    return add(vs, mul(d, 1 / (l || 1)), sp);
+  }
+
   // ---- working together ----
   // A red that's faster can't be run down, but it has to come to the landing spot, and there it can be met. Take every way in: 44 ways to
   // start off, flat out, each of them coming round to the landing spot in the end. Its head start on a way in is how much sooner it gets
@@ -726,7 +750,9 @@ export class Brain {
     const push = (want) => { const dv = sub(want, v), s = this.shove(v, dv), h = Math.hypot(dv[0], dv[1]), one = dv[2] >= 0 || s.all, kh = Math.min(kv, s.h / Math.max(1e-6, one ? len(dv) : h)), kz = one ? kh : Math.min(kv, s.z / -dv[2]); return [dv[0] * kh, dv[1] * kh, dv[2] * kz]; }, tr = this.mode === 'chase' ? this.target : null;
     let goal = this.aim, vf = null; 
     const lost = tr && this.swarms.get(tr.key);
-    if (tr && TUNE.guard) { const a = this.hold(tr, now); if (a) { this.aim = lost ? lost.p : this.aim; return a; } }
+    if (tr && TUNE.guard) { const e = this.peek(tr, now), D = G.toPad(e.p), go = (D - RING) / Math.max(this.top, 20); this.go = go;
+      if (TUNE.guard === 1 || go < TUNE.gGo) { const a = this.hold(tr, now); if (a) { this.aim = lost ? lost.p : this.aim; return a; } }
+      else if (TUNE.guard === 3) { this.aim = lost ? lost.p : e.p; this.hit = null; this.rollT = 0; if (!this.move || now >= this.callAt) { this.callAt = now + 1 / 30; this.out.push({ kind: 'move', t: now, pos: pos.slice(), vel: v.slice(), up: this.wasUp, spin: this.spin.slice(), pushing: this.pushing, push: null, doing: this.did, on: e.p }); } return push(this.slots(tr, now)); } }
     if (lost) { if (this.teams) { if (now >= this.trapAt) { this.trapAt = now + 1 / 20; this.squeeze = this.trap(tr, now); } this.aim = lost.p; this.roll = null; this.hit = null; this.rollT = 0; return push(this.squeeze); } goal = this.aim = this.hunt(lost) || lost.p; this.roll = null; this.hit = null; this.rollT = 0; } // together they'd rather mind the landing spot than go and look
     else if (tr) { // re-solve the catch with the latest picture
       if (now - this.rollT > 0.024 || this.rollN !== tr.hits) { this.roll = this.rollout(tr, now); this.rollT = now; this.rollN = tr.hits; this.hit = this.intercept(this.roll); }
