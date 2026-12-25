@@ -80,8 +80,8 @@ export class Guard { // W: where each push takes me in the next half second, Now
     for (let i = 1; i < na; i++) { const J = this.touch(A, i, B, 0) + 0.15 * (1 - (C[i * 3] * want[0] + C[i * 3 + 1] * want[1] + C[i * 3 + 2] * want[2]) / (80 * l)); if (J < best) { best = J; go = [C[i * 3], C[i * 3 + 1], C[i * 3 + 2]]; } } return go;
   }
   // if I push like this for a moment, and my partner does what it says it's doing, how much of the ring is open then? 0 to 1
-  open(me, mate) {
-    const { n, q, P } = this; if (!n) return 0; this.close(me, mate); this.cover(0, me.body, me.push, true); if (mate) this.cover(1, mate.body, mate.push || [0, 0, 0], true); let s = 0, w = 0; for (let m = 0; m < n; m++) { const x = P[0][m] * (mate ? P[1][m] : 1); s += q[m] * x; if (x > w) w = x; } return s + SET.worst * w + (this.beside ? this.touch(this.W[0], 0, this.W[1], 0) : 0);
+  open(me, mate, pal = mate) {
+    const { n, q, P } = this; if (!n) return 0; this.close(me, pal); this.cover(0, me.body, me.push, true); if (mate) this.cover(1, mate.body, mate.push || [0, 0, 0], true); else if (this.beside) this.track(pal); let s = 0, w = 0; for (let m = 0; m < n; m++) { const x = P[0][m] * (mate ? P[1][m] : 1); s += q[m] * x; if (x > w) w = x; } return s + SET.worst * w + (this.beside ? this.touch(this.W[0], 0, this.W[1], 0) : 0);
   }
   // the pushes around one push: a bit to every side, and softer
   around(p, a) {
@@ -89,15 +89,16 @@ export class Guard { // W: where each push takes me in the next half second, Now
     const u = [p[0] / l, p[1] / l, p[2] / l], h = Math.hypot(u[0], u[1]), e = h > 0.1 ? [u[1] / h, -u[0] / h, 0] : [1, 0, 0], f = [e[1] * u[2], -e[0] * u[2], e[0] * u[1] - e[1] * u[0]], c = Math.cos(a), s = Math.sin(a), out = [p, u.map((x) => x * 40)];
     for (let k = 0; k < 6; k++) { const x = Math.cos((k * Math.PI) / 3) * s, y = Math.sin((k * Math.PI) / 3) * s; out.push([0, 1, 2].map((i) => (u[i] * c + e[i] * x + f[i] * y) * 80)); } return out;
   }
-  // me, mate: { body: 13 numbers, push }. Returns the push for me
-  plan(me, mate) {
-    const { n } = this; if (!n) return null; this.close(me, mate); let na = this.cover(0, me.body, me.push), nb = mate ? this.cover(1, mate.body, mate.push) : 0; if (this.beside) for (const w of [0, 1]) this.Now[w].set(this.W[w].subarray(0, KS * 3)); let [i, j] = this.pick(na, nb, !!me.push, !!(mate && mate.push)); const at = (w, k) => [this.C[w][k * 3], this.C[w][k * 3 + 1], this.C[w][k * 3 + 2]]; let a = at(0, i), b = nb ? at(1, j) : null;
+  track(pal) { const n = this.n; this.n = 0; this.cover(1, pal.body, pal.push || [0, 0, 0], true); this.n = n; } // only where it's going, not what it shuts
+  // me, mate: { body: 13 numbers, push }. Returns the push for me. pal: my partner, when it's busy with another red. It shuts nothing for me then, but I still don't want to run into it
+  plan(me, mate, pal = mate) {
+    const { n } = this; if (!n) return null; this.close(me, pal); let na = this.cover(0, me.body, me.push), nb = mate ? this.cover(1, mate.body, mate.push) : 0; if (!mate && this.beside) this.track(pal); if (this.beside) for (const w of [0, 1]) this.Now[w].set(this.W[w].subarray(0, KS * 3)); let [i, j] = this.pick(na, nb, !!me.push, !!(mate && mate.push)); const at = (w, k) => [this.C[w][k * 3], this.C[w][k * 3 + 1], this.C[w][k * 3 + 2]]; let a = at(0, i), b = nb ? at(1, j) : null;
     for (const an of SET.fine) { na = this.cover(0, me.body, null, false, this.around(a, an)); nb = mate ? this.cover(1, mate.body, null, false, this.around(b, an)) : 0; [i, j] = this.pick(na, nb, true, true); a = at(0, i); b = nb ? at(1, j) : null; }
     this.push = a; this.pal = b; return a;
   }
   pick(na, nb, ka, kb) { // the pair of pushes that leaves the least open. ka, kb: is the first one what it's doing already?
     const { n } = this, [A, B] = this.P, [SA, SB] = this.S, [EA, EB] = this.E, { q } = this, eps = SET.eps; let best = 1e9, bi = 0, bj = 0; const near = nb > 0 && this.beside, [WA, WB] = this.W, [NA, NB] = this.Now, alone = [new Float64Array(na), new Float64Array(nb)]; if (near) { for (let i = 0; i < na; i++) alone[0][i] = this.touch(WA, i, NB, 0); for (let j = 0; j < nb; j++) alone[1][j] = this.touch(NA, 0, WB, j); } // each of us has to stay clear even if the other one just goes on like now
-    if (!nb) { for (let i = 0; i < na; i++) { let s = EA[i] - (ka && i === 0 ? SET.keep : 0); for (let m = 0; m < n; m++) s += q[m] * (A[i * MW + m] + eps * SA[i * MW + m]); if (s < best) { best = s; bi = i; } } }
+    if (!nb) { for (let i = 0; i < na; i++) { let s = EA[i] - (ka && i === 0 ? SET.keep : 0) + (this.beside ? this.touch(WA, i, NB, 0) : 0); for (let m = 0; m < n; m++) s += q[m] * (A[i * MW + m] + eps * SA[i * MW + m]); if (s < best) { best = s; bi = i; } } }
     else for (let i = 0; i < na; i++) for (let j = 0; j < nb; j++) { let s = EA[i] + EB[j] - (ka && i === 0 ? SET.keep : 0) - (kb && j === 0 ? SET.keep : 0) + (near ? this.touch(WA, i, WB, j) + alone[0][i] + alone[1][j] : 0); for (let m = 0, a = i * MW, b = j * MW; m < n; m++, a++, b++) s += q[m] * (A[a] * B[b] + eps * (SA[a] + SB[b])); if (s < best) { best = s; bi = i; bj = j; } }
     this.esc = best; return [bi, bj];
   }
