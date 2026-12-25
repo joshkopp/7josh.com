@@ -4,7 +4,7 @@ import * as G from './geom.js';
 import { authority } from './drone.js';
 import { kitOf, use, flyPush } from './fly.js';
 const { PAD, RING, ENV, R } = G;
-export const SET = { delta: 3, ring: 7.3, lagR: 0.15, s0: 0.3, s1: 0.45, sT: 1.2, A: 78, tag: 3, keep: 0.004, eps: 0.02, hab: 1.0, early: 1, worst: 0.15, fine: [0.3], calm: 0 };
+export const SET = { delta: 3, ring: 7.3, lagR: 0.15, s0: 0.3, s1: 0.45, sT: 1.2, A: 78, tag: 3, keep: 0.004, eps: 0.02, hab: 1.0, early: 1, worst: 0.15, fine: [0.3], calm: 0, set: 0.5, floor: 0.001 };
 const STEP = 1 / 30, MW = 64, K = 10, MC = 64, SOON = [0.06, 0.13, 0.2, 0.27], BEFORE = [0.3, 0.2, 0.13, 0.08, 0.04, 0]; // a catch counts if it's about to happen (s from now), or happens just before red would be in (s before that)
 const DOORS = []; for (const [el, n] of [[5, 18], [27, 15], [50, 11], [74, 5]]) for (let k = 0; k < n; k++) { const a = ((k + (n % 2) / 2) * 2 * Math.PI) / n, e = (el * Math.PI) / 180; DOORS.push([Math.cos(a) * Math.cos(e), Math.sin(a) * Math.cos(e), Math.sin(e)]); }
 const DIRS = [[0, 0, 0]]; for (const [z, n] of [[-0.9, 4], [-0.45, 7], [0, 12], [0.45, 7], [0.9, 4]]) for (let k = 0; k < n; k++) { const a = ((k + (z ? 0.5 : 0)) * 2 * Math.PI) / n, c = Math.sqrt(1 - z * z); DIRS.push([Math.cos(a) * c, Math.sin(a) * c, z]); }
@@ -50,13 +50,13 @@ export class Guard {
       const px = body[0], py = body[1], pz = body[2], vx = body[3], vy = body[4], vz = body[5], ux = body[6], uy = body[7], uz = body[8]; this.E[who][c] = SET.calm * (vx * vx + vy * vy + vz * vz) / 2025; // rather not be moving fast without a reason
       for (let m = 0; m < n; m++) {
         let best = -99; for (let k = 0, i = m * K, a = i * 3; k < K; k++, i++, a += 3) {
-          const t = TT[i]; if (t <= 0) continue; const s = t - sd; let sl, sg = SET.s1 + SET.sT * t;
+          const t = TT[i]; if (t <= 0) continue; const s = t - sd - (t > 0.7 ? Math.min(SET.set, t - 0.7) : 0); let sl, sg = SET.s1 + SET.sT * t;
           if (s <= 0) { const j = Math.max(0, Math.round(t / STEP) - 1) * 3, x = X[a] - early[j], y = X[a + 1] - early[j + 1], z = X[a + 2] - early[j + 2]; sl = SET.tag - Math.sqrt(x * x + y * y + z * z); }
           else { const x = X[a] - px - vx * s, y = X[a + 1] - py - vy * s, z = X[a + 2] - pz - vz * s, d = Math.sqrt(x * x + y * y + z * z) + 1e-6, i2 = SET.A / d, tx = x * i2, ty = y * i2, tz = z * i2 + 9.81, q = 1 - (tx * ux + ty * uy + tz * uz) / Math.sqrt(tx * tx + ty * ty + tz * tz), l = 0.05 + 0.1 * q + 0.025 * q * q, r = s - l; sl = SET.tag - d + (r > 0 ? H * r * r : 0);
             if (s > 0.5) { const dx = X[a] - px, dy = X[a + 1] - py, dz = X[a + 2] - pz, D = Math.sqrt(dx * dx + dy * dy + dz * dz) + 1e-6, tt = Math.sqrt(Math.max(0, V * V + vx * vx + vy * vy + vz * vz - (2 * V * (dx * vx + dy * vy + dz * vz)) / D)) / 150, ex = dx - vx * tt, ey = dy - vy * tt, ez = dz - vz * tt, far = (r - tt) * V + SET.tag - Math.sqrt(ex * ex + ey * ey + ez * ez); if (far < sl) sl = far; } }
           sl = (sl - SET.s0) / sg; if (sl > best) best = sl;
         }
-        const o = c * MW + m; P[o] = best > 4 ? 0.001 : best < -4 ? 0.999 : 1 / (1 + Math.exp(1.7 * best)); S[o] = best > 1 ? 0 : 1 - best; // chance it gets past me there, and how far I am from being sure
+        const o = c * MW + m; P[o] = best < -4 ? 0.999 : SET.floor + (1 - SET.floor) / (1 + Math.exp(1.7 * Math.min(4, best))); S[o] = best > 1 ? 0 : 1 - best; // chance it gets past me there, and how far I am from being sure
       }
     }
     return nc;
