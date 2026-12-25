@@ -41,7 +41,7 @@ export const TUNE = {
   // several reds at once: how close behind the first one the next has to be before each of us takes one (s), from how soon on a near one is watched all the time, and by both of us (s), for how much of the time it still needs
   // a camera may look away, what a look is worth at one they know, one they lost, one nobody has found, an odd dot, one only the partner sees, and the one it has to watch, how much sooner counts for more (s), how long
   // after losing one they start guessing (s), how far to trust a picture that shows nothing, how many of a lost one's changes of mind are toward the landing spot, and from how many pixels on one red thing is sure to be a red
-  many: 1, gap: 1, eyes: 2.2, eyes2: 0.4, rest: 0.3, wKnown: 1, wLost: 1, wNew: 1, wDot: 1.5, wBoth: 0.3, wOwn: 0.6, hurry: 2.5, older: 1.2, sharp: 0.5, homing: 0.6, plain: 9,
+  many: 1, gap: 1, eyes: 2.2, eyes2: 0.4, rest: 0.3, wKnown: 1, wLost: 1, wNew: 1, wDot: 1.5, wBoth: 0.3, wOwn: 0.6, hurry: 2.5, older: 1.2, since: 1, wrong: 0.1, close: 2.5, nigh: 12, keepOn: 6, sharp: 0.5, homing: 0.6, plain: 9,
   // where to stand on its own (m out, how much further for every meter red is beyond 40, m to the side), and how fast a red that nobody has seen moving yet is expected to come in (share of its top speed, give or take)
   solo: 10, soloK: 0.1, soloHalf: 3, fresh: 0.75, freshS: 0.45,
 };
@@ -117,7 +117,8 @@ const MIGHT = [-0.24, -0.16, -0.08, 0, 0.08, 0.16, 0.24]; // how much stronger o
 class Track { // everything remembered about one drone. Copied on every picture, so that late radio can be slotted in
   constructor(o) {
     this.key = o.key; this.X = o.X; this.P = o.P; this.up = o.up; this.roll = o.roll; this.Pu = o.Pu; this.leant = o.leant; this.t = o.t; this.hits = o.hits; this.sure = o.sure; this.blue = o.blue; this.conf = o.conf; this.fresh = o.fresh; this.avg = o.avg;
-    this.lastSeen = o.lastSeen; this.seenAt = o.seenAt; this.gap = o.gap; this.own = o.own; this.mate = o.mate; this.pair = o.pair; this.p = o.p; this.v = o.v; this.a = o.a; this.C = o.C; this.vv = o.vv; this.pv = o.pv; this.sp = o.sp; this.run = o.run; this.gone = false; this.mind = o.mind || null; this.past = o.past || null; this.e = o.e; this.ce = o.ce; this.se = o.se; this.from = o.from; this.fromV = o.fromV; this.might = o.might || new Float64Array(MIGHT.length); this.k = o.k || 1; this.sign = o.sign || 0; // sign: how sure it is that it leans this way and not the mirror image of it. mind: what it seems to be up to. past: how it has been flying. k: how strong its motors are, compared to the guess
+    this.lastSeen = o.lastSeen; this.seenAt = o.seenAt; this.gap = o.gap; this.own = o.own; this.mate = o.mate; this.pair = o.pair; this.p = o.p; this.v = o.v; this.a = o.a; this.C = o.C; this.vv = o.vv; this.pv = o.pv; this.sp = o.sp; this.run = o.run; this.gone = false; this.mind = o.mind || null; this.past = o.past || null; this.e = o.e; this.ce = o.ce; this.se = o.se; this.from = o.from; this.fromV = o.fromV; this.might = o.might || new Float64Array(MIGHT.length); this.k = o.k || 1; this.sign = o.sign || 0; this.last = o.last || null; // last: how it was flying when somebody last saw it
+    // sign: how sure it is that it leans this way and not the mirror image of it. mind: what it seems to be up to. past: how it has been flying. k: how strong its motors are, compared to the guess
   }
 }
 const clone = (tr) => { const c = new Track(tr); c.X = tr.X.slice(); c.P = tr.P.slice(); c.up = tr.up.slice(); c.roll = tr.roll.slice(); c.e = tr.e.slice(); c.ce = tr.ce.slice(); c.se = tr.se.slice(); c.might = tr.might.slice(); if (tr.mind) c.mind = tr.mind.clone(); if (tr.past) c.past = new Past(tr.past); return c; };
@@ -151,7 +152,12 @@ export class Swarm {
   // how near it can be by now, at the very best (m). up: when it took off, if nobody has ever seen it
   closest(t) { return this.up === undefined ? 0 : Math.max(0, 355 - 58 * (t - this.up)); }
   // Everywhere it was thought to be has been looked at. So it must be somewhere else: around here, and still coming
-  again(top) { const min = this.closest(this.t); for (let i = 0; i < GUESSES; i++) { if (i % 4 === 0) continue; const o = i * 9, a = this.rng() * 2 * Math.PI, d = Math.max(min, 40) + (Math.max(min + 40, 260) - Math.max(min, 40)) * this.rng(); this.x[o] = PAD[0] + d * Math.cos(a); this.x[o + 1] = PAD[1] + d * Math.sin(a); this.x[o + 2] = 2 + 55 * this.rng() ** 1.5; for (let k = 0; k < 3; k++) this.x[o + 6 + k] = (PAD[k] - this.x[o + k]) * (top / d); this.w[i] = 1 / GUESSES; } this.left = 0.3; this.sum(); }
+  again(top) { const min = this.closest(this.t); for (let i = 0; i < GUESSES; i++) { if (i % 4 === 0) continue; const o = i * 9, a = this.rng() * 2 * Math.PI, d = Math.max(min, TUNE.nigh) + (Math.max(min + 40, 260) - Math.max(min, TUNE.nigh)) * this.rng(); this.x[o] = PAD[0] + d * Math.cos(a); this.x[o + 1] = PAD[1] + d * Math.sin(a); this.x[o + 2] = 2 + 55 * this.rng() ** 1.5; for (let k = 0; k < 3; k++) this.x[o + 6 + k] = (PAD[k] - this.x[o + k]) * (top / d); this.w[i] = 1 / GUESSES; } this.left = 0.3; this.sum(); }
+  // Wrong about all of it? If it's only been gone for a moment it can't be far, so start over from where somebody last saw it, this time ready for harder turns
+  redo(top) {
+    const { p, v, t } = this.last, g = () => G.gauss(this.rng); this.t = t; this.w.fill(1 / GUESSES); this.left = 0.3;
+    for (let i = 0; i < GUESSES; i++) { const o = i * 9, d = unit([g(), g(), 0.6 * g()]); for (let k = 0; k < 3; k++) { this.x[o + k] = p[k] + g(); this.x[o + 3 + k] = v[k] + 2 * g(); this.x[o + 6 + k] = d[k] * top; } if (i % 2) this.whim(o, top, TUNE.turn, false, null); }
+  }
   // Where a pilot might want to go next: mostly onward, sometimes somewhere else, usually fast. One with a tagger
   // on its heels wants to get away from it, so when the tagger overshoots, the guesses turn back too.
   whim(o, top, turn, calm, me) {
@@ -202,7 +208,7 @@ export class Brain {
     const n = [14, 10, 4], c = n.map((k, i) => AIR[i] / k); this.cells = []; this.grid = n; this.cell = c;
     for (let k = 0; k < n[2]; k++) for (let j = 0; j < n[1]; j++) for (let i = 0; i < n[0]; i++) this.cells.push([CORNER[0] + (i + 0.5) * c[0], CORNER[1] + (j + 0.5) * c[1], CORNER[2] + (k + 0.5) * c[2]]);
     this.swarms = new Map(); this.rng = G.mulberry32(7919 * (id + 1)); // for the guesses
-    this.somewhere = []; this.crowd = !!(TUNE.guard && tell !== false && team !== false && count > (TUNE.many > 1 ? 0 : 1)); if (this.crowd) for (let i = 0; i < count; i++) this.somewhere.push(Swarm.unseen(0, this.rng, 50)); // with several up at once: a swarm for every red that's up and that nobody has found, or that they gave up on
+    this.somewhere = []; this.aside = []; this.met = new Map(); this.crowd = !!(TUNE.guard && tell !== false && team !== false && count > (TUNE.many > 1 ? 0 : 1)); if (this.crowd) for (let i = 0; i < count; i++) this.somewhere.push(Swarm.unseen(0, this.rng, 50)); // with several up at once: a swarm for every red that's up and that nobody has found, or that they gave up on
     this.fresh = this.cells.map((c) => { const a = Math.atan2(c[1] - PAD[1], c[0] - PAD[0]); return dist(c, PAD) > 200 ? TUNE.anywhere + Math.exp(-((a / TUNE.front2) ** 2) / 2) : 0; }); this.far = this.fresh.reduce((a, b) => a + b, 0); this.odds = Float64Array.from(this.fresh, (w) => (w * count) / this.far); // a new one could be anywhere far off, but they wait facing the side it usually comes from
      this.spreadAt = 0;
     this.mate = null; this.mateAt = null; // the last thing the teammate said about itself
@@ -358,7 +364,7 @@ export class Brain {
       const [b1, b2] = side(tr.up), r0 = tr.Pu[0] + TUNE.leanr, wrong = TUNE.mir ? 1 / (1 + Math.exp(TUNE.mirS * tr.sign)) : 0, flip = 2 * dot(tr.up, ray.u); for (const b of [b1, b2]) { const v = [X[3], X[4], X[5]], F = this.leanOf(v, [X[6], X[7], X[8]], tr), n = Math.max(4, len(F)), r = r0 + TUNE.mirW * wrong * (flip * dot(b, ray.u)) ** 2; fuse(tr, 6, mul(b, 1 / n), -dot(b, F) / n, r, 0, (dot(b, v) * (BODY.lin + this.red.quad * len(v))) / BODY.m / n); }
     } else if (t - tr.leant > 0.3) { tr.up = unit(this.leanOf(tr.v, tr.a, tr)); tr.roll = [0, 0, 0]; }
     { const { e, se: Q } = tr; e[0] = clamp(e[0], -0.35, 0.35); e[1] = clamp(e[1], -0.4, 0.5); Q[0] = Math.max(Q[0], 3e-4); Q[3] = Math.max(Q[3], 1e-3); } // never quite sure, and nothing absurd
-    unpack(tr); tr[mine ? 'own' : 'mate'] = t; tr.from = o; tr.fromV = fr.vel; tr.hits++; if (this.tell) this.read(tr, ray, fr); tr.lastSeen = t; tr.seenAt = tr.p; tr.gap = 0; tr.sure = 1 / (1 + (1 - tr.sure) / tr.sure / 12);
+    unpack(tr); tr[mine ? 'own' : 'mate'] = t; tr.from = o; tr.fromV = fr.vel; tr.hits++; if (this.tell) this.read(tr, ray, fr); tr.lastSeen = t; tr.seenAt = tr.p; tr.gap = 0; if (this.crowd) tr.last = { p: tr.p, v: tr.v, a: tr.a, C: tr.C, vv: tr.vv, t }; tr.sure = 1 / (1 + (1 - tr.sure) / tr.sure / 12);
     if (ray.col === 'blue') tr.blue++; else if (ray.col === 'red') tr.blue = Math.max(0, tr.blue - 1);
     if (tr.hits > 4 && tr.vv < (0.3 * ENV.spd) ** 2) { tr.avg += ((tr.sp - tr.avg) * 2) / Math.min(tr.hits, 5 * fr.cam.fps); if (tr.conf) { const q = tr.sp - 2 * Math.sqrt(tr.vv); if (q > this.top) this.top = q; const e = 2 * Math.sqrt(tr.vv); if (tr.v[2] - e > this.climb) this.climb = tr.v[2] - e; if (-tr.v[2] - e > this.sink) this.sink = -tr.v[2] - e; if (this.tell) this.knows(); tr.run = tr.hits > 50 && q > TUNE.duo * this.spec.speed ? tr.run + 1 : 0; if (tr.run >= TUNE.sure) this.fastAt = t; } }
     if (((tr.hits >= 3 && tr.sure > 0.9) || (ray.px > TUNE.plain && ray.col === 'red' && tr.hits >= 2)) && !tr.conf) { if (tr.sp > 85) tr.sure = 0; else { tr.conf = true; tr.fresh = true; } } // nothing that small goes faster than that: those were three birds
@@ -457,9 +463,15 @@ export class Brain {
     for (const s of this.somewhere) { if (dist(p, PAD) < s.closest(t)) continue; const d = 0.8 * dense(s, 1e3); if (d > bd) { bd = d; best = s; } } return best;
   }
   found(tr) {
-    const old = this.whose(tr.p, tr.t, tr); if (!old) return; if (old instanceof Swarm) { this.somewhere.splice(this.somewhere.indexOf(old), 1); return; } const key = tr.key; this.swarms.delete(old.key); if (this.key === key) this.key = old.key; this.labels.delete(key);
+    const key = tr.key, met = this.crowd ? this.met.get(key) : null; let old = null; // late radio makes them go over the last few pictures again, and then they come across the same one a second time. It was already crossed off
+    if (met) { if (met.was === null) return; old = this.tracks.find((x) => x.key === met.was); if (!old) { tr.key = met.was; return; } } else old = this.whose(tr.p, tr.t, tr);
+    if (this.crowd && !met) { this.met.set(key, { was: old && !(old instanceof Swarm) ? old.key : null, t: tr.t }); if (this.met.size > 60) for (const [k, m] of this.met) if (tr.t - m.t > 3) this.met.delete(k); }
+    if (!old) return; if (old instanceof Swarm) { this.somewhere.splice(this.somewhere.indexOf(old), 1); this.aside.push({ s: old, t: tr.t, key }); return; } this.swarms.delete(old.key); if (this.key === key) this.key = old.key; this.labels.delete(key);
     tr.key = old.key; tr.avg = old.avg; tr.might = old.might; tr.k = old.k; if (old.past) tr.past = old.past; fuse(tr, 0, [0, 0, 0], old.e[0] - tr.e[0], old.se[0] + 1e-5, 1); fuse(tr, 0, [0, 0, 0], old.e[1] - tr.e[1], old.se[3] + 1e-5, 0, 1); this.tracks = this.tracks.filter((x) => x !== old); // same drone: keeps its name
   }
+  // what the last pictures say about a red that has just been lost: fly its guesses through them again, from when it was last seen
+  relive(s) { for (const { fr } of this.log) { if (fr.t <= s.t + 1e-6) continue; s.fly(fr.t, this.top, TUNE.jink * ENV.acc, this.nav.p); const o = fr.from === this.id ? fr.pos : add(fr.pos, this.off); s.miss((p) => this.chance(fr, o, p, 0.94, true) * TUNE.sharp); } }
+  rethink(s, top, now) { if (s.left >= (s.last ? TUNE.wrong : 0.04)) return; if (s.last && now - s.last.t < TUNE.close) { s.redo(top); this.relive(s); s.fly(now, top, TUNE.jink * ENV.acc, this.nav.p); s.left = 0.3; } else { s.last = null; s.again(top); } }
   // two memories of the same drone (say, one started by each tagger): keep the better one
   merge(t) {
     if (this.crowd) return this.tidy(t); const T = this.tracks, few = T.filter((tr) => tr.conf && t - tr.lastSeen < 0.5).length > Math.max(1, this.count - this.caught); // more of them than there are drones up: some must be the same one
@@ -570,10 +582,13 @@ export class Brain {
     const mate = this.share && this.mate && now - this.mate.t < 0.6 ? this.mate : null; this.spread(now);
     this.team = false; this.fast = this.teams && (this.always || now - this.fastAt < TUNE.recall);
     for (const key of [...this.swarms.keys()]) { const tr = known.find((x) => x.key === key); if (!tr || now - tr.lastSeen < TUNE.hide) this.swarms.delete(key); }
-    for (const tr of known) if (this.vanished(tr, now)) { let s = this.swarms.get(tr.key); if (!s) { const c = clone(tr); s = new Swarm(c, tr.t, this.rng, this.top, this.nav.p, this.crowd); this.swarms.set(tr.key, s); } s.fly(now, this.top, TUNE.jink * ENV.acc, this.nav.p); }
+    for (const tr of known) if (this.vanished(tr, now)) { let s = this.swarms.get(tr.key); if (!s) { const c = clone(tr), q = this.crowd && TUNE.since && tr.last; s = new Swarm(q || c, q ? q.t : tr.t, this.rng, this.top, this.nav.p, this.crowd); if (q) { s.last = q; this.relive(s); } this.swarms.set(tr.key, s); } s.fly(now, this.top, TUNE.jink * ENV.acc, this.nav.p); if (this.crowd) this.rethink(s, this.top, now); }
     // the ones not caught and not on its list are still undiscovered: that's how much there is to look for
     if (this.crowd) { // every red that's up is either one they know or a swarm
-      const L = this.somewhere, need = Math.max(0, this.count - this.caught - known.length); for (const s of L) { s.fly(now, Math.max(50, this.top), TUNE.jink * ENV.acc, this.nav.p); if (s.left < 0.04) s.again(Math.max(50, this.top)); } while (L.length > need) { let b = 0; L.forEach((s, i) => { if (s.left < L[b].left) b = i; }); L.splice(b, 1); } while (L.length < need) { const s = Swarm.unseen(now, this.rng, 50); s.again(50); L.push(s); }
+      const L = this.somewhere, need = Math.max(0, this.count - this.caught - known.length); for (const s of L) { s.fly(now, Math.max(50, this.top), TUNE.jink * ENV.acc, this.nav.p); this.rethink(s, Math.max(50, this.top), now); }
+      // too many? Maybe one of the reds they know isn't really there, so put the least likely one aside for a while. Too few? Then take one of those back
+      const X = (this.aside = this.aside.filter((q) => now - q.t < TUNE.keepOn)); while (L.length > need) { let b = 0; L.forEach((s, i) => { if (s.left < L[b].left) b = i; }); X.push({ s: L[b], t: now, key: null }); L.splice(b, 1); }
+      while (L.length < need) { let b = -1; X.forEach((q, i) => { if ((q.key === null || (!this.dead.has(q.key) && !this.tracks.some((tr) => tr.key === q.key))) && (b < 0 || q.s.left > X[b].s.left)) b = i; }); if (b >= 0) { const s = X.splice(b, 1)[0].s; s.fly(now, Math.max(50, this.top), TUNE.jink * ENV.acc, this.nav.p); L.push(s); continue; } const s = Swarm.unseen(now, this.rng, 50); s.up = undefined; s.again(50); L.push(s); }
     }
     const sure = this.hope < 0.01;
     this.hope = Math.max(0, this.count - this.caught - known.reduce((a, tr) => a + (this.swarms.has(tr.key) ? Math.min(1, tr.hits / 30) * Math.exp(-Math.max(0, now - tr.lastSeen - 0.4) / 1.5) : 1), 0)); if (this.crowd) this.hope = this.somewhere.length; // one it lost sight of counts less and less
