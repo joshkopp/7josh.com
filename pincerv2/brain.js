@@ -41,10 +41,12 @@ export const TUNE = {
   // several reds at once: how close behind the first one the next has to be before each of us takes one (s), from how soon on a near one is watched all the time, and by both of us (s), for how much of the time it still needs
   // a camera may look away, what a look is worth at one they know, one they lost, one nobody has found, an odd dot, one only the partner sees, and the one it has to watch, how much sooner counts for more (s), how long
   // after losing one they start guessing (s), how far to trust a picture that shows nothing, how many of a lost one's changes of mind are toward the landing spot, and from how many pixels on one red thing is sure to be a red
-  many: 1, gap: 1, eyes: 2.2, eyes2: 0.4, rest: 0.3, wKnown: 1, wLost: 1, wNew: 1, wDot: 1.5, wBoth: 0.3, wOwn: 0.6, hurry: 2.5, older: 1.2, since: 1, wrong: 0.1, close: 2.5, nigh: 12, keepOn: 6, sharp: 0.5, homing: 0.6, plain: 9,
+  gaze: 1, uFar: 0.07, uDue: 1.6, hold: 0.45, find: 0.65, dot: 0.7, dwell: 0.1, fade: 0.22, crude: 0.4, mine: 1, wSize: 0.35, alone2: 0.002,
+  many: 1, gap: 1, eyes: 2.2, eyes2: 0.4, rest: 0.3, wKnown: 1, wLost: 1, wNew: 1, wDot: 1.5, wBoth: 0.25, wOwn: 0.6, hurry: 2.5, older: 1.2, since: 1, wrong: 0.1, close: 2.5, nigh: 12, keepOn: 6, sharp: 0.5, homing: 0.6, plain: 9,
   // where to stand on its own (m out, how much further for every meter red is beyond 40, m to the side), and how fast a red that nobody has seen moving yet is expected to come in (share of its top speed, give or take)
   solo: 10, soloK: 0.1, soloHalf: 3, fresh: 0.75, freshS: 0.45,
 };
+const LOOKS = []; for (const pitch of [-32, 0, 32]) for (let y = 0; y < 10; y++) { const c = Math.cos(pitch * DEG), a = (y * Math.PI) / 5; LOOKS.push([Math.cos(a) * c, Math.sin(a) * c, Math.sin(pitch * DEG)]); } // the views they try when they have no better idea
 const AROUND = [[0, 0, 1], [0, 0, -1]]; for (const e of [-0.6, 0, 0.6]) for (let k = 0; k < 8; k++) { const a = (k * Math.PI) / 4, c = Math.cos(e); AROUND.push([Math.cos(a) * c, Math.sin(a) * c, Math.sin(e)]); }
 // the moments ahead at which somebody might be at the end of one of those ways first
 const WHEN = [0.25, 0.5, 0.8, 1.2, 1.7, 2.3, 3, 4, 5.5, 7.5, 10]; // s
@@ -208,7 +210,7 @@ export class Brain {
     const n = [14, 10, 4], c = n.map((k, i) => AIR[i] / k); this.cells = []; this.grid = n; this.cell = c;
     for (let k = 0; k < n[2]; k++) for (let j = 0; j < n[1]; j++) for (let i = 0; i < n[0]; i++) this.cells.push([CORNER[0] + (i + 0.5) * c[0], CORNER[1] + (j + 0.5) * c[1], CORNER[2] + (k + 0.5) * c[2]]);
     this.swarms = new Map(); this.rng = G.mulberry32(7919 * (id + 1)); // for the guesses
-    this.somewhere = []; this.aside = []; this.met = new Map(); this.crowd = !!(TUNE.guard && tell !== false && team !== false && count > (TUNE.many > 1 ? 0 : 1)); if (this.crowd) for (let i = 0; i < count; i++) this.somewhere.push(Swarm.unseen(0, this.rng, 50)); // with several up at once: a swarm for every red that's up and that nobody has found, or that they gave up on
+    this.somewhere = []; this.aside = []; this.film = []; this.eyes = []; this.view = null; this.items = new Float64Array(4100); this.met = new Map(); this.crowd = !!(TUNE.guard && tell !== false && team !== false && count > (TUNE.many > 1 ? 0 : 1)); if (this.crowd) for (let i = 0; i < count; i++) this.somewhere.push(Swarm.unseen(0, this.rng, 50)); // with several up at once: a swarm for every red that's up and that nobody has found, or that they gave up on
     this.fresh = this.cells.map((c) => { const a = Math.atan2(c[1] - PAD[1], c[0] - PAD[0]); return dist(c, PAD) > 200 ? TUNE.anywhere + Math.exp(-((a / TUNE.front2) ** 2) / 2) : 0; }); this.far = this.fresh.reduce((a, b) => a + b, 0); this.odds = Float64Array.from(this.fresh, (w) => (w * count) / this.far); // a new one could be anywhere far off, but they wait facing the side it usually comes from
      this.spreadAt = 0;
     this.mate = null; this.mateAt = null; // the last thing the teammate said about itself
@@ -242,7 +244,7 @@ export class Brain {
     }
     for (const m of radio) {
       if (m.kind === 'tag') { if (m.t > this.toldT) { this.toldT = m.t; this.gone(add(m.p, this.off), m.t); } }
-      else if (m.kind === 'picture') { this.mateAt = { t: m.pic.t, p: m.pic.pos, v: m.pic.vel }; this.ingest(Object.assign({}, m.pic)); } else if (m.kind === 'plan') { this.mate = m; this.adopt(m); this.heard(m); } else if (m.kind === 'move') { this.move = m; this.heard(m); }
+      else if (m.kind === 'picture') { this.mateAt = { t: m.pic.t, p: m.pic.pos, v: m.pic.vel }; this.ingest(Object.assign({}, m.pic)); } else if (m.kind === 'plan') { this.mate = m; this.adopt(m); this.heard(m); } else if (m.kind === 'move') { this.move = m; this.heard(m); } else if (m.kind === 'eye') { const F = this.frame(m.dir, m.fov, add(m.pos, this.off), m.t); F.to = m.to; this.eyes.push(F); }
     }
     if (now >= this.thinkAt) {
       this.think(); this.thinkAt = now + 0.05;
@@ -329,7 +331,7 @@ export class Brain {
     const goal = T.phys && t1 - tr.leant < 0.15 ? this.settled(tr) : null;
     propagate(X, tr.P, tr.ce, dt, T.tone, (2 * (T.one * ENV.acc) ** 2) / T.tone); if (goal) { const E = Math.exp(-dt / T.tone), f12 = (1 - E) * T.tone, f02 = (dt - f12) * T.tone; for (let i = 0; i < 3; i++) { X[i] += (dt * dt / 2 - f02) * goal[i]; X[3 + i] += (dt - f12) * goal[i]; X[6 + i] += (1 - E) * goal[i]; } }
     { // small and near looks just like big and far. Only two cameras can tell, so with one of them blind it grows less sure of both at once
-      const o = tr.from, q = dt * (Math.min(t1 - tr.own, t1 - tr.mate) < 0.5 && Math.max(t1 - tr.own, t1 - tr.mate) < 0.5 ? 2e-4 : T.alone), w = tr.fromV, e = [X[0] - o[0], X[1] - o[1], X[2] - o[2], X[3] - w[0], X[4] - w[1], X[5] - w[2]], P = tr.P; tr.se[0] += q; for (let i = 0; i < 6; i++) { tr.ce[i] += e[i] * q; for (let j = 0; j < 6; j++) P[i * 9 + j] += e[i] * e[j] * q; }
+      const o = tr.from, q = dt * (Math.min(t1 - tr.own, t1 - tr.mate) < 0.5 && Math.max(t1 - tr.own, t1 - tr.mate) < 0.5 ? 2e-4 : this.crowd ? T.alone2 : T.alone), w = tr.fromV, e = [X[0] - o[0], X[1] - o[1], X[2] - o[2], X[3] - w[0], X[4] - w[1], X[5] - w[2]], P = tr.P; tr.se[0] += q; for (let i = 0; i < 6; i++) { tr.ce[i] += e[i] * q; for (let j = 0; j < 6; j++) P[i * 9 + j] += e[i] * e[j] * q; }
     }
     const e = Math.exp(-dt / T.tr), q = T.qr * ENV.agile, [a, b, c] = tr.Pu, g = T.tr * (1 - e); for (let i = 0; i < 3; i++) { u[i] += w[i] * g; w[i] *= e; } const l = len(u) || 1; for (let i = 0; i < 3; i++) u[i] /= l;
     tr.Pu = [a + 2 * g * b + g * g * c + (q * dt ** 3) / 3, (b + g * c) * e + (q * dt * dt) / 2, c * e * e + q * dt];
@@ -826,12 +828,66 @@ export class Brain {
   // ---- looking ----
   // where to point the camera and how far to zoom in
   watch() {
-    const now = this.self.t, tr = this.mode === 'chase' ? this.target : null, { p: pos } = this.nav; if (this.crowd) return this.glance(now, this.minds(now));
+    const now = this.self.t, tr = this.mode === 'chase' ? this.target : null, { p: pos } = this.nav; if (this.crowd) return TUNE.gaze ? this.gaze(now) : this.glance(now, this.minds(now));
     if (tr && now >= this.around) {
       const s = this.swarms.get(tr.key); if (s) { if (now >= this.lookAt) { const g = this.bestShot(now, s); this.look = g.dir; this.fov = g.fov; this.lookAt = now + 0.1; } return; }
       const at = this.peek(tr, now + 0.01).p, e = sub(at, pos), d = Math.max(0.2, len(e)); this.fov = this.zoomFor(tr, d, now); this.look = mul(e, 1 / d);
     } else if (this.tell && this.doubleTake(now, pos)) return;
     else if (now >= this.lookAt) { const g = this.bestShot(now); if (g) { this.look = g.dir; this.fov = g.fov; this.lookAt = now + g.time + 0.12; } else this.lookAt = now + 0.2; }
+  }
+  // ---- several reds: where to look next ----
+  // Not knowing where a red is costs something every second, and more the sooner it could be in. A look at one they know starts that clock again. A look at where one might be may find it.
+  // And everything that isn't in the picture gets older meanwhile. So which look saves the most per second, there and back again? What my partner has its eyes on is taken care of,
+  // and so is what I've just taken pictures of, even though they aren't here yet
+  gaze(now) {
+    const T = TUNE, cam = this.spec.cam, me = this.self, { p: pos, v: vel } = this.nav, rate = this.spec.camRate, film = this.film, last = film[film.length - 1];
+    if (!last || now - last.t > 0.024) { const F = this.frame(me.dir, me.fov, pos, now); if (last) F.blur = (Math.acos(clamp(dot(last.d, F.d), -1, 1)) / (now - last.t)) * cam.shutter * F.f; film.push(F); while (film[0].t < now - cam.latency / 1000 - 0.02) film.shift(); }
+    if (this.view && now < this.view.to) return this.follow(now);
+    const eyes = (this.eyes = this.eyes.filter((e) => now < e.to + 0.17)), eye = eyes.length && now - eyes[eyes.length - 1].t < 0.3 ? eyes[eyes.length - 1] : null, half = this.mate && now - this.mate.t < 0.6 ? (this.id ? 1 : -1) : 0;
+    const need = (due) => Math.max(T.uFar, 1 / (1 + (due / T.uDue) ** 2)), top = this.top * 1.03, K = [], L = this.items; let n = 0;
+    const seen = (x, y, z) => { let k = 1; for (const F of film) k *= 1 - 0.4 * this.shows(F, x, y, z); for (const e of eyes) k *= 1 - 0.8 * this.shows(e, x, y, z); return k; };
+    const put = (x, y, z, vx, vy, vz, w) => { w *= need(Math.max(0, Math.sqrt((x - PAD[0]) ** 2 + (y - PAD[1]) ** 2 + (z - PAD[2]) ** 2) - RING) / top); if (w < 1e-3 || n > 4000) return; w *= seen(x, y, z); L[n] = x - pos[0]; L[n + 1] = y - pos[1]; L[n + 2] = z - pos[2]; L[n + 3] = vx - vel[0]; L[n + 4] = vy - vel[1]; L[n + 5] = vz - vel[2]; L[n + 6] = w * T.find; n += 7; };
+    for (const tr of this.tracks) {
+      const s = this.swarms.get(tr.key); if (s) { const x = s.x; for (let i = 0; i < GUESSES; i += 2) { const o = i * 9; put(x[o], x[o + 1], x[o + 2], x[o + 3], x[o + 4], x[o + 5], 2 * s.w[i]); } continue; }
+      const q = this.peek(tr, now), [x, y, z] = q.p; if (!tr.conf) { if (!tr.blue && tr.sure > 0.08) put(x, y, z, q.v[0], q.v[1], q.v[2], T.dot * clamp(tr.sure, 0.2, 0.9)); continue; }
+      const due = this.due(q.p, q.v); let age = now - tr.lastSeen, own = now - tr.own, by = 0; for (const F of film) if (this.shows(F, x, y, z) > 0.5) { age = Math.min(age, now - F.t); own = Math.min(own, now - F.t); } for (const e of eyes) if (this.shows(e, x, y, z) > 0.5) { age = Math.min(age, Math.max(0, now - e.to)); if (e === eye) by = due < T.eyes2 ? 0.3 : 0.85; } const mine = tr.key === this.key && due < T.mine; if (mine) { by = 0; age = own; } // the one I'm up against I have to see for myself
+      const e = sub(q.p, pos), d = Math.max(0.5, len(e)); K.push({ tr, e, v: sub(q.v, vel), d, age, u: need(due), by, sig: this.sigma(tr, now), a0: T.fade * Math.sqrt((4 + 0.1 * dist(q.p, PAD)) / 5), both: clamp((own - 0.25) / 0.4, 0, 1) * (T.wBoth + T.wSize * clamp(tr.se[0] / 0.005, 0, 1)), big: mine ? 20 : 8 + 12 * need(due) });
+    }
+    for (const { x, w } of this.somewhere) for (let i = 0; i < GUESSES; i++) { const o = i * 9; put(x[o], x[o + 1], x[o + 2], x[o + 3], x[o + 4], x[o + 5], w[i] * (half * (x[o + 1] - PAD[1]) < -20 ? T.split : 1)); }
+    // the views worth trying: at every one they know, at the likeliest guesses, halfway between two of those, and all around
+    const D = [], C = K.map((q) => [q.u * (1 - q.by), add(q.e, q.v, 0.1)]), J = []; for (let i = 0; i < n; i += 7) J.push(i); J.sort((a, b) => L[b + 6] - L[a + 6]); for (const i of J.slice(0, 7)) C.push([L[i + 6], [L[i] + 0.15 * L[i + 3], L[i + 1] + 0.15 * L[i + 4], L[i + 2] + 0.15 * L[i + 5]]]);
+    for (const c of C) D.push((c[1] = unit(c[1]))); C.sort((a, b) => b[0] - a[0]); for (let i = 0; i < Math.min(5, C.length); i++) for (let j = 0; j < i; j++) { const c = dot(C[i][1], C[j][1]); if (c > 0.17 && c < 0.995) D.push(unit(add(C[i][1], C[j][1]))); }
+    for (const q of LOOKS) D.push(q); D.push(me.dir);
+    const A = (a, a0) => (a <= 0 ? 0 : a < a0 ? (a * a * a) / (3 * a0 * a0) : a - (2 / 3) * a0), here = me.dir; let best = null;
+    for (const zoom of [1, 1.7, 2.9, 5]) {
+      if (zoom > cam.zoom) continue; const k = Math.tan((cam.fov * DEG) / 2) / zoom, fov = (2 * Math.atan(k)) / DEG, f = focal(cam.px, fov), zt = Math.abs(Math.log(me.fov / fov)) / this.spec.zoomRate, t9 = k * 0.94, size = f * SPAN * 0.9;
+      for (const dir of D) {
+        const tau = Math.max(Math.acos(clamp(dot(dir, here), -1, 1)) / rate, zt), secs = tau + (tau < 0.03 ? 0.05 : T.dwell), ax = G.camAxes(dir), r0 = ax.right[0], r1 = ax.right[1], [u0, u1, u2] = ax.up, [d0, d1, d2] = dir; let gain = 0, back = 0, hold = null, hu = 0;
+        for (let i = 0; i < n; i += 7) {
+          const x = L[i] + tau * L[i + 3], y = L[i + 1] + tau * L[i + 4], z = L[i + 2] + tau * L[i + 5], c = x * d0 + y * d1 + z * d2; if (c <= 0) continue; const m = c * t9; if (Math.abs(x * r0 + y * r1) > m || Math.abs(x * u0 + y * u1 + z * u2) * G.ASPECT > m) continue; gain += L[i + 6] * spot(size / Math.sqrt(x * x + y * y + z * z));
+        }
+        for (const q of K) { // in the picture: it's as good as new from then on. Not in it: it gets older until I'm back
+          const x = q.e[0] + tau * q.v[0], y = q.e[1] + tau * q.v[1], z = q.e[2] + tau * q.v[2], c = x * d0 + y * d1 + z * d2, d = Math.sqrt(x * x + y * y + z * z) || 1, a = q.age, u = q.u * (1 - q.by); let fit = 0;
+          if (c > 0) { const off = Math.max(Math.abs(x * r0 + y * r1), Math.abs(x * u0 + y * u1 + z * u2) * G.ASPECT) / c, sig = (q.sig + 22 * (a + tau) ** 2 + 0.3) / c, px = size / d; fit = clamp(0.5 + (t9 - off) / (3 * sig), 0, 1) * spot(px) * Math.min(1, T.crude + ((1 - T.crude) * px) / q.big); }
+          const turn = Math.acos(clamp((x * d0 + y * d1 + z * d2) / d, -1, 1)) / rate, then = a + secs;
+          gain += fit * (u * (A(then + T.hold, q.a0) - A(then, q.a0) - A(T.hold, q.a0) - A(a + tau, q.a0) + A(a, q.a0)) + q.u * q.both * secs) - (1 - fit) * u * (A(then + turn, q.a0) - A(a, q.a0)); if (fit < 0.5 && u > 0.12) back = Math.max(back, turn); if (fit > 0.5 && q.u > hu) { hu = q.u; hold = q; }
+        }
+        const J = gain / (secs + back); if (!best || J > best.J) best = { J, dir, fov, secs, tau, hold };
+      }
+    }
+    const { dir, fov, secs, tau, hold } = best, V = (this.view = { dir, fov, to: now + secs, key: null, x: 0, y: 0 }); this.away = !hold; this.lookAt = V.to;
+    if (hold) { const u = unit(add(hold.e, hold.v, tau)), ax = G.camAxes(u), c = dot(dir, u); if (c > 0.2) { V.key = hold.tr.key; V.x = dot(dir, ax.right) / c; V.y = dot(dir, ax.up) / c; } }
+    this.follow(now); this.out.push({ kind: 'eye', t: now, to: V.to, pos: pos.slice(), dir: this.look.slice(), fov });
+  }
+  // keep it where it is in the picture while it moves
+  follow(now) {
+    const V = this.view, tr = V.key === null ? null : this.tracks.find((x) => x.key === V.key); this.fov = V.fov; if (!tr || this.swarms.has(tr.key)) { this.look = V.dir; return; }
+    const u = unit(sub(this.peek(tr, now + 0.01).p, this.nav.p)), ax = G.camAxes(u); this.look = unit([0, 1, 2].map((i) => u[i] + ax.right[i] * V.x + ax.up[i] * V.y));
+  }
+  frame(dir, fov, p, t) { const ax = G.camAxes(dir); return { t, d: dir, p: p.slice(), r: ax.right, u: ax.up, k: Math.tan((fov * DEG) / 2) * 0.94, f: focal(this.spec.cam.px, fov), blur: 0 }; }
+  shows(F, x, y, z) { // would a red at that spot have shown up in this picture?
+    const a = x - F.p[0], b = y - F.p[1], e = z - F.p[2], { d, r, u } = F, c = a * d[0] + b * d[1] + e * d[2]; if (c <= 0) return 0; const m = c * F.k; if (Math.abs(a * r[0] + b * r[1]) > m || Math.abs(a * u[0] + b * u[1] + e * u[2]) * G.ASPECT > m) return 0;
+    return spot((F.f * SPAN * 0.9) / Math.sqrt(a * a + b * b + e * e) - 0.5 * F.blur);
   }
   // With several of them up: which one do I have to keep my eyes on? Once a red is near somebody always has to watch it, or it turns round and is gone. The most urgent one is
   // watched by whoever is nearer (or whoever minds it), the next one by the other
