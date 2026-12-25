@@ -37,10 +37,13 @@ export const TUNE = {
   // usually do, how much a lost red is drawn to the landing spot, how small a red may get in the picture, when a way counts as shut (m from the landing spot, s to spare), how many seconds early is early enough, how long red may stray before it turns in, what being far off costs, from how near to go for
   // the catch, how far ahead to think, how much faster it may be than seen so far, how hard drones turn
   soft: 0.8, moment: 0.55, front: 14, over: 3, trust: 0.5, lure: 0.8, come: 0.8, faint: 4, late: 70, spare: 0.5, enough: 1.2, wide: 1.6, pull: 0.05, nearer: 0.4, out: 18, aside: 10, high: 7, grab: 1, ahead: 0.23, extra: 1.07, reach: 0.94, span: 1,
-  guard: 3, gGo: 0.8, gSafe: 0.1, gHope: 0.1, gLead: 0.25, gOut: 10, gOutK: 0.1, gMax: 22, gRush: 22, gLazy: 38, twice: 1, split: 0.3, anywhere: 0.15, front2: 0.5, gBack: 0.5, gWide: 0.35, fore: 0.3, gone: 0.08, gFrac: 0.5, gHalf: 3.5, gHalfK: 0.15, gHigh: 3, gFloor: 9, gDown: 1, sq: 1, phys: 1, phLo: 0.8, phMin: 0.1, mir: 0.7, mirT: 0.06, mirS: 1, mirW: 0, whim: 2.2, turn: 1.3, jink: 9, scare: 8, flee: 1.5,
-  // several reds at once: how close behind the first one the next has to be before each of us takes one (s), how long before it could be in a camera stays on its own red (s), how much of that time it may go unseen before,
-  // what a look at one they know, one they lost and one nobody has found is worth, and how far out somebody who's on its own waits (m)
-  many: 1, gap: 1, eyes: 2.2, eyes2: 0.4, rest: 0.3, wKnown: 1, wLost: 1, wNew: 1, wDot: 1.5, wBoth: 0.3, wOwn: 0.6, homing: 0.6, hurry: 2.5, solo: 7, older: 1.2, fresh: 0.75, freshS: 0.45, // the guesses: how often and how sharply they change course, how hard, and how they run from a tagger
+  guard: 3, gGo: 0.8, gSafe: 0.1, gHope: 0.1, gLead: 0.25, gOut: 10, gOutK: 0.1, gMax: 22, gRush: 22, gLazy: 38, twice: 1, split: 0.3, anywhere: 0.15, front2: 0.5, gBack: 0.5, gWide: 0.35, fore: 0.3, gone: 0.08, gFrac: 0.5, gHalf: 3.5, gHalfK: 0.15, gHigh: 3, gFloor: 9, gDown: 1, gFar: 0.6, sq: 1, phys: 1, phLo: 0.8, phMin: 0.1, mir: 0.7, mirT: 0.06, mirS: 1, mirW: 0, whim: 2.2, turn: 1.3, jink: 9, scare: 8, flee: 1.5,
+  // several reds at once: how close behind the first one the next has to be before each of us takes one (s), from how soon on a near one is watched all the time, and by both of us (s), for how much of the time it still needs
+  // a camera may look away, what a look is worth at one they know, one they lost, one nobody has found, an odd dot, one only the partner sees, and the one it has to watch, how much sooner counts for more (s), how long
+  // after losing one they start guessing (s), how far to trust a picture that shows nothing, how many of a lost one's changes of mind are toward the landing spot, and from how many pixels on one red thing is sure to be a red
+  many: 1, gap: 1, eyes: 2.2, eyes2: 0.4, rest: 0.3, wKnown: 1, wLost: 1, wNew: 1, wDot: 1.5, wBoth: 0.3, wOwn: 0.6, hurry: 2.5, older: 1.2, sharp: 0.5, homing: 0.6, plain: 9,
+  // where to stand on its own (m out, how much further for every meter red is beyond 40, m to the side), and how fast a red that nobody has seen moving yet is expected to come in (share of its top speed, give or take)
+  solo: 10, soloK: 0.1, soloHalf: 3, fresh: 0.75, freshS: 0.45,
 };
 const AROUND = [[0, 0, 1], [0, 0, -1]]; for (const e of [-0.6, 0, 0.6]) for (let k = 0; k < 8; k++) { const a = (k * Math.PI) / 4, c = Math.cos(e); AROUND.push([Math.cos(a) * c, Math.sin(a) * c, Math.sin(e)]); }
 // the moments ahead at which somebody might be at the end of one of those ways first
@@ -169,9 +172,10 @@ export class Swarm {
         const ex = x[o + 6] - x[o + 3], ey = x[o + 7] - x[o + 4], ez = x[o + 8] - x[o + 5], m = Math.sqrt(ex * ex + ey * ey + ez * ez), k = m > 1e-6 ? Math.min(1, (push * dt) / m) : 0;
         v[0] = x[o + 3] + ex * k; v[1] = x[o + 4] + ey * k; v[2] = x[o + 5] + ez * k; for (let c = 0; c < 3; c++) p[c] = x[o + c] + v[c] * dt;
         if (G.brake(p, v)) for (let c = 0; c < 3; c++) x[o + 6 + c] = v[c]; for (let c = 0; c < 3; c++) { x[o + c] = p[c]; x[o + 3 + c] = v[c]; }
+        if (this.many && ((p[0] - PAD[0]) ** 2 + (p[1] - PAD[1]) ** 2 + (p[2] - PAD[2]) ** 2 < RING * RING || (me && (p[0] - me[0]) ** 2 + (p[1] - me[1]) ** 2 + (p[2] - me[2]) ** 2 < 9))) this.w[i] *= 0.05; // it hasn't landed, or they'd know, and it hasn't flown into me either. So it wasn't there
       }
     }
-    this.sum();
+    if (this.many) this.miss(() => 0); else this.sum();
   }
   // a picture came in without it: cross off what it covers. Few guesses left? Copy the good ones
   miss(chance) {
@@ -198,7 +202,7 @@ export class Brain {
     const n = [14, 10, 4], c = n.map((k, i) => AIR[i] / k); this.cells = []; this.grid = n; this.cell = c;
     for (let k = 0; k < n[2]; k++) for (let j = 0; j < n[1]; j++) for (let i = 0; i < n[0]; i++) this.cells.push([CORNER[0] + (i + 0.5) * c[0], CORNER[1] + (j + 0.5) * c[1], CORNER[2] + (k + 0.5) * c[2]]);
     this.swarms = new Map(); this.rng = G.mulberry32(7919 * (id + 1)); // for the guesses
-    const T1 = TUNE.many > 1 ? 1 : 2; this.somewhere = []; this.crowd = !!(TUNE.many && TUNE.guard && tell !== false && team !== false && count >= T1); if (this.crowd) for (let i = 0; i < count; i++) this.somewhere.push(Swarm.unseen(0, this.rng, 50)); // with several up at once: a swarm for every red that's up and that nobody has found, or that they gave up on
+    this.somewhere = []; this.crowd = !!(TUNE.guard && tell !== false && team !== false && count > (TUNE.many > 1 ? 0 : 1)); if (this.crowd) for (let i = 0; i < count; i++) this.somewhere.push(Swarm.unseen(0, this.rng, 50)); // with several up at once: a swarm for every red that's up and that nobody has found, or that they gave up on
     this.fresh = this.cells.map((c) => { const a = Math.atan2(c[1] - PAD[1], c[0] - PAD[0]); return dist(c, PAD) > 200 ? TUNE.anywhere + Math.exp(-((a / TUNE.front2) ** 2) / 2) : 0; }); this.far = this.fresh.reduce((a, b) => a + b, 0); this.odds = Float64Array.from(this.fresh, (w) => (w * count) / this.far); // a new one could be anywhere far off, but they wait facing the side it usually comes from
      this.spreadAt = 0;
     this.mate = null; this.mateAt = null; // the last thing the teammate said about itself
@@ -259,7 +263,7 @@ export class Brain {
     if (this.tagged.length) this.purge();
     while (this.log.length > 2 && this.log[0].fr.t < this.self.t - 0.6) this.log.shift();
     const o = fr.from === this.id ? fr.pos : add(fr.pos, this.off);
-    for (const s of this.crowd ? [...this.swarms.values(), ...this.somewhere] : this.swarms.values()) { const back = s.t - fr.t; s.miss((p, i) => this.chance(fr, o, [p[0] - s.x[i * 9 + 3] * back, p[1] - s.x[i * 9 + 4] * back, p[2] - s.x[i * 9 + 5] * back], 0.94)); }
+    for (const s of this.crowd ? [...this.swarms.values(), ...this.somewhere] : this.swarms.values()) { const back = s.t - fr.t; s.miss((p, i) => this.chance(fr, o, [p[0] - s.x[i * 9 + 3] * back, p[1] - s.x[i * 9 + 4] * back, p[2] - s.x[i * 9 + 5] * back], 0.94, this.crowd) * (this.crowd ? TUNE.sharp : 1)); } // (a picture taken while the camera was swinging rules out nothing that's small in it)
   }
   gone(p, t) { // a drone was tagged here: forget it, and don't be fooled by older pictures of it
     this.tagged.push({ p, t }); this.caught++;
@@ -283,7 +287,7 @@ export class Brain {
   // Which drone on the teammate's list is which of mine? In plain sight, go by where they are, because names can
   // drift apart when each has re-found a lost one by itself. Hidden ones can only go by name.
   pairUp(m, items) {
-    if (this.several) return this.pairMany(m, items); const k = this.self.t - m.t, at = m.list.map((e) => add(add(e.p, e.v, e.hid ? 0 : k), this.off)), out = new Array(items.length).fill(null), used = new Set(), c = [];
+    if (this.crowd) return this.pairMany(m, items); const k = this.self.t - m.t, at = m.list.map((e) => add(add(e.p, e.v, e.hid ? 0 : k), this.off)), out = new Array(items.length).fill(null), used = new Set(), c = [];
     items.forEach((q, i) => m.list.forEach((e, j) => { const d = dist(q.p, at[j]); if (!q.hid && !e.hid) { if (d < 1.2 * ENV.near) c.push([d, i, j]); } else if (e.key === q.key && ((q.hid && e.hid) || d < 3 * ENV.near + 2 * q.sig)) c.push([1e3 + d, i, j]); }));
     for (const [, i, j] of c.sort((x, y) => x[0] - y[0])) if (!out[i] && !used.has(j)) { out[i] = m.list[j]; used.add(j); }
     return out;
@@ -357,7 +361,7 @@ export class Brain {
     unpack(tr); tr[mine ? 'own' : 'mate'] = t; tr.from = o; tr.fromV = fr.vel; tr.hits++; if (this.tell) this.read(tr, ray, fr); tr.lastSeen = t; tr.seenAt = tr.p; tr.gap = 0; tr.sure = 1 / (1 + (1 - tr.sure) / tr.sure / 12);
     if (ray.col === 'blue') tr.blue++; else if (ray.col === 'red') tr.blue = Math.max(0, tr.blue - 1);
     if (tr.hits > 4 && tr.vv < (0.3 * ENV.spd) ** 2) { tr.avg += ((tr.sp - tr.avg) * 2) / Math.min(tr.hits, 5 * fr.cam.fps); if (tr.conf) { const q = tr.sp - 2 * Math.sqrt(tr.vv); if (q > this.top) this.top = q; const e = 2 * Math.sqrt(tr.vv); if (tr.v[2] - e > this.climb) this.climb = tr.v[2] - e; if (-tr.v[2] - e > this.sink) this.sink = -tr.v[2] - e; if (this.tell) this.knows(); tr.run = tr.hits > 50 && q > TUNE.duo * this.spec.speed ? tr.run + 1 : 0; if (tr.run >= TUNE.sure) this.fastAt = t; } }
-    if (tr.hits >= 3 && tr.sure > 0.9 && !tr.conf) { if (tr.sp > 85) tr.sure = 0; else { tr.conf = true; tr.fresh = true; } } // nothing that small goes faster than that: those were three birds
+    if (((tr.hits >= 3 && tr.sure > 0.9) || (ray.px > TUNE.plain && ray.col === 'red' && tr.hits >= 2)) && !tr.conf) { if (tr.sp > 85) tr.sure = 0; else { tr.conf = true; tr.fresh = true; } } // nothing that small goes faster than that: those were three birds
   }
   // From one side, a small flat thing leaning toward you looks just like one leaning away. So it goes with one of the two and keeps score: every
   // picture speaks a little for or against it, and when most of them say otherwise it changes its mind, about the lean and about the push that goes with it
@@ -458,7 +462,7 @@ export class Brain {
   }
   // two memories of the same drone (say, one started by each tagger): keep the better one
   merge(t) {
-    if (this.several) return this.tidy(t); const T = this.tracks, few = T.filter((tr) => tr.conf && t - tr.lastSeen < 0.5).length > Math.max(1, this.count - this.caught); // more of them than there are drones up: some must be the same one
+    if (this.crowd) return this.tidy(t); const T = this.tracks, few = T.filter((tr) => tr.conf && t - tr.lastSeen < 0.5).length > Math.max(1, this.count - this.caught); // more of them than there are drones up: some must be the same one
     for (const a of T) for (const b of T) {
       if (a === b || a.gone || b.gone || b.hits > a.hits || (a.pair && a.pair[b.key] > t - 3)) continue;
       const e = sub(a.p, b.p), d = len(e), u = d > 1e-6 ? mul(e, 1 / d) : [1, 0, 0]; if (d > 1.5 * ENV.near + 0.2 * ENV.len + 2 * Math.sqrt(quad3(a.C, u) + quad3(b.C, u))) continue;
@@ -566,7 +570,7 @@ export class Brain {
     const mate = this.share && this.mate && now - this.mate.t < 0.6 ? this.mate : null; this.spread(now);
     this.team = false; this.fast = this.teams && (this.always || now - this.fastAt < TUNE.recall);
     for (const key of [...this.swarms.keys()]) { const tr = known.find((x) => x.key === key); if (!tr || now - tr.lastSeen < TUNE.hide) this.swarms.delete(key); }
-    for (const tr of known) if (this.vanished(tr, now)) { let s = this.swarms.get(tr.key); if (!s) { const c = clone(tr); s = new Swarm(c, tr.t, this.rng, this.top, this.nav.p, this.several); this.swarms.set(tr.key, s); } s.fly(now, this.top, TUNE.jink * ENV.acc, this.nav.p); }
+    for (const tr of known) if (this.vanished(tr, now)) { let s = this.swarms.get(tr.key); if (!s) { const c = clone(tr); s = new Swarm(c, tr.t, this.rng, this.top, this.nav.p, this.crowd); this.swarms.set(tr.key, s); } s.fly(now, this.top, TUNE.jink * ENV.acc, this.nav.p); }
     // the ones not caught and not on its list are still undiscovered: that's how much there is to look for
     if (this.crowd) { // every red that's up is either one they know or a swarm
       const L = this.somewhere, need = Math.max(0, this.count - this.caught - known.length); for (const s of L) { s.fly(now, Math.max(50, this.top), TUNE.jink * ENV.acc, this.nav.p); if (s.left < 0.04) s.again(Math.max(50, this.top)); } while (L.length > need) { let b = 0; L.forEach((s, i) => { if (s.left < L[b].left) b = i; }); L.splice(b, 1); } while (L.length < need) { const s = Swarm.unseen(now, this.rng, 50); s.again(50); L.push(s); }
@@ -590,7 +594,7 @@ export class Brain {
       const theirs = S.map((q, i) => (same[i] ? same[i].J : dist(q.p, at) / this.gain + q.hid + q.doubt)); // if it hasn't priced this one yet: guess
       // columns: one tagger per drone, both on the same one (a second pair of eyes helps a little), go looking
       const row = (J, looking) => [...J, ...J.map((x) => x + T.pair), seek - looking, seek - looking], a = row(mine, this.mode === 'search' ? 1 : 0), b = row(theirs, mate.mode === 'search' ? 1 : 0), me = this.id < mate.from ? 0 : 1;
-      let give; if (T.many && T.guard && this.tell && this.teams && n > 1) { const k = this.share2(S, same, mate, now); give = [k, k]; } else if (this.fast) { // too fast for one: both go for the red they're closest to between them
+      let give; if (T.guard && this.tell && this.teams && n > 1) { const k = this.divide(S, same, mate, now); give = [k, k]; } else if (this.fast) { // too fast for one: both go for the red they're closest to between them
         const both = S.map((q, i) => (mine[i] + theirs[i]) / 2); let k = both.indexOf(Math.min(...both)); if (me) { const j = same.findIndex((e) => e && e.pick); if (j >= 0 && both[j] < both[k] + 2) k = j; } // when it's close, the first tagger decides
         give = both[k] < seek ? [k, k] : [-1, -1]; this.team = give[0] >= 0;
       } else give = G.hungarian(me ? [b, a] : [a, b]).map((c) => (c >= 2 * n ? -1 : c % n));
@@ -606,7 +610,7 @@ export class Brain {
   due(p, v) { const e = sub(p, [PAD[0], PAD[1], PAD[2] + 2]), D = len(e) || 1, top = Math.max(this.top * 1.03, len(v)); return Math.max(0, D - RING) / top + Math.max(0, top + dot(v, e) / D) ** 2 / (140 * top); }
   // Several reds: who minds which? The one that could be in first comes first. Is the next one right behind it? Then there's no time to catch them one after the
   // other, so each of us takes one, and the first tagger decides who takes which. Both of us work out the same, with what the other one said about them
-  share2(S, same, mate, now) {
+  divide(S, same, mate, now) {
     const T = TUNE, due = S.map((q, i) => { q.due = this.due(q.p, q.v) + (q.hid ? 0.4 + 0.6 * q.age : 0); return same[i] && same[i].due !== undefined ? (q.due + same[i].due) / 2 : q.due; }), L = S.map((_, i) => i).sort((a, b) => due[a] - due[b]), [a, b] = L;
     this.apart = due[b] - due[a] < T.gap + (this.apart ? 0.25 : 0); if (!this.apart) return a;
     const said = this.id > mate.from ? same.findIndex((e) => e && e.pick) : -1; if (said === a) return b; if (said === b) return a;
@@ -616,11 +620,11 @@ export class Brain {
   // Looking away isn't losing it. It's lost once it isn't where it should be, something is in the way, or it's been too long
   vanished(tr, now) {
     const age = now - tr.lastSeen; if (this.swarms.has(tr.key)) return true; if (age < TUNE.hide + 0.05) return false;
-    return tr.gap > 2.5 || age > (this.several ? TUNE.older : TUNE.old) || G.blocked(this.map.sight, this.nav.p, this.peek(tr, now).p);
+    return tr.gap > 2.5 || age > (this.crowd ? TUNE.older : TUNE.old) || G.blocked(this.map.sight, this.nav.p, this.peek(tr, now).p);
   }
   search(mate) {
     const now = this.self.t, { p: pos } = this.nav; this.mode = 'search'; this.roll = null; this.hit = null;
-    if (!this.tracks.some((tr) => tr.conf) || (TUNE.many && TUNE.guard && this.tell && this.teams)) { this.aim = [PAD[0] + TUNE.out, PAD[1] + (this.id ? 1 : -1) * TUNE.aside, PAD[2] + TUNE.high]; return; } // nothing about: wait in front of the landing spot
+    if (!this.tracks.some((tr) => tr.conf) || (TUNE.guard && this.tell && this.teams)) { this.aim = [PAD[0] + TUNE.out, PAD[1] + (this.id ? 1 : -1) * TUNE.aside, PAD[2] + TUNE.high]; return; } // nothing about: wait in front of the landing spot
     if (now < this.searchAt && this.aim) return;
     this.searchAt = now + 0.4; const range = (focal(this.spec.cam.px, this.spec.cam.fov / Math.min(2, this.spec.cam.zoom)) * SPAN) / 3.5; let best = -Infinity; const big = Math.max(...this.odds), all = this.odds.reduce((a, b) => a + b, 0) || 1;
     this.cells.forEach((v, j) => {
@@ -714,7 +718,7 @@ export class Brain {
     const T = TUNE, g = this.guard, e = this.peek(tr, now), D = G.toPad(e.p), { v } = this.nav, firm = (P) => { const l = len(P), u = mul(P, 1 / (l || 1)); return mul(u, Math.min(1.15 * l, authority(this.spec.drone, v, u))); }; this.aim = lost ? lost.p : e.p; this.hit = null; this.rollT = 0;
     if (lost) { let a = push(this.slots(tr, now)); if (this.teams) { const { me, mate } = this.both(now); a = g.aside(me, mate, a); } this.say(now, a, e.p); return a; }
     if (now >= this.guardAt) { // what's open, and is there anything better to do than wait?
-      const { me, mate: pal } = this.scene(tr, now), mate = this.apart || (T.gDown && pal && pal.out) ? null : pal; this.guardAt = now + (g.go < 1.6 ? 1 / 60 : 1 / 30) - 1e-6; this.how = 'wait';
+      const { me, mate: pal } = this.scene(tr, now), mate = this.apart || this.alone(e, now) ? null : pal; this.guardAt = now + (g.go < 1.6 ? 1 / 60 : 1 / 30) - 1e-6; this.how = 'wait';
       if (g.n && g.go < T.gGo && T.fore && this.tell && tr.mind && now - tr.mind.t < 0.3) { this.tell.imagine(tr.mind, tr.mind.t, now, me.body, mate, this.world); g.likely(this.tell.X, FUTURES, STEPS, STEP, T.fore); }
       if (g.n && g.go < T.gGo) { if (g.plan(me, mate, pal)) { this.how = 'hold'; this.heldAt = now; } }
       if (this.how !== 'hold' && this.tell) { const a = this.call(tr, now, me, mate); if (a) { this.risk = g.open({ body: me.body, push: a }, mate, pal); if (this.risk < T.gSafe) { this.how = 'go'; this.goes = a; } else if (g.n && g.plan(me, mate, pal)) { this.how = 'hold'; this.heldAt = now; } } }
@@ -723,9 +727,14 @@ export class Brain {
     let a = this.how === 'hold' ? firm(g.push) : this.how === 'go' ? firm(this.goes) : push(this.slots(tr, now)); if (this.how !== 'hold' && this.teams) { const { me, mate } = this.both(now); a = g.aside(me, mate, a); } if (this.how !== 'wait') this.close = now; this.say(now, a, e.p); return a;
   }
 
+  // My partner is lying on the ground, or so far off that red would be in long before it's back? Then it's up to me alone
+  alone(e, now) {
+    const m = this.move; if (TUNE.gDown && m && m.out && now - m.t < 0.3) return true; const q = this.pair(now)[1]; if (!q || !TUNE.gFar) return !q; const l = dist(q.p, PAD) || 1, k = Math.min(1, 10 / l), home = flyTime(q.p, q.v, this.spec.speed, 45, PAD[0] + (q.p[0] - PAD[0]) * k, PAD[1] + (q.p[1] - PAD[1]) * k, PAD[2] + 2 + q.p[2] * k);
+    return home - this.due(e.p, e.v) > TUNE.gFar;
+  }
   // a gate in front of the landing spot (experiment): one on either side of the line red comes in on
   slots(tr, now) {
-    const T = TUNE, e = this.peek(tr, now + T.gLead), c = [PAD[0], PAD[1], PAD[2] + 2], g = sub(e.p, c), D = len(g) || 1, u = mul(g, 1 / D), h = Math.hypot(u[0], u[1]) || 1e-6, w = [u[1] / h, -u[0] / h, 0]; let out = Math.min(D * T.gFrac, T.gMax, T.gOut + T.gOutK * Math.max(0, D - 40)), half = clamp(T.gHalf + T.gHalfK * Math.max(0, D - 25), 0, 40); if (this.apart || (T.gDown && this.move && this.move.out && now - this.move.t < 0.3)) { out = Math.min(D * T.gFrac, T.solo); half = 0; } // on its own it stands right in the way
+    const T = TUNE, e = this.peek(tr, now + T.gLead), c = [PAD[0], PAD[1], PAD[2] + 2], g = sub(e.p, c), D = len(g) || 1, u = mul(g, 1 / D), h = Math.hypot(u[0], u[1]) || 1e-6, w = [u[1] / h, -u[0] / h, 0]; let out = Math.min(D * T.gFrac, T.gMax, T.gOut + T.gOutK * Math.max(0, D - 40)), half = clamp(T.gHalf + T.gHalfK * Math.max(0, D - 25), 0, 40); if (this.apart || this.alone(e, now)) { out = Math.min(D * T.gFrac, T.solo + T.soloK * Math.max(0, D - 40)); half = T.soloHalf; } // on its own it stands nearly in the way
     // Is it in no hurry? Then they come out for it, one on either side, but never so far that they couldn't both be back and ready before it's in
     if (this.keenFor !== tr.key) { this.keenFor = tr.key; this.keen = 50; } /* how fast it has been coming nearer lately. Not kept with the track, because that gets wound back whenever the radio is late */ const dt = clamp(now - (this.keenAt || now), 0, 0.2); this.keenAt = now; this.keen += (-dot(e.v, u) - this.keen) * (1 - Math.exp(-dt / 0.6)); let lazy = this.swarms.has(tr.key) || !this.teams || this.apart ? 0 : clamp((T.gLazy - this.keen) / 12, 0, 1);
     // How soon could it be in, whatever it's doing right now? Its way there flat out, and what it loses by first having to turn that way. And how long would we take to be back?
@@ -802,14 +811,13 @@ export class Brain {
   // ---- looking ----
   // where to point the camera and how far to zoom in
   watch() {
-    const now = this.self.t, tr = this.mode === 'chase' ? this.target : null, { p: pos } = this.nav; if (this.several) return this.glance(now, this.minds(now));
+    const now = this.self.t, tr = this.mode === 'chase' ? this.target : null, { p: pos } = this.nav; if (this.crowd) return this.glance(now, this.minds(now));
     if (tr && now >= this.around) {
       const s = this.swarms.get(tr.key); if (s) { if (now >= this.lookAt) { const g = this.bestShot(now, s); this.look = g.dir; this.fov = g.fov; this.lookAt = now + 0.1; } return; }
-      const at = this.peek(tr, now + 0.01).p, e = sub(at, pos), d = Math.max(0.2, len(e)); this.look = mul(e, 1 / d); this.fov = this.zoomFor(tr, d, now);
+      const at = this.peek(tr, now + 0.01).p, e = sub(at, pos), d = Math.max(0.2, len(e)); this.fov = this.zoomFor(tr, d, now); this.look = mul(e, 1 / d);
     } else if (this.tell && this.doubleTake(now, pos)) return;
     else if (now >= this.lookAt) { const g = this.bestShot(now); if (g) { this.look = g.dir; this.fov = g.fov; this.lookAt = now + g.time + 0.12; } else this.lookAt = now + 0.2; }
   }
-  get several() { return this.crowd; }
   // With several of them up: which one do I have to keep my eyes on? Once a red is near somebody always has to watch it, or it turns round and is gone. The most urgent one is
   // watched by whoever is nearer (or whoever minds it), the next one by the other
   minds(now) {
@@ -831,11 +839,11 @@ export class Brain {
         const p = this.peek(tr, now + 0.05).p, age = now - tr.lastSeen - 0.1; if (tr.conf) { const due = this.due(p, tr.v); put(sub(p, pos), T.wKnown * Math.min(1.5, Math.max(0, age) / clamp(T.rest * due, 0.1, 0.9)) ** 2 + T.wBoth * clamp((now - tr.own - 0.25) / 0.4, 0, 1) * (due < 5 ? 1 : 0.5)); } else if (!tr.blue && tr.sure > 0.08) put(sub(p, pos), T.wDot * soon(p));
       }
       for (const { x, w } of this.somewhere) for (let i = 0; i < GUESSES; i++) { const o = i * 9, p = [x[o] + x[o + 3] * 0.1, x[o + 1] + x[o + 4] * 0.1, x[o + 2] + x[o + 5] * 0.1]; put(sub(p, pos), w[i] * T.wNew * soon(p) * (half * (p[1] - PAD[1]) < -20 ? T.split : 1)); }
-      const g = !w || back.secs > 0.2 ? this.shot(L, false, back) : null; if (g) { this.look = g.dir; this.fov = g.fov; this.lookAt = now + g.time + 0.12; this.away = true; return; } this.lookAt = now + (w ? 0.06 : 0.1); this.away = false; this.wing = w ? this.both4(L, back) : null; }
+      const g = !w || back.secs > 0.2 ? this.shot(L, false, back) : null; if (g) { this.look = g.dir; this.fov = g.fov; this.lookAt = now + g.time + 0.12; this.away = true; return; } this.lookAt = now + (w ? 0.06 : 0.1); this.away = false; this.wing = w ? this.widen(L, back) : null; }
     if (back) { const k = this.wing; this.away = false; if (k) { const ax = G.camAxes(back.dir), t = Math.tan((k.fov * DEG) / 2); this.look = unit([0, 1, 2].map((i) => back.dir[i] + ax.right[i] * k.x * t + (ax.up[i] * k.y * t) / G.ASPECT)); this.fov = k.fov; } else { this.look = back.dir; this.fov = back.fov; } }
   }
   // I have to keep my eyes on this one. But it doesn't have to be in the middle of the picture: how far can I open up and turn aside, so that the most of everything else is in it too?
-  both4(L, back) {
+  widen(L, back) {
     const cam = this.spec.cam, T = TUNE, ax = G.camAxes(back.dir), d0 = back.d, near = L.filter((q) => q[4] > 0.02 && q[0] * back.dir[0] + q[1] * back.dir[1] + q[2] * back.dir[2] > -0.3).sort((a, b) => b[4] - a[4]), P = [[0, 0]]; let best = null;
     for (const q of near.slice(0, 6)) { const x = q[0] * ax.right[0] + q[1] * ax.right[1], y = q[0] * ax.up[0] + q[1] * ax.up[1] + q[2] * ax.up[2], l = Math.hypot(x, y) || 1; for (const k of [0.4, 0.75]) P.push([(x / l) * k, (y / l) * k]); }
     for (const fov of [back.fov, (back.fov + cam.fov) / 2, cam.fov]) {
