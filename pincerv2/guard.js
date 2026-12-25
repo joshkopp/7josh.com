@@ -4,14 +4,14 @@ import * as G from './geom.js';
 import { authority } from './drone.js';
 import { kitOf, use, flyPush } from './fly.js';
 const { PAD, RING, ENV, R } = G;
-export const SET = { delta: 3, ring: 7.3, lagR: 0.15, s0: 0.3, s1: 0.45, sT: 1.2, A: 78, tag: 3, keep: 0.004, eps: 0.02, hab: 1.0, early: 1, worst: 0.15, fine: [0.3], calm: 0, set: 0.5, floor: 0.001 };
+export const SET = { delta: 3, ring: 7.3, lagR: 0.15, s0: 0.3, s1: 0.45, sT: 1.2, A: 78, tag: 3, keep: 0.004, eps: 0.02, hab: 1.0, early: 1, worst: 0.15, fine: [0.3], calm: 0, set: 0.5, floor: 0.001, gap: 0.9, soft: 0.12 };
 const STEP = 1 / 30, MW = 64, K = 10, MC = 64, SOON = [0.06, 0.13, 0.2, 0.27], BEFORE = [0.3, 0.2, 0.13, 0.08, 0.04, 0]; // a catch counts if it's about to happen (s from now), or happens just before red would be in (s before that)
 export const DOORS = []; for (const [el, n] of [[5, 18], [27, 15], [50, 11], [74, 5]]) for (let k = 0; k < n; k++) { const a = ((k + (n % 2) / 2) * 2 * Math.PI) / n, e = (el * Math.PI) / 180; DOORS.push([Math.cos(a) * Math.cos(e), Math.sin(a) * Math.cos(e), Math.sin(e)]); }
 const DIRS = [[0, 0, 0]]; for (const [z, n] of [[-0.9, 4], [-0.45, 7], [0, 12], [0.45, 7], [0.9, 4]]) for (let k = 0; k < n; k++) { const a = ((k + (z ? 0.5 : 0)) * 2 * Math.PI) / n, c = Math.sqrt(1 - z * z); DIRS.push([Math.cos(a) * c, Math.sin(a) * c, z]); }
 const X = new Float64Array(MW * K * 3), TT = new Float64Array(MW * K), body = new Float64Array(13), kT = 1 - Math.exp(-STEP / 0.04), early = new Float64Array(24);
 
 export class Guard {
-  constructor(set, speed) { this.kit = kitOf(set); this.V = speed; const f = () => [new Float64Array(MC * MW), new Float64Array(MC * MW)]; this.P = f(); this.S = f(); this.C = [new Float64Array(MC * 3), new Float64Array(MC * 3)]; this.q = new Float64Array(MW); this.at = new Float64Array(MW * 3); this.id = new Int32Array(MW); this.E = [new Float64Array(MC), new Float64Array(MC)]; this.n = 0; this.push = null; this.esc = 0; this.go = 9; }
+  constructor(set, speed) { this.kit = kitOf(set); this.V = speed; const f = () => [new Float64Array(MC * MW), new Float64Array(MC * MW)]; this.P = f(); this.S = f(); this.C = [new Float64Array(MC * 3), new Float64Array(MC * 3)]; this.q = new Float64Array(MW); this.at = new Float64Array(MW * 3); this.id = new Int32Array(MW); this.E = [new Float64Array(MC), new Float64Array(MC)]; this.Q = [new Float64Array(MC * 6), new Float64Array(MC * 6)]; this.here = [[0, 0, 0], [0, 0, 0]]; this.beside = false; this.n = 0; this.push = null; this.esc = 0; this.go = 9; }
   // red: { p, v, a } as last seen, lead: s ago. set: what it's taken to be made of
   ways(red, set, top, lead) {
     const { p, v, a } = red, sp = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]) + 1e-6, f = [v[0] / sp, v[1] / sp, v[2] / sp], h = Math.hypot(f[0], f[1]) || 1e-6, lat = [f[1] / h, -f[0] / h, 0], Al = Math.max(20, authority(set, v, lat)), Af = Math.max(6, authority(set, v, f)), Ab = Math.max(20, authority(set, v, [-f[0], -f[1], -f[2]])), L = SET.lagR, rr = SET.ring; let n = 0, go = 9;
@@ -44,11 +44,11 @@ export class Guard {
   lean(k) { let s = 0; for (let m = 0; m < this.n; m++) s += this.q[m] *= k[m]; for (let m = 0; m < this.n; m++) this.q[m] /= s || 1; } // count some doors for more than others
   door(m) { return [this.at[m * 3], this.at[m * 3 + 1], this.at[m * 3 + 2]]; }
   cover(who, me, now, only = false, more = null) {
-    const { V, n } = this, P = this.P[who], S = this.S[who], C = this.C[who], dn = SET.delta, sd = dn * STEP; use(this.kit); let nc = 0; const cand = (x, y, z) => { C[nc * 3] = x; C[nc * 3 + 1] = y; C[nc * 3 + 2] = z; nc++; };
+    const { V, n } = this, P = this.P[who], S = this.S[who], C = this.C[who], Q = this.Q[who], dn = SET.delta, sd = dn * STEP; use(this.kit); for (let i = 0; i < 3; i++) this.here[who][i] = me[i]; let nc = 0; const cand = (x, y, z) => { C[nc * 3] = x; C[nc * 3 + 1] = y; C[nc * 3 + 2] = z; nc++; };
     if (now) cand(now[0], now[1], now[2]); if (more) for (const d of more) cand(d[0], d[1], d[2]); else if (!only) for (const d of DIRS) cand(d[0] * 80, d[1] * 80, d[2] * 80); const H = SET.A / 2;
     for (let c = 0; c < nc; c++) {
       for (let i = 0; i < 13; i++) body[i] = me[i]; for (let k = 0; k < dn; k++) { flyPush(body, 0, C[c * 3], C[c * 3 + 1], C[c * 3 + 2], V, STEP, kT); early[k * 3] = body[0]; early[k * 3 + 1] = body[1]; early[k * 3 + 2] = body[2]; }
-      const px = body[0], py = body[1], pz = body[2], vx = body[3], vy = body[4], vz = body[5], ux = body[6], uy = body[7], uz = body[8]; this.E[who][c] = SET.calm * (vx * vx + vy * vy + vz * vz) / 2025; // rather not be moving fast without a reason
+      const px = body[0], py = body[1], pz = body[2], vx = body[3], vy = body[4], vz = body[5], ux = body[6], uy = body[7], uz = body[8]; for (let i = 0; i < 6; i++) Q[c * 6 + i] = body[i]; this.E[who][c] = SET.calm * (vx * vx + vy * vy + vz * vz) / 2025; // rather not be moving fast without a reason
       for (let m = 0; m < n; m++) {
         let best = -99; for (let k = 0, i = m * K, a = i * 3; k < K; k++, i++, a += 3) {
           const t = TT[i]; if (t <= 0) continue; const s = t - sd - (t > 0.7 ? Math.min(SET.set, t - 0.7) : 0); let sl, sg = SET.s1 + SET.sT * t;
@@ -62,9 +62,17 @@ export class Guard {
     }
     return nc;
   }
+  // Would the two of us run into each other? 0 to 1, for my push i and my partner's push j. Two drones that touch both go down, and then everything's open
+  touch(i, j) {
+    const A = this.Q[0], B = this.Q[1], a = i * 6, b = j * 6, x = A[a] - B[b], y = A[a + 1] - B[b + 1], z = A[a + 2] - B[b + 2], u = A[a + 3] - B[b + 3], v = A[a + 4] - B[b + 4], w = A[a + 5] - B[b + 5], [P, R2] = this.here, X0 = P[0] - R2[0], Y0 = P[1] - R2[1], Z0 = P[2] - R2[2]; let d = 9;
+    for (let k = 1; k < 3; k++) { const f = k / 3, e = Math.hypot(X0 + (x - X0) * f, Y0 + (y - Y0) * f, Z0 + (z - Z0) * f); if (e < d) d = e; } // while we both do that
+    for (let t = 0; t < 0.36; t += 0.07) { const s = Math.max(0, t - 0.1), e = Math.sqrt((x + u * t) ** 2 + (y + v * t) ** 2 + (z + w * t) ** 2) + 40 * s * s; if (e < d) d = e; } // and after that, when we can still pull apart
+    return 1 / (1 + Math.exp((d - SET.gap) / SET.soft));
+  }
+  close() { const [A, B] = this.here, P = this.Q[0], R2 = this.Q[1]; return Math.hypot(A[0] - B[0], A[1] - B[1], A[2] - B[2]) < 3 + 0.46 * (Math.hypot(P[3] - R2[3], P[4] - R2[4], P[5] - R2[5]) + 10); } // near enough to each other to think about that at all?
   // if I push like this for a moment, and my partner does what it says it's doing, how much of the ring is open then? 0 to 1
   open(me, mate) {
-    const { n, q, P } = this; if (!n) return 0; this.cover(0, me.body, me.push, true); if (mate) this.cover(1, mate.body, mate.push || [0, 0, 0], true); let s = 0, w = 0; for (let m = 0; m < n; m++) { const x = P[0][m] * (mate ? P[1][m] : 1); s += q[m] * x; if (x > w) w = x; } return s + SET.worst * w;
+    const { n, q, P } = this; if (!n) return 0; this.cover(0, me.body, me.push, true); if (mate) this.cover(1, mate.body, mate.push || [0, 0, 0], true); let s = 0, w = 0; for (let m = 0; m < n; m++) { const x = P[0][m] * (mate ? P[1][m] : 1); s += q[m] * x; if (x > w) w = x; } return s + SET.worst * w + (mate && this.close() ? this.touch(0, 0) : 0);
   }
   // the pushes around one push: a bit to every side, and softer
   around(p, a) {
@@ -79,9 +87,9 @@ export class Guard {
     this.push = a; this.pal = b; return a;
   }
   pick(na, nb, ka, kb) { // the pair of pushes that leaves the least open. ka, kb: is the first one what it's doing already?
-    const { n } = this, [A, B] = this.P, [SA, SB] = this.S, [EA, EB] = this.E, { q } = this, eps = SET.eps; let best = 1e9, bi = 0, bj = 0;
+    const { n } = this, [A, B] = this.P, [SA, SB] = this.S, [EA, EB] = this.E, { q } = this, eps = SET.eps; let best = 1e9, bi = 0, bj = 0; const near = nb > 0 && this.close(); this.beside = near;
     if (!nb) { for (let i = 0; i < na; i++) { let s = EA[i] - (ka && i === 0 ? SET.keep : 0); for (let m = 0; m < n; m++) s += q[m] * (A[i * MW + m] + eps * SA[i * MW + m]); if (s < best) { best = s; bi = i; } } }
-    else for (let i = 0; i < na; i++) for (let j = 0; j < nb; j++) { let s = EA[i] + EB[j] - (ka && i === 0 ? SET.keep : 0) - (kb && j === 0 ? SET.keep : 0); for (let m = 0, a = i * MW, b = j * MW; m < n; m++, a++, b++) s += q[m] * (A[a] * B[b] + eps * (SA[a] + SB[b])); if (s < best) { best = s; bi = i; bj = j; } }
+    else for (let i = 0; i < na; i++) for (let j = 0; j < nb; j++) { let s = EA[i] + EB[j] - (ka && i === 0 ? SET.keep : 0) - (kb && j === 0 ? SET.keep : 0) + (near ? this.touch(i, j) : 0); for (let m = 0, a = i * MW, b = j * MW; m < n; m++, a++, b++) s += q[m] * (A[a] * B[b] + eps * (SA[a] + SB[b])); if (s < best) { best = s; bi = i; bj = j; } }
     this.esc = best; return [bi, bj];
   }
 }

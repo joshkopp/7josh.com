@@ -1,5 +1,5 @@
 // Where to look from: high up, right behind one of ours, or around one that just got caught.
-import { dot, sub, cross, len, dist, unit, clamp, SPAN } from './geom.js';
+import { PAD, RING, dot, sub, cross, len, dist, unit, clamp, SPAN } from './geom.js';
 const ease = (t) => t * t * (3 - 2 * t); export const step = (a, b, x) => ease(clamp((x - a) / (b - a), 0, 1));
 export const pace = (d) => 0.34 + 0.8 * step(16, 70, d); // slower the closer they get (the film on the home page)
 const turnTo = (a, b, k) => { const w = Math.acos(clamp(dot(a, b), -1, 1)); if (w < 1e-4 || k >= 1) return b.slice(); if (w > 3.05) return turnTo(a, unit(b.map((x, i) => x + [a[1], -a[0], 0.2][i] * 0.2)), k); const s = Math.sin(w), p = Math.sin((1 - k) * w) / s, q = Math.sin(k * w) / s; return unit(a.map((x, i) => x * p + b[i] * q)); };
@@ -44,6 +44,21 @@ export class Tail {
     this.roll += (clamp(dot(pull, B.R) / 75, -1, 1) * 0.28 - this.roll) * (1 - Math.exp(-ds / 0.16)); f *= 1 - 0.16 * clamp(sp / 50, 0, 1); // faster looks wider
     const back = (SPAN * f) / px, up = back * 0.36, t = 0.115, eye = me.map((x, i) => x - B.F[i] * back + B.U[i] * up - clamp(pull[i] * 0.0122, -1, 1) * this.give); eye[2] = Math.max(0.7, eye[2]);
     return { eye, F: B.F.map((x, i) => x * Math.cos(t) - B.U[i] * Math.sin(t)), roll: this.roll, f };
+  }
+}
+// ---------------- from the landing spot ----------------
+// Like the camera behind a goal: it stands behind the light, a bit to the side so the beam isn't in the way, and looks at red coming in, with
+// one of ours on either side. When red goes round, it walks round too, and turns its head as far as it takes to keep all three in the picture
+export class Goal {
+  constructor() { this.az = null; }
+  // red, A, B: where they are. f: how much a picture this size zooms in at most. box: the part of it that nothing covers. turn, tip: where somebody dragged the view to
+  follow(red, A, B, dt, f, box, turn = 0, tip = 0) {
+    const x = red[0] - PAD[0], y = red[1] - PAD[1], h = Math.hypot(x, y), to = Math.atan2(y, x), fresh = this.az === null; if (fresh) this.az = to;
+    else { const e = Math.atan2(Math.sin(to - this.az), Math.cos(to - this.az)), m = 1.5 * dt * step(3, 25, h); this.az += clamp(e * (1 - Math.exp(-dt / 0.5)), -m, m); }
+    const a = this.az + turn, u = [Math.cos(a), Math.sin(a)], R = [u[1], -u[0]], eye = [PAD[0] - u[0] * 22 + R[0] * 5, PAD[1] - u[1] * 22 + R[1] * 5, 11];
+    const q = [red, A, B, [PAD[0] + u[0] * (RING - 1), PAD[1] + u[1] * (RING - 1), 0]].map((p) => { const e = sub(p, eye), z = e[0] * u[0] + e[1] * u[1], w = e[0] * R[0] + e[1] * R[1]; return [Math.atan2(w, Math.max(1, z)), Math.atan2(e[2], Math.hypot(z, w))]; }), span = (i, lo, hi) => [Math.min(...q.map((p) => p[i])) - lo, Math.max(...q.map((p) => p[i])) + hi], [l, r] = span(0, 0.1, 0.1), [d, t] = span(1, 0.02, 0.09);
+    const want = [clamp((l + r) / 2, -0.9, 0.9), (d + t) / 2, Math.min(f, box[2] / 2 / Math.tan(Math.min(1.05, (r - l) / 2)), box[3] / 2 / Math.tan(Math.min(1.05, (t - d) / 2)))]; if (fresh) this.now = want; else this.now = this.now.map((x, i) => x + (want[i] - x) * (1 - Math.exp(-dt / (i === 2 && want[2] > x ? 0.9 : 0.25))));
+    const [side, high, F] = this.now, e = clamp(high + tip, -1.2, 1.2), g = a - side, c = Math.cos(e); return { eye, F: [Math.cos(g) * c, Math.sin(g) * c, Math.sin(e)], roll: 0, f: F };
   }
 }
 // Once round the one that just got caught, from wherever the camera happened to be

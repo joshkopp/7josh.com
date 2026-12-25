@@ -622,8 +622,8 @@ export class Brain {
 
   // ---- keeping every way in shut ----
   // no time left to think it over: be where red is about to be
-  rush(tr, now) {
-    const { p, v } = this.nav; let best = null, bj = 1e9; for (let t = 0.08; t < 0.5; t += 0.04) { const e = this.peek(tr, now + t), s = Math.max(0.03, t - 0.1), d = [0, 1, 2].map((i) => e.p[i] - p[i] - v[i] * t), a = (2 * Math.max(0, len(d) - 1.5)) / (s * s), J = a + 60 * t; if (J < bj) { bj = J; best = mul(unit(d), Math.min(85, a)); } } return best;
+  rush(tr, now) { // each a bit to its own side of it, so they don't run into each other there
+    const { p, v } = this.nav, q = this.pair(now)[1], o = q ? mul(unit(sub(p, q.p)), 0.8) : [0, 0, 0]; let best = null, bj = 1e9; for (let t = 0.08; t < 0.5; t += 0.04) { const e = this.peek(tr, now + t), s = Math.max(0.03, t - 0.1), d = [0, 1, 2].map((i) => e.p[i] + o[i] - p[i] - v[i] * t), a = (2 * Math.max(0, len(d) - 1.5)) / (s * s), J = a + 60 * t; if (J < bj) { bj = J; best = mul(unit(d), Math.min(85, a)); } } return best;
   }
   // red as it was last seen, me and my partner as we are now
   scene(tr, now, g = this.guard) {

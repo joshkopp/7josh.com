@@ -54,7 +54,7 @@ export class Sim {
       const b = { id: i + 2, kind: 'red', rng: mulberry32(seedOf(o.seed, 23, i)), h: [-1, 0, 0], saw: [null, null], act: 'calm', until: 0, go: null, rest: 0, tagT: null, downT: null, by: 0 }; // tagT: when it was out, downT: when it hit the floor
       this.fly(b, [500 + 9 * i, r() * ROOM[1], 50], r() * TAU); this.balls.push(b);
     }
-    this.stick = null; this.total = 0; this.took = []; this.over = []; // over: every red that's done, and how it went: 'caught', 'home' or 'flat'. took: only the ones that got caught
+    this.stick = null; this.total = 0; this.clash = 0; this.took = []; this.over = []; // over: every red that's done, and how it went: 'caught', 'home' or 'flat'. took: only the ones that got caught
     this.queue = []; // how many have been let loose, how long each one lasted, and when the next ones go up
     this.upRng = mulberry32(seedOf(o.seed, 31)); for (const b of this.balls) if (b.kind === 'red') { b.kind = 'out'; b.tagT = b.downT = -9; b.waiting = true; b.drone.on = false; } for (let i = 0; i < o.reds; i++) this.launch();
   }
@@ -160,7 +160,7 @@ export class Sim {
     const now = this.t, cam = this.spec.cam; if (this.queue.length && now >= this.queue[0] && (now > this.queue[0] + 6 || this.balls.every((b) => b.kind !== 'tagger' || dist(b.p, POSTS[b.id]) < 70))) { this.queue.shift(); this.launch(); } // the next one, once A and B are back
     G.setBrake(this.set); wander(this.skyRng, this.shared, this.kit.nav.shared * this.o.gps, this.kit.nav.tau, dt);
     for (const b of B) {
-      if (b.kind !== 'tagger') continue;
+      if (b.kind !== 'tagger') continue; if (b.down && now > b.down) { b.down = 0; b.drone.on = true; b.drone.hits = 0.3; }
       if (now >= b.next) { this.shoot(b); b.next += 1 / cam.fps; if (b.next < now) b.next = now; }
       const pics = [], mail = []; while (b.film.length && b.film[0].at <= now) pics.push(b.film.shift());
       this.air = this.air.filter((m) => { if (m.to !== b.id || m.at > now) return true; mail.push(m.msg); return false; });
@@ -184,6 +184,7 @@ export class Sim {
       const ex = b.p[0] - a.p[0], ey = b.p[1] - a.p[1], ez = b.p[2] - a.p[2], d2 = ex * ex + ey * ey + ez * ez, lim = a.kind !== b.kind ? G.ENV.tag : 2 * R + 0.01; if (d2 >= lim * lim) continue;
       const e = [ex, ey, ez], d = Math.sqrt(d2), n = d > 1e-6 ? e.map((x) => x / d) : [0, 0, 1], push = Math.max(0, 2 * R - d) / 2, vr = d < 2 * R + 0.01 ? dot(sub(b.v, a.v), n) : 0;
       for (let k = 0; k < 3; k++) { a.p[k] -= n[k] * push; b.p[k] += n[k] * push; if (vr < 0) { a.v[k] += 0.65 * vr * n[k]; b.v[k] -= 0.65 * vr * n[k]; } }
+      if (a.kind === 'tagger' && b.kind === 'tagger' && Math.abs(vr) > 1) { this.clash++; for (const [q, m] of [[a, -1], [b, 1]]) { q.drone.bump(n.map((x) => x * m), R); q.drone.w = q.drone.w.map((x, k) => x + 12 * (q.rng() - 0.5) * (k < 2 ? 2 : 1)); q.drone.on = false; q.down = now + 1.4; } } // broken props: A and B both drop out of the sky, and it takes them a while to get up again
       if (a.kind === 'tagger' && b.kind === 'red') { // tagged: its motors cut out and it drops. The tagger only feels that it got one
         a.bumps++; this.end(b, 'caught', a.id);
       }
