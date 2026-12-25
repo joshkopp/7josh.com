@@ -21,7 +21,7 @@ export const TUNE = {
   // reading the roll: how much the push follows it, how much throttle comes with it (m/s^2 per rad/s), how long one lasts, how suddenly one starts
   swing: 0.78, gas: 3.2, tu: 0.11, tr: 0.13, qr: 138,
   // path filter: how hard drones push around and for how long, how far to trust the lean, how odd a sighting may be and still count as the same drone
-  one: 4.7, tone: 0.22, leanr: 0.016, gate: 36,
+  one: 8, tone: 0.22, leanr: 0.016, gate: 120,
   think: 43, act: 28, // reading it, and going by what was read, from this many meters
   sizes: 0.13, drags: 0.16, alone: 0.03, gauge: 0.1, // how far off its idea of a red's size and drag usually is
   ta: 0.56, ts: 1, // how long a push lasts, and how soon a drone is back at its usual speed
@@ -37,7 +37,7 @@ export const TUNE = {
   // usually do, how much a lost red is drawn to the landing spot, how small a red may get in the picture, when a way counts as shut (m from the landing spot, s to spare), how many seconds early is early enough, how long red may stray before it turns in, what being far off costs, from how near to go for
   // the catch, how far ahead to think, how much faster it may be than seen so far, how hard drones turn
   soft: 0.8, moment: 0.55, front: 14, over: 3, trust: 0.5, lure: 0.8, come: 0.8, faint: 4, late: 70, spare: 0.5, enough: 1.2, wide: 1.6, pull: 0.05, nearer: 0.4, out: 42, aside: 32, high: 40, grab: 1, ahead: 0.23, extra: 1.07, reach: 0.94, span: 1,
-  guard: 0, gGo: 1.2, gLead: 0.25, gOut: 10, gOutK: 0.1, gHalf: 3.5, gHalfK: 0.15, gHigh: 3, sq: 1, mir: 0.7, mirT: 0.06, mirS: 1, mirW: 0, whim: 2.2, turn: 1.3, jink: 9, scare: 8, flee: 1.5, // the guesses: how often and how sharply they change course, how hard, and how they run from a tagger
+  guard: 0, gGo: 1.2, gLead: 0.25, gOut: 10, gOutK: 0.1, gHalf: 3.5, gHalfK: 0.15, gHigh: 3, sq: 1, phys: 1, phLo: 0.8, phMin: 0.1, mir: 0.7, mirT: 0.06, mirS: 1, mirW: 0, whim: 2.2, turn: 1.3, jink: 9, scare: 8, flee: 1.5, // the guesses: how often and how sharply they change course, how hard, and how they run from a tagger
 };
 const AROUND = [[0, 0, 1], [0, 0, -1]]; for (const e of [-0.6, 0, 0.6]) for (let k = 0; k < 8; k++) { const a = (k * Math.PI) / 4, c = Math.cos(e); AROUND.push([Math.cos(a) * c, Math.sin(a) * c, Math.sin(e)]); }
 // the moments ahead at which somebody might be at the end of one of those ways first
@@ -291,14 +291,20 @@ export class Brain {
       const F = this.leanOf(tr.v, tr.a, tr), f = len(F), r = len(w), s = T.swing * dt, k = Math.min(r * T.gas, Math.max(0, this.most * tr.k - f)) * (1 - Math.exp(-dt / 0.05)) * T.swing;
       for (let i = 0; i < 3; i++) { const j = f * w[i] * s + u[i] * k; X[6 + i] += j; X[3 + i] += (j * dt) / 2; X[i] += (j * dt * dt) / 6; }
     }
-    propagate(X, tr.P, tr.ce, dt, T.tone, (2 * (T.one * ENV.acc) ** 2) / T.tone);
+    // Props push along its up and only that way, with somewhere between what keeps it in the air and all they have. So that's where its push settles
+    const goal = T.phys && t1 - tr.leant < 0.15 ? this.settled(tr) : null;
+    propagate(X, tr.P, tr.ce, dt, T.tone, (2 * (T.one * ENV.acc) ** 2) / T.tone); if (goal) { const E = Math.exp(-dt / T.tone), f12 = (1 - E) * T.tone, f02 = (dt - f12) * T.tone; for (let i = 0; i < 3; i++) { X[i] += (dt * dt / 2 - f02) * goal[i]; X[3 + i] += (dt - f12) * goal[i]; X[6 + i] += (1 - E) * goal[i]; } }
     { // small and near looks just like big and far. Only two cameras can tell, so with one of them blind it grows less sure of both at once
       const o = tr.from, q = dt * (Math.min(t1 - tr.own, t1 - tr.mate) < 0.5 && Math.max(t1 - tr.own, t1 - tr.mate) < 0.5 ? 2e-4 : T.alone), w = tr.fromV, e = [X[0] - o[0], X[1] - o[1], X[2] - o[2], X[3] - w[0], X[4] - w[1], X[5] - w[2]], P = tr.P; tr.se[0] += q; for (let i = 0; i < 6; i++) { tr.ce[i] += e[i] * q; for (let j = 0; j < 6; j++) P[i * 9 + j] += e[i] * e[j] * q; }
     }
     const e = Math.exp(-dt / T.tr), q = T.qr * ENV.agile, [a, b, c] = tr.Pu, g = T.tr * (1 - e); for (let i = 0; i < 3; i++) { u[i] += w[i] * g; w[i] *= e; } const l = len(u) || 1; for (let i = 0; i < 3; i++) u[i] /= l;
     tr.Pu = [a + 2 * g * b + g * g * c + (q * dt ** 3) / 3, (b + g * c) * e + (q * dt * dt) / 2, c * e * e + q * dt];
-    const p = [X[0], X[1], X[2]], v = [X[3], X[4], X[5]]; if (G.brake(p, v)) for (let i = 0; i < 3; i++) { X[3 + i] = v[i]; X[6 + i] *= 0.5; } for (let i = 0; i < 3; i++) X[i] = p[i]; // drones brake for walls
+    if (X[2] < R) { X[2] = R; X[5] = Math.max(0, X[5]); X[8] = Math.max(0, X[8]); } // nobody goes below the ground. Close to it, anything goes
     unpack(tr); tr.t = t1; tr.sign *= Math.exp(-dt / 0.3);
+  }
+  settled(tr) {
+    const { up, v } = tr, F = this.leanOf(v, tr.a, tr), [ga, gb] = fade({ power: this.red.power * tr.k }), u = Math.max(0, dot(v, up)), most = this.most * tr.k * Math.max(0.1, 1 - ga * u - gb * u * u), least = Math.min(TUNE.phLo * most, up[2] > 0.1 ? (0.8 * GR) / up[2] : most), T = clamp(dot(F, up), Math.max(least, TUNE.phMin * most), most), D = ((1 + tr.e[1]) * (BODY.lin + this.red.quad * len(v))) / BODY.m;
+    return [up[0] * T - D * v[0], up[1] * T - D * v[1], up[2] * T - D * v[2] - GR];
   }
   // which way a drone moving like this has to be leaning: its props can only push along its own up
   leanOf(v, a, tr) { const k = tr ? ((1 + tr.e[1]) * (BODY.lin + this.red.quad * len(v))) / BODY.m : (BODY.lin + this.spec.drone.quad * len(v)) / BODY.m; return [a[0] + k * v[0], a[1] + k * v[1], a[2] + k * v[2] + GR]; }
