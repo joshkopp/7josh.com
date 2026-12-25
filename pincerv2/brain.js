@@ -626,15 +626,21 @@ export class Brain {
     const { p, v } = this.nav; let best = null, bj = 1e9; for (let t = 0.08; t < 0.5; t += 0.04) { const e = this.peek(tr, now + t), s = Math.max(0.03, t - 0.1), d = [0, 1, 2].map((i) => e.p[i] - p[i] - v[i] * t), a = (2 * Math.max(0, len(d) - 1.5)) / (s * s), J = a + 60 * t; if (J < bj) { bj = J; best = mul(unit(d), Math.min(85, a)); } } return best;
   }
   // red as it was last seen, me and my partner as we are now
-  scene(tr, now, slow) {
-    const g = this.guard, { p, v } = this.nav, lost = this.swarms.has(tr.key), old = now - tr.t > 0.3 || lost, s = old ? this.peek(tr, now) : tr, lead = old ? 0 : now - tr.t, m = this.move, k = m ? now - m.t : 9, me = { body: this.body(p, v, this.wasUp, this.spin, this.pushing), push: g.push && now - this.heldAt < 0.1 ? g.push : null }; let mate = null;
+  scene(tr, now, g = this.guard) {
+    const { p, v } = this.nav, lost = this.swarms.has(tr.key), old = now - tr.t > 0.3 || lost, s = old ? this.peek(tr, now) : tr, lead = old ? 0 : now - tr.t, m = this.move, k = m ? now - m.t : 9, me = { body: this.body(p, v, this.wasUp, this.spin, this.pushing), push: g.push && now - this.heldAt < 0.1 ? g.push : null }; let mate = null;
     if (this.teams && k < 0.3) mate = { push: m.push, body: catchUp(this.body(add(m.pos, this.off), m.vel, m.up, m.spin, m.pushing), m.doing, k, this.spec.speed, g.kit) }; else if (this.teams && this.mate && now - this.mate.t < 0.8) { const q = this.mate; mate = { push: null, body: this.body(add(add(q.pos, q.vel, now - q.t), this.off), q.vel, [0, 0, 1], [0, 0, 0], GR) }; }
     g.ways({ p: s.p, v: s.v, a: lost ? [0, 0, 0] : s.a }, Object.assign({}, this.red, { power: this.red.power * tr.k }), Math.max(this.top * 1.03, len(s.v)), lead);
-    if (this.plan && g.n) { // a person is flying: then a way in counts for more the likelier it is that people go there (people.js, plan.js), but never for less than a part of what it would count otherwise
+    if (this.plan && g.n && g === this.guard) { // a person is flying: then a way in counts for more the likelier it is that people go there (people.js, plan.js), but never for less than a part of what it would count otherwise
       const P = this.plan, e = this.peek(tr, now), team = this.pair(now); if (now - (this.guessed || -9) > 0.045) { this.guessed = now; P.guess(e, tr.past || new Past(), Math.max(this.top * TUNE.extra, len(e.v)), this.turnR, team, this.turnA, this.book.b); P.took(team, this.turnA, v, now); }
       const dirs = []; for (let m = 0; m < g.n; m++) dirs.push(unit(sub(g.door(m), e.p))); g.lean(P.lean(dirs, TUNE.trust));
     }
     return { me, mate };
+  }
+  // only for drawing it on the page: every door red could still get to, how soon, and who'd be there. g: the page's own Guard, so nothing in here changes
+  doors(g, now) {
+    const tr = this.target; if (!tr || !this.tell || this.swarms.has(tr.key)) return null; const { me, mate } = this.scene(tr, now, g); if (!g.n) return { n: 0, go: g.go, id: [], by: [], at: [], q: [], path: [], shut: [0, 0], left: 0, risk: 0 };
+    const risk = g.open({ body: me.body, push: this.did || [0, 0, 0] }, mate), by = [], at = [], q = [], path = [], id = []; let left = 0; const shut = [0, 0];
+    for (let m = 0; m < g.n; m++) { const a = g.P[0][m], b = mate ? g.P[1][m] : 1, w = a * b > 0.5 ? 2 : a <= b ? this.id : 1 - this.id; by.push(w); id.push(g.id[m]); at.push(g.door(m)); q.push(g.q[m]); path.push(g.path(m)); if (w < 2) shut[w]++; else left++; } return { n: g.n, go: g.go, id, by, at, q, path, shut, left, risk };
   }
   say(now, push, on) { if (now < this.sayAt) return; this.sayAt = now + 1 / 60 - 1e-6; const { p, v } = this.nav; this.out.push({ kind: 'move', t: now, pos: p.slice(), vel: v.slice(), up: this.wasUp, spin: this.spin.slice(), pushing: this.pushing, push, doing: this.did, on }); }
   guarding(tr, now, lost, push) {
@@ -776,7 +782,7 @@ export class Brain {
     const push = (want) => { const dv = sub(want, v), s = this.shove(v, dv), h = Math.hypot(dv[0], dv[1]), one = dv[2] >= 0 || s.all, kh = Math.min(kv, s.h / Math.max(1e-6, one ? len(dv) : h)), kz = one ? kh : Math.min(kv, s.z / -dv[2]); return [dv[0] * kh, dv[1] * kh, dv[2] * kz]; }, tr = this.mode === 'chase' ? this.target : null;
     let goal = this.aim, vf = null; 
     const lost = tr && this.swarms.get(tr.key);
-    if (tr && TUNE.guard) return this.guarding(tr, now, lost, push);
+    if (tr && TUNE.guard && this.tell) return this.guarding(tr, now, lost, push); // (the first Pincer didn't have this yet)
     if (lost) { if (this.teams) { if (now >= this.trapAt) { this.trapAt = now + 1 / 20; this.squeeze = this.trap(tr, now); } this.aim = lost.p; this.roll = null; this.hit = null; this.rollT = 0; return push(this.squeeze); } goal = this.aim = this.hunt(lost) || lost.p; this.roll = null; this.hit = null; this.rollT = 0; } // together they'd rather mind the landing spot than go and look
     else if (tr) { // re-solve the catch with the latest picture
       if (now - this.rollT > 0.024 || this.rollN !== tr.hits) { this.roll = this.rollout(tr, now); this.rollT = now; this.rollN = tr.hits; this.hit = this.intercept(this.roll); }

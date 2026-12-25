@@ -6,16 +6,16 @@ import { kitOf, use, flyPush } from './fly.js';
 const { PAD, RING, ENV, R } = G;
 export const SET = { delta: 3, ring: 7.3, lagR: 0.15, s0: 0.3, s1: 0.45, sT: 1.2, A: 78, tag: 3, keep: 0.004, eps: 0.02, hab: 1.0, early: 1, worst: 0.15, fine: [0.3], calm: 0, set: 0.5, floor: 0.001 };
 const STEP = 1 / 30, MW = 64, K = 10, MC = 64, SOON = [0.06, 0.13, 0.2, 0.27], BEFORE = [0.3, 0.2, 0.13, 0.08, 0.04, 0]; // a catch counts if it's about to happen (s from now), or happens just before red would be in (s before that)
-const DOORS = []; for (const [el, n] of [[5, 18], [27, 15], [50, 11], [74, 5]]) for (let k = 0; k < n; k++) { const a = ((k + (n % 2) / 2) * 2 * Math.PI) / n, e = (el * Math.PI) / 180; DOORS.push([Math.cos(a) * Math.cos(e), Math.sin(a) * Math.cos(e), Math.sin(e)]); }
+export const DOORS = []; for (const [el, n] of [[5, 18], [27, 15], [50, 11], [74, 5]]) for (let k = 0; k < n; k++) { const a = ((k + (n % 2) / 2) * 2 * Math.PI) / n, e = (el * Math.PI) / 180; DOORS.push([Math.cos(a) * Math.cos(e), Math.sin(a) * Math.cos(e), Math.sin(e)]); }
 const DIRS = [[0, 0, 0]]; for (const [z, n] of [[-0.9, 4], [-0.45, 7], [0, 12], [0.45, 7], [0.9, 4]]) for (let k = 0; k < n; k++) { const a = ((k + (z ? 0.5 : 0)) * 2 * Math.PI) / n, c = Math.sqrt(1 - z * z); DIRS.push([Math.cos(a) * c, Math.sin(a) * c, z]); }
 const X = new Float64Array(MW * K * 3), TT = new Float64Array(MW * K), body = new Float64Array(13), kT = 1 - Math.exp(-STEP / 0.04), early = new Float64Array(24);
 
 export class Guard {
-  constructor(set, speed) { this.kit = kitOf(set); this.V = speed; const f = () => [new Float64Array(MC * MW), new Float64Array(MC * MW)]; this.P = f(); this.S = f(); this.C = [new Float64Array(MC * 3), new Float64Array(MC * 3)]; this.q = new Float64Array(MW); this.at = new Float64Array(MW * 3); this.E = [new Float64Array(MC), new Float64Array(MC)]; this.n = 0; this.push = null; this.esc = 0; this.go = 9; }
+  constructor(set, speed) { this.kit = kitOf(set); this.V = speed; const f = () => [new Float64Array(MC * MW), new Float64Array(MC * MW)]; this.P = f(); this.S = f(); this.C = [new Float64Array(MC * 3), new Float64Array(MC * 3)]; this.q = new Float64Array(MW); this.at = new Float64Array(MW * 3); this.id = new Int32Array(MW); this.E = [new Float64Array(MC), new Float64Array(MC)]; this.n = 0; this.push = null; this.esc = 0; this.go = 9; }
   // red: { p, v, a } as last seen, lead: s ago. set: what it's taken to be made of
   ways(red, set, top, lead) {
     const { p, v, a } = red, sp = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]) + 1e-6, f = [v[0] / sp, v[1] / sp, v[2] / sp], h = Math.hypot(f[0], f[1]) || 1e-6, lat = [f[1] / h, -f[0] / h, 0], Al = Math.max(20, authority(set, v, lat)), Af = Math.max(6, authority(set, v, f)), Ab = Math.max(20, authority(set, v, [-f[0], -f[1], -f[2]])), L = SET.lagR, rr = SET.ring; let n = 0, go = 9;
-    for (const d of DOORS) {
+    for (let j = 0; j < DOORS.length; j++) { const d = DOORS[j];
       const yx = PAD[0] + d[0] * rr, yy = PAD[1] + d[1] * rr, yz = Math.max(0.6, PAD[2] + d[2] * rr); let ex = yx - p[0], ey = yy - p[1], ez = yz - p[2];
       let T = Math.sqrt(ex * ex + ey * ey + ez * ez) / Math.max(top, sp) + 0.02, qx = 0, qy = 0, qz = 0, w = 0, ok = false;
       for (let it = 0; it < 60; it++) { // the first moment it could be there
@@ -26,7 +26,7 @@ export class Guard {
       if (!ok) continue; const s = T - L, k2 = 2 / (s * s), ax = qx * k2, ay = qy * k2, az = qz * k2; // the push that takes it there
       const vx = v[0] + (a[0] * L) / 2 + ax * s, vy = v[1] + (a[1] * L) / 2 + ay * s, vz = v[2] + (a[2] * L) / 2 + az * s; if (vx * d[0] + vy * d[1] + vz * d[2] > 0) continue; // that would be on its way out: it came in somewhere else
       const o = n * K; for (let k = 0; k < K; k++) { const t = k < 4 ? Math.min(T, lead + SOON[k]) : Math.max(0.02, T - BEFORE[k - 4] * SET.early), u = t > L ? t - L : 0, hh = t > L ? (L * t) / 2 - (L * L) / 6 : (t * t) / 2 - (t * t * t) / (6 * L), b = (o + k) * 3; X[b] = p[0] + v[0] * t + a[0] * hh + 0.5 * ax * u * u; X[b + 1] = p[1] + v[1] * t + a[1] * hh + 0.5 * ay * u * u; X[b + 2] = Math.max(R, p[2] + v[2] * t + a[2] * hh + 0.5 * az * u * u); TT[o + k] = t - lead; }
-      this.at[n * 3] = yx; this.at[n * 3 + 1] = yy; this.at[n * 3 + 2] = yz; this.q[n] = Math.exp(-SET.hab * Math.max(0, T - lead)); if (T - lead < go) go = T - lead; n++;
+      this.id[n] = j; this.at[n * 3] = yx; this.at[n * 3 + 1] = yy; this.at[n * 3 + 2] = yz; this.q[n] = Math.exp(-SET.hab * Math.max(0, T - lead)); if (T - lead < go) go = T - lead; n++;
     }
     let sum = 0; for (let i = 0; i < n; i++) sum += this.q[i]; for (let i = 0; i < n; i++) this.q[i] /= sum || 1; this.go = go; this.n = n; return n;
   }
@@ -40,6 +40,7 @@ export class Guard {
     }
     this.n = n;
   }
+  path(m) { const L = []; for (let k = 0, a = m * K * 3; k < K; k++, a += 3) if (TT[m * K + k] > 0) L.push([TT[m * K + k], X[a], X[a + 1], X[a + 2]]); return L.sort((x, y) => x[0] - y[0]).map((q) => q.slice(1)); } // for drawing: where red would be on its way to that door
   lean(k) { let s = 0; for (let m = 0; m < this.n; m++) s += this.q[m] *= k[m]; for (let m = 0; m < this.n; m++) this.q[m] /= s || 1; } // count some doors for more than others
   door(m) { return [this.at[m * 3], this.at[m * 3 + 1], this.at[m * 3 + 2]]; }
   cover(who, me, now, only = false, more = null) {

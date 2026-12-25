@@ -1,7 +1,7 @@
 // The place under the sky: a flying field, with farms, hedges, woods, lanes and a river around it. Grown from a seed, so it's the same every time.
 import { mulberry32, PAD, RING, ROOM } from './geom.js';
 export const MID = [ROOM[0] / 2, ROOM[1] / 2], CLOSE = 1024, WIDE = 8192; // m: the middle of it, and how much the two maps show
-export const PADS = [[62, 98], [62, 162]], BASE = [-38, 130]; // where blue and green took off, and where their pilot has parked
+export const PADS = [[38, 120], [38, 140]], BASE = [-38, 130]; // where blue and green took off, and where their pilot has parked
 const FIELD = [[-96, -84], [508, -70], [520, 338], [-82, 350]]; // mown grass, nothing taller than a drone can clear
 
 const area = (P) => { let s = 0; P.forEach((p, i) => { const q = P[(i + 1) % P.length]; s += p[0] * q[1] - q[0] * p[1]; }); return Math.abs(s) / 2; };

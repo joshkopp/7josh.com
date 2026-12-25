@@ -43,6 +43,16 @@ export function dial(c, s) { // s: { v, trap: the bubble or null, a: how much of
   s.from.forEach((d, i) => { if (!d) return; const [a, b] = at(unit(d)), z = 8.5; g.fillStyle = HUE[i]; g.strokeStyle = '#070c16'; g.lineWidth = 2.5; g.strokeRect(a - z, b - z, 2 * z, 2 * z); g.fillRect(a - z, b - z, 2 * z, 2 * z); put(g, 'AB'[i], a, b + 4.6, 12.5, '#07101d', 'center', true); });
 }
 
+// ---------------- can it still get in? ----------------
+// The landing spot from above, with the 49 doors around and over it. s: { doors: [{ p, tint, a }], red, A, B: seen from the landing spot, a: how much of it to show }
+export function above(c, s) {
+  const [g, w, h] = fit(c); if (Math.min(w, h) < 40) return; const R = Math.min(w, h) / 2 - 3, X = w / 2, Y = h / 2, k = (R * 0.6) / 7, edge = R - 13, put2 = (p) => { const x = p[0] * k, y = -p[1] * k, l = Math.hypot(x, y) || 1, q = Math.min(1, edge / l); return [X + x * q, Y + y * q]; };
+  g.fillStyle = '#070c16'; g.beginPath(); g.arc(X, Y, R, 0, TAU); g.fill(); g.strokeStyle = DIM + '.42)'; g.lineWidth = 1; g.stroke(); g.globalAlpha = s.a; g.strokeStyle = 'rgba(255,204,107,.55)'; g.lineWidth = 2; g.beginPath(); g.arc(X, Y, 7 * k, 0, TAU); g.stroke();
+  for (const d of s.doors) { const [x, y] = put2(d.p), on = d.a > 0.3; g.beginPath(); g.arc(x, y, on ? 3.2 + 1.6 * d.a : 2.2, 0, TAU); g.fillStyle = on ? `rgb(${d.tint.map((q) => Math.round(255 * Math.min(1, q * 0.86 + 0.14))).join(',')})` : DIM + '.34)'; g.fill(); }
+  const [x, y] = put2(s.red), l = Math.hypot(x - X, y - Y) || 1, u = [(x - X) / l, (y - Y) / l]; g.fillStyle = HUE[2]; g.strokeStyle = '#070c16'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x - u[0] * 9, y - u[1] * 9); g.lineTo(x + u[0] * 6 - u[1] * 7.5, y + u[1] * 6 + u[0] * 7.5); g.lineTo(x + u[0] * 6 + u[1] * 7.5, y + u[1] * 6 - u[0] * 7.5); g.closePath(); g.stroke(); g.fill();
+  [s.A, s.B].forEach((p, i) => { const [a, b] = put2(p), z = 8.5; g.fillStyle = HUE[i]; g.strokeStyle = '#070c16'; g.lineWidth = 2.5; g.strokeRect(a - z, b - z, 2 * z, 2 * z); g.fillRect(a - z, b - z, 2 * z, 2 * z); put(g, 'AB'[i], a, b + 4.6, 12.5, '#07101d', 'center', true); }); g.globalAlpha = 1;
+}
+
 // ---------------- meanwhile, the first Pincer ----------------
 export function race(c, s) { // s: { t, rows: [[{ at, by, how }], [...]] }. A bar is a catch, a red dot is one that got through
   const [g, w, h] = fit(c); if (w < 20) return; const span = Math.max(60, s.t), y = [h * 0.25, h * 0.75]; s.rows.forEach((L, i) => { g.fillStyle = DIM + '.22)'; g.fillRect(0, y[i] - 1, w, 2); const X = (s.t / span) * w; g.fillStyle = DIM + '.6)'; g.fillRect(0, y[i] - 1, X, 2); for (const k of L) { const x = (k.at / span) * w; if (k.how === 'home') { g.fillStyle = HUE[2]; g.beginPath(); g.arc(x, y[i], 5.5, 0, TAU); g.fill(); } else if (k.how === 'caught') { g.fillStyle = HUE[k.by]; g.fillRect(x - 1.5, y[i] - 8, 3, 16); } } });
