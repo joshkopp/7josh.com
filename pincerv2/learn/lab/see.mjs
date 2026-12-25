@@ -1,0 +1,6 @@
+// is red in the picture, how big, and what does the tracker make of it?
+const P=(process.env.P||'/home/claude/7josh.com/pincerv2/');const E=await import(P+'engine.js'),B=await import(P+'brain.js');Object.assign(B.TUNE,JSON.parse(process.argv[3]||'{}'));
+const k=+process.argv[2],[t0,t1]=(process.argv[4]||'0,99').split(',').map(Number),every=+(process.argv[5]||8);const s=new E.Sim({seed:k*97+5});
+while(!s.over.length&&s.t<40){s.step();if(s.tick%every||s.t<t0||s.t>t1)continue;const r=s.balls.find(b=>b.kind==='red');if(!r)continue;const L=[s.t.toFixed(2),'pad',E.toPad(r.p).toFixed(0),'v',E.len(r.v).toFixed(0)];
+ for(const b of s.balls.slice(0,2)){const br=b.brain,tr=br.target,q=E.toPicture(b.p,b.dir,b.fov,r.p),f=E.focal(1280,b.fov),px=f*E.SPAN*r.size/q.d;L.push('|',"AB"[b.id],'d',E.dist(b.p,r.p).toFixed(0).padStart(3),'fov',b.fov.toFixed(0).padStart(2),(Math.abs(q.x)<1&&Math.abs(q.y)<1?'in ':'OUT'),'px',px.toFixed(0).padStart(2));if(tr){const est=br.peek(tr,s.t),e=E.sub(est.p,r.p.map((x,i)=>x+br.nav.p[i]-b.p[i]));L.push('err',E.len(e).toFixed(1).padStart(5),'dv',E.dist(est.v,r.v).toFixed(0).padStart(2),'own',(s.t-tr.own).toFixed(2),'mate',(s.t-tr.mate).toFixed(2),br.swarms.has(tr.key)?'LOST':'','n'+br.tracks.length);}else L.push('none n'+br.tracks.length);}
+ console.log(L.join(' '));}

@@ -1,0 +1,12 @@
+// red practises against the defence as it is (cross-entropy method). node train.mjs name gens pop flightsEach spread '{"tune":{},"o":{}}' [startfile]
+import fs from 'node:fs';import {pool,HOME} from './pool.mjs';
+const [name,gens,pop,each,spread]=[process.argv[2],+process.argv[3],+process.argv[4],+process.argv[5],+process.argv[6]],more=JSON.parse(process.argv[7]||'{}');
+const RD=await import(HOME+'red.js'),{SKILL}=await import(HOME+'skill.js'),E=await import(HOME+'geom.js');const r=E.mulberry32([...name].reduce((h,c)=>h*31+c.charCodeAt(0)|0,7)>>>0);
+let mu=process.argv[8]?JSON.parse(fs.readFileSync(process.argv[8])).mu:(more.fresh?RD.START.slice():SKILL.w.slice()),sd=RD.STEP.map(x=>x*spread);if(more.fresh)mu=RD.tame(mu.map((x,i)=>x+RD.STEP[i]*1.5*E.gauss(r)));const p=pool(2),log=(s)=>{console.log(s);fs.appendFileSync(`train-${name}.log`,s+'\n');};let best=null;const kept=[];
+const {fresh,...job}=more;const mean=(L,f)=>L.reduce((a,x)=>a+f(x),0)/L.length;
+for(let g=0;g<gens;g++){const P=[mu,...Array.from({length:pop-1},()=>RD.tame(mu.map((x,i)=>x+sd[i]*E.gauss(r))))],seeds=Array.from({length:each},()=>Math.floor(r()*9e5));const R=await p.run(P.flatMap((w,i)=>seeds.map(k=>({kind:'red',k,w,...job}))));
+ const S=P.map((w,i)=>{const L=R.slice(i*each,(i+1)*each);return {w,J:mean(L,x=>x.J+(x.how==='home'?1:0)),h:mean(L,x=>x.how==='home'?1:0),n:mean(L,x=>x.nearest)};}).sort((a,b)=>b.J-a.J),top=S.slice(0,Math.max(4,Math.round(pop/4)));
+ const m=mu.map((_,i)=>mean(top,x=>x.w[i]));sd=sd.map((s,i)=>Math.max(RD.STEP[i]*.25,.4*s+.6*Math.sqrt(mean(top,x=>(x.w[i]-m[i])**2))));mu=RD.tame(mu.map((x,i)=>.3*x+.7*m[i]));
+ log(`gen ${g+1}: all ${(100*mean(S,x=>x.h)).toFixed(1)}% in, best quarter ${(100*mean(top,x=>x.h)).toFixed(1)}%, best one ${(100*S[0].h).toFixed(0)}%, nearest on average ${mean(S,x=>x.n).toFixed(1)} m`);kept.push(S[0]);fs.writeFileSync(`train-${name}.json`,JSON.stringify({mu,sd,top:kept.map(x=>({w:x.w,h:x.h,J:x.J}))}));}
+const final=async(w)=>{const R=await p.run(Array.from({length:200},(_,i)=>({kind:'red',k:910000+i,w,...job})));return 100*mean(R,x=>x.how==='home'?1:0);};const cand=[mu,...kept.sort((a,b)=>b.J-a.J).slice(0,2).map(x=>x.w)];let bw=mu,bh=-1;for(const w of cand){const h=await final(w);log(`checked on 200 new flights: ${h.toFixed(1)}%`);if(h>bh){bh=h;bw=w;}}
+fs.writeFileSync(`train-${name}.json`,JSON.stringify({mu:bw,sd,rate:bh}));log(`done: ${bh}% `+JSON.stringify(bw.map(x=>+x.toFixed(3))));p.end();

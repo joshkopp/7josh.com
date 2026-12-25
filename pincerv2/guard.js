@@ -11,7 +11,7 @@ const DIRS = [[0, 0, 0]]; for (const [z, n] of [[-0.9, 4], [-0.45, 7], [0, 12], 
 const X = new Float64Array(MW * K * 3), TT = new Float64Array(MW * K), body = new Float64Array(13), kT = 1 - Math.exp(-STEP / 0.04), early = new Float64Array(24);
 
 export class Guard {
-  constructor(set, speed) { this.kit = kitOf(set); this.V = speed; const f = () => [new Float64Array(MC * MW), new Float64Array(MC * MW)]; this.P = f(); this.S = f(); this.C = [new Float64Array(MC * 3), new Float64Array(MC * 3)]; this.q = new Float64Array(MW); this.n = 0; this.push = null; this.esc = 0; this.go = 9; }
+  constructor(set, speed) { this.kit = kitOf(set); this.V = speed; const f = () => [new Float64Array(MC * MW), new Float64Array(MC * MW)]; this.P = f(); this.S = f(); this.C = [new Float64Array(MC * 3), new Float64Array(MC * 3)]; this.q = new Float64Array(MW); this.at = new Float64Array(MW * 3); this.n = 0; this.push = null; this.esc = 0; this.go = 9; }
   // red: { p, v, a } as last seen, lead: s ago. set: what it's taken to be made of
   ways(red, set, top, lead) {
     const { p, v, a } = red, sp = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]) + 1e-6, f = [v[0] / sp, v[1] / sp, v[2] / sp], h = Math.hypot(f[0], f[1]) || 1e-6, lat = [f[1] / h, -f[0] / h, 0], Al = Math.max(20, authority(set, v, lat)), Af = Math.max(6, authority(set, v, f)), Ab = Math.max(20, authority(set, v, [-f[0], -f[1], -f[2]])), L = SET.lagR, rr = SET.ring; let n = 0, go = 9;
@@ -26,10 +26,11 @@ export class Guard {
       if (!ok) continue; const s = T - L, k2 = 2 / (s * s), ax = qx * k2, ay = qy * k2, az = qz * k2; // the push that takes it there
       const vx = v[0] + (a[0] * L) / 2 + ax * s, vy = v[1] + (a[1] * L) / 2 + ay * s, vz = v[2] + (a[2] * L) / 2 + az * s; if (vx * d[0] + vy * d[1] + vz * d[2] > 0) continue; // that would be on its way out: it came in somewhere else
       const o = n * K; for (let k = 0; k < K; k++) { const t = Math.max(0.02, T - BEFORE[k] * SET.early), u = t > L ? t - L : 0, hh = t > L ? (L * t) / 2 - (L * L) / 6 : (t * t) / 2 - (t * t * t) / (6 * L), b = (o + k) * 3; X[b] = p[0] + v[0] * t + a[0] * hh + 0.5 * ax * u * u; X[b + 1] = p[1] + v[1] * t + a[1] * hh + 0.5 * ay * u * u; X[b + 2] = Math.max(R, p[2] + v[2] * t + a[2] * hh + 0.5 * az * u * u); TT[o + k] = t - lead; }
-      this.q[n] = Math.exp(-SET.hab * Math.max(0, T - lead)); if (T - lead < go) go = T - lead; n++;
+      this.at[n * 3] = yx; this.at[n * 3 + 1] = yy; this.at[n * 3 + 2] = yz; this.q[n] = Math.exp(-SET.hab * Math.max(0, T - lead)); if (T - lead < go) go = T - lead; n++;
     }
     let sum = 0; for (let i = 0; i < n; i++) sum += this.q[i]; for (let i = 0; i < n; i++) this.q[i] /= sum || 1; this.go = go; this.n = n; return n;
   }
+  door(m) { return [this.at[m * 3], this.at[m * 3 + 1], this.at[m * 3 + 2]]; }
   cover(who, me, now, only = false) {
     const { V, n } = this, P = this.P[who], S = this.S[who], C = this.C[who], dn = SET.delta, sd = dn * STEP; use(this.kit); let nc = 0; const cand = (x, y, z) => { C[nc * 3] = x; C[nc * 3 + 1] = y; C[nc * 3 + 2] = z; nc++; };
     if (now) cand(now[0], now[1], now[2]); if (!only) for (const d of DIRS) cand(d[0] * 80, d[1] * 80, d[2] * 80); const H = SET.A / 2;

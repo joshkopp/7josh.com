@@ -1,0 +1,12 @@
+// penalty kicks: red starts 150 m out, A and B near the landing spot, and every red has a different style. node kick.mjs '{tune}' n first
+import {Worker,isMainThread,parentPort,workerData} from 'node:worker_threads';
+const P=(process.env.P||'/home/claude/7josh.com/pincerv2/');
+if(!isMainThread){const E=await import(P+'engine.js'),B=await import(P+'brain.js'),RD=await import(P+'red.js'),{SKILL}=await import(P+'skill.js');let G=null;try{G=await import(P+'guard.js');}catch{}const base={...B.TUNE},set=G?{...G.SET}:null;
+ parentPort.on('message',({k,tune,o,wide,w})=>{Object.assign(B.TUNE,base,tune);if(G)Object.assign(G.SET,set,tune.SET||{});const r=E.mulberry32(k*7919+13),skill=RD.tame((w||SKILL.w).map((x,i)=>x+RD.STEP[i]*(wide??0.8)*E.gauss(r)));
+  const s=new E.Sim({seed:k*97+5,skill,...o}),red=s.balls.find(b=>b.kind==='red'),q=(r()-.5)*Math.PI*1.2,far=150+20*r(),p=[E.PAD[0]+far*Math.cos(q),E.PAD[1]+far*Math.sin(q),6+50*r()],yaw=Math.PI+q;s.fly(red,p,yaw);red.h=[Math.cos(yaw),Math.sin(yaw),0];red.from=E.toPad(p);const v=45;for(let i=0;i<3;i++)red.v[i]=red.h[i]*v;
+  s.balls.slice(0,2).forEach((b,i)=>{const a=q+(i?-.35:.35),pp=(o&&o.solo&&i)?[-3000,130,8]:[E.PAD[0]+22*Math.cos(a),E.PAD[1]+22*Math.sin(a),8];b.drone.p=pp;b.p=b.drone.p;b.brain.nav.p=pp.map((x,j)=>x+(b.drift[j]+s.shared[j]));b.dir=E.unit(E.sub(p,pp));b.fov=b.brain.fov=30;b.brain.look=b.dir.slice();b.brain.lookAt=0.4;});
+  while(!s.over.length&&s.t<30)s.step();const x=s.over[0]||{how:'flat',s:30,nearest:150};parentPort.postMessage({k,how:x.how,s:x.s,nearest:x.nearest});});
+}else{process.stdout.on('error',()=>{});
+ const jobs=[];const [cfgs,n,from,wide]=[process.argv[2].split('@@').map(x=>JSON.parse(x)),+process.argv[3]||400,+process.argv[4]||20000,process.argv[5]?+process.argv[5]:undefined];
+ const W=[0,1].map(()=>new Worker(new URL(import.meta.url)));const run=(js)=>new Promise(ok=>{const out=[];let i=0,d=0;const nx=(w)=>{if(i>=js.length)return;w.once('message',m=>{out.push(m);if(++d===js.length)ok(out);else nx(w);});w.postMessage(js[i++]);};W.forEach(nx);});
+ for(const c of cfgs){const {o,w,...tune}=c,t0=Date.now();const R=await run(Array.from({length:n},(_,i)=>({k:from+i,tune,o:o||{},wide,w})));const h=R.filter(r=>r.how==='home').length,f=R.filter(r=>r.how==='flat').length,p=h/n;console.log(`${(100*p).toFixed(1)}±${(100*Math.sqrt(Math.max(p*(1-p),1/n/4)/n)).toFixed(1)}% in  ${(100*f/n).toFixed(0)}% flat  ${(R.reduce((a,r)=>a+r.s,0)/n).toFixed(1)} s  (${((Date.now()-t0)/1000).toFixed(0)} s)  ${JSON.stringify(c)}`);}process.exit();}

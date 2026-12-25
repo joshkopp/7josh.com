@@ -1,0 +1,6 @@
+// what holds the defence back: the same skies with one thing made perfect at a time. Lab only, none of this can go in the game
+import {pool,HOME} from './pool.mjs';
+const n=+process.argv[2]||200,from=+process.argv[3]||1000,cam={fov:85,zoom:5,px:1280,fps:40,latency:100,noise:1,miss:4,ghosts:0.4,shutter:0.002};
+const pick=(process.argv[4]||'').split(',').filter(Boolean);
+const C=[['as it is',{}],['perfect GPS',{gps:1e-3}],['camera never late, no noise',{cam:{...cam,latency:1,noise:0.05,miss:0,ghosts:0}}],['perfect radio',{radio:{delay:0.001,jitter:0,loss:0,cuts:0,out:0}}],['every red built the same',{odd:{power:0,quad:0,lag:0,size:0}}],['all of these at once',{gps:1e-3,cam:{...cam,latency:1,noise:0.05,miss:0,ghosts:0},radio:{delay:0.001,jitter:0,loss:0,cuts:0,out:0},odd:{power:0,quad:0,lag:0,size:0}}],['no habits',{habits:'none'}]].filter((_,i)=>!pick.length||pick.includes(String(i)));
+const p=pool(2);for(const [name,o] of C){const j=[];for(let i=0;i<n;i++)j.push({kind:'red',k:from+i,...(o.habits?{habits:{n:0}}:{o})});const R=await p.run(j),q=R.filter(r=>r.how==='home').length/n;console.log(name.padEnd(32),(100*q).toFixed(1)+' ± '+(100*Math.sqrt(q*(1-q)/n)).toFixed(1)+'%','secs',(R.reduce((a,r)=>a+r.s,0)/n).toFixed(1));}p.end();
