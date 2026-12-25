@@ -37,7 +37,7 @@ export const TUNE = {
   // usually do, how much a lost red is drawn to the landing spot, how small a red may get in the picture, when a way counts as shut (m from the landing spot, s to spare), how many seconds early is early enough, how long red may stray before it turns in, what being far off costs, from how near to go for
   // the catch, how far ahead to think, how much faster it may be than seen so far, how hard drones turn
   soft: 0.8, moment: 0.55, front: 14, over: 3, trust: 0.5, lure: 0.8, come: 0.8, faint: 4, late: 70, spare: 0.5, enough: 1.2, wide: 1.6, pull: 0.05, nearer: 0.4, out: 18, aside: 10, high: 7, grab: 1, ahead: 0.23, extra: 1.07, reach: 0.94, span: 1,
-  guard: 3, gGo: 0.8, gSafe: 0.1, gHope: 0.1, gLead: 0.25, gOut: 10, gOutK: 0.1, gMax: 22, gRush: 22, gLazy: 38, twice: 1, split: 0.3, anywhere: 0.15, front2: 0.5, gBack: 0.5, gWide: 0.35, fore: 0.3, gone: 0.08, gFrac: 0.5, gHalf: 3.5, gHalfK: 0.15, gHigh: 3, sq: 1, phys: 1, phLo: 0.8, phMin: 0.1, mir: 0.7, mirT: 0.06, mirS: 1, mirW: 0, whim: 2.2, turn: 1.3, jink: 9, scare: 8, flee: 1.5,
+  guard: 3, gGo: 0.8, gSafe: 0.1, gHope: 0.1, gLead: 0.25, gOut: 10, gOutK: 0.1, gMax: 22, gRush: 22, gLazy: 38, twice: 1, split: 0.3, anywhere: 0.15, front2: 0.5, gBack: 0.5, gWide: 0.35, fore: 0.3, gone: 0.08, gFrac: 0.5, gHalf: 3.5, gHalfK: 0.15, gHigh: 3, gFloor: 9, gDown: 1, sq: 1, phys: 1, phLo: 0.8, phMin: 0.1, mir: 0.7, mirT: 0.06, mirS: 1, mirW: 0, whim: 2.2, turn: 1.3, jink: 9, scare: 8, flee: 1.5,
   // several reds at once: how close behind the first one the next has to be before each of us takes one (s), how long before it could be in a camera stays on its own red (s), how much of that time it may go unseen before,
   // what a look at one they know, one they lost and one nobody has found is worth, and how far out somebody who's on its own waits (m)
   many: 1, gap: 1, eyes: 2.2, eyes2: 0.4, rest: 0.3, wKnown: 1, wLost: 1, wNew: 1, wDot: 1.5, wBoth: 0.3, wOwn: 1.3, homing: 0.6, hurry: 2.5, solo: 7, older: 0.8, fresh: 0.75, freshS: 0.45, // the guesses: how often and how sharply they change course, how hard, and how they run from a tagger
@@ -218,7 +218,7 @@ export class Brain {
   // ---- one tick: senses in, commands out ----
   tick(self, pictures, radio, clicks) {
     this.self = self; const now = self.t, out = []; if (self.total > this.count) { const k = (self.total - this.count) / this.far; this.odds = this.odds.map((x, i) => x + this.fresh[i] * k); for (let i = this.count; this.crowd && i < self.total; i++) this.somewhere.push(Swarm.unseen(now, this.rng, Math.max(50, this.top))); this.count = self.total; } // told that another one is up, not where. Not near here, or they'd have heard it
-    this.nav.feel(now, self.imu, self.fixes); if (this.tell) this.feelRoll();
+    this.nav.feel(now, self.imu, self.fixes); if (this.tell) this.feelRoll(); this.low = this.nav.p[2] < 0.36 ? (this.low || 0) + 1 : 0; // ticks it has been lying on the ground
     if (self.news) this.gone(self.news, now); // one is home, or its battery is empty
     if (clicks) this.around = now + TUNE.around;
     for (let i = 0; i < clicks; i++) { const m = { kind: 'tag', p: this.nav.p.slice(), t: now }; this.gone(m.p, now); if (this.share) this.again.push({ m, left: 6, at: now }); }
@@ -684,7 +684,7 @@ export class Brain {
   // me and my partner as we are now
   both(now, g = this.guard) {
     const { p, v } = this.nav, m = this.move, k = m ? now - m.t : 9, me = { body: this.body(p, v, this.wasUp, this.spin, this.pushing), push: g.push && now - this.heldAt < 0.1 ? g.push : null }; let mate = null;
-    if (this.teams && k < 0.3) mate = { push: m.push, body: catchUp(this.body(add(m.pos, this.off), m.vel, m.up, m.spin, m.pushing), m.doing, k, this.spec.speed, g.kit) }; else if (this.teams && this.mate && now - this.mate.t < 0.8) { const q = this.mate; mate = { push: null, body: this.body(add(add(q.pos, q.vel, now - q.t), this.off), q.vel, [0, 0, 1], [0, 0, 0], GR) }; }
+    if (this.teams && k < 0.3) mate = { push: m.push, out: m.out, body: catchUp(this.body(add(m.pos, this.off), m.vel, m.up, m.spin, m.pushing), m.doing, k, this.spec.speed, g.kit) }; else if (this.teams && this.mate && now - this.mate.t < 0.8) { const q = this.mate; mate = { push: null, body: this.body(add(add(q.pos, q.vel, now - q.t), this.off), q.vel, [0, 0, 1], [0, 0, 0], GR) }; }
     return { me, mate };
   }
   // red as it was last seen, and the two of us
@@ -703,12 +703,12 @@ export class Brain {
     const risk = g.open({ body: me.body, push: this.did || [0, 0, 0] }, mate), by = [], at = [], q = [], path = [], id = []; let left = 0; const shut = [0, 0];
     for (let m = 0; m < g.n; m++) { const a = g.P[0][m], b = mate ? g.P[1][m] : 1, w = a * b > 0.5 ? 2 : a <= b ? this.id : 1 - this.id; by.push(w); id.push(g.id[m]); at.push(g.door(m)); q.push(g.q[m]); path.push(g.path(m)); if (w < 2) shut[w]++; else left++; } return { n: g.n, go: g.go, id, by, at, q, path, shut, left, risk };
   }
-  say(now, push, on) { if (now < this.sayAt) return; this.sayAt = now + 1 / 60 - 1e-6; const { p, v } = this.nav; this.out.push({ kind: 'move', t: now, pos: p.slice(), vel: v.slice(), up: this.wasUp, spin: this.spin.slice(), pushing: this.pushing, push, doing: this.did, on }); }
+  say(now, push, on) { if (now < this.sayAt) return; this.sayAt = now + 1 / 60 - 1e-6; const { p, v } = this.nav; this.out.push({ kind: 'move', t: now, pos: p.slice(), vel: v.slice(), up: this.wasUp, spin: this.spin.slice(), pushing: this.pushing, push, doing: this.did, on, out: this.low > 5 }); } // out: I hit the ground, don't count on me
   guarding(tr, now, lost, push) {
     const T = TUNE, g = this.guard, e = this.peek(tr, now), D = G.toPad(e.p), { v } = this.nav, firm = (P) => { const l = len(P), u = mul(P, 1 / (l || 1)); return mul(u, Math.min(1.15 * l, authority(this.spec.drone, v, u))); }; this.aim = lost ? lost.p : e.p; this.hit = null; this.rollT = 0;
     if (lost) { let a = push(this.slots(tr, now)); if (this.teams) { const { me, mate } = this.both(now); a = g.aside(me, mate, a); } this.say(now, a, e.p); return a; }
     if (now >= this.guardAt) { // what's open, and is there anything better to do than wait?
-      const { me, mate: pal } = this.scene(tr, now), mate = this.apart ? null : pal; this.guardAt = now + (g.go < 1.6 ? 1 / 60 : 1 / 30) - 1e-6; this.how = 'wait';
+      const { me, mate: pal } = this.scene(tr, now), mate = this.apart || (T.gDown && pal && pal.out) ? null : pal; this.guardAt = now + (g.go < 1.6 ? 1 / 60 : 1 / 30) - 1e-6; this.how = 'wait';
       if (g.n && g.go < T.gGo && T.fore && this.tell && tr.mind && now - tr.mind.t < 0.3) { this.tell.imagine(tr.mind, tr.mind.t, now, me.body, mate, this.world); g.likely(this.tell.X, FUTURES, STEPS, STEP, T.fore); }
       if (g.n && g.go < T.gGo) { if (g.plan(me, mate, pal)) { this.how = 'hold'; this.heldAt = now; } }
       if (this.how !== 'hold' && this.tell) { const a = this.call(tr, now, me, mate); if (a) { this.risk = g.open({ body: me.body, push: a }, mate, pal); if (this.risk < T.gSafe) { this.how = 'go'; this.goes = a; } else if (g.n && g.plan(me, mate, pal)) { this.how = 'hold'; this.heldAt = now; } } }
@@ -719,7 +719,7 @@ export class Brain {
 
   // a gate in front of the landing spot (experiment): one on either side of the line red comes in on
   slots(tr, now) {
-    const T = TUNE, e = this.peek(tr, now + T.gLead), c = [PAD[0], PAD[1], PAD[2] + 2], g = sub(e.p, c), D = len(g) || 1, u = mul(g, 1 / D), h = Math.hypot(u[0], u[1]) || 1e-6, w = [u[1] / h, -u[0] / h, 0]; let out = Math.min(D * T.gFrac, T.gMax, T.gOut + T.gOutK * Math.max(0, D - 40)), half = clamp(T.gHalf + T.gHalfK * Math.max(0, D - 25), 0, 40); if (this.apart) { out = Math.min(D * T.gFrac, T.solo); half = 0; } // on its own it stands right in the way
+    const T = TUNE, e = this.peek(tr, now + T.gLead), c = [PAD[0], PAD[1], PAD[2] + 2], g = sub(e.p, c), D = len(g) || 1, u = mul(g, 1 / D), h = Math.hypot(u[0], u[1]) || 1e-6, w = [u[1] / h, -u[0] / h, 0]; let out = Math.min(D * T.gFrac, T.gMax, T.gOut + T.gOutK * Math.max(0, D - 40)), half = clamp(T.gHalf + T.gHalfK * Math.max(0, D - 25), 0, 40); if (this.apart || (T.gDown && this.move && this.move.out && now - this.move.t < 0.3)) { out = Math.min(D * T.gFrac, T.solo); half = 0; } // on its own it stands right in the way
     // Is it in no hurry? Then they come out for it, one on either side, but never so far that they couldn't both be back and ready before it's in
     if (this.keenFor !== tr.key) { this.keenFor = tr.key; this.keen = 50; } /* how fast it has been coming nearer lately. Not kept with the track, because that gets wound back whenever the radio is late */ const dt = clamp(now - (this.keenAt || now), 0, 0.2); this.keenAt = now; this.keen += (-dot(e.v, u) - this.keen) * (1 - Math.exp(-dt / 0.6)); let lazy = this.swarms.has(tr.key) || !this.teams || this.apart ? 0 : clamp((T.gLazy - this.keen) / 12, 0, 1);
     // How soon could it be in, whatever it's doing right now? Its way there flat out, and what it loses by first having to turn that way. And how long would we take to be back?
@@ -730,7 +730,7 @@ export class Brain {
     let mine = this.id ? b : a, other = this.id ? a : b; if (q) { const keep = dist(me, mine) + dist(q, other), swap = dist(me, other) + dist(q, mine); if (this.crossed ? keep > swap - 4 : keep > swap + 4) { mine = other; this.crossed = true; } else this.crossed = false; }
     // fly there like it's a moving post: its own speed (from how red moves) and a smooth stop
     const ds = 0.2, g2 = unit(sub(add(e.p, e.v, ds), c)), h2 = Math.hypot(g2[0], g2[1]) || 1e-6, w2 = [g2[1] / h2, -g2[0] / h2, 0], m2 = add(c, g2, out); m2[2] = Math.max(m2[2], T.gHigh); const s2 = add(m2, w2, (dot(sub(mine, m), w) >= 0 ? 1 : -1) * half), vs = mul(sub(s2, mine), 1 / ds), d = sub(mine, me), l = len(d), sp = Math.min(this.spec.speed, Math.sqrt(2 * 22 * l), 4 * l);
-    return add(vs, mul(d, 1 / (l || 1)), sp);
+    const go = add(vs, mul(d, 1 / (l || 1)), sp); if (T.gFloor) go[2] = Math.max(go[2], -Math.sqrt(2 * T.gFloor * Math.max(0, me[2] - 1.2))); return go; // never down faster than it could still stop
   }
 
   // ---- working together ----
