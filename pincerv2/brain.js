@@ -638,7 +638,7 @@ export class Brain {
     const lost = this.swarms.has(tr.key), old = now - tr.t > 0.3 || lost, s = old ? this.peek(tr, now) : tr, lead = old ? 0 : now - tr.t, { me, mate } = this.both(now, g);
     g.ways({ p: s.p, v: s.v, a: lost ? [0, 0, 0] : s.a }, Object.assign({}, this.red, { power: this.red.power * tr.k }), Math.max(this.top * 1.03, len(s.v)), lead);
     if (this.plan && g.n && g === this.guard) { // a person is flying: then a way in counts for more the likelier it is that people go there (people.js, plan.js), but never for less than a part of what it would count otherwise
-      const P = this.plan, e = this.peek(tr, now), team = this.pair(now); if (now - (this.guessed || -9) > 0.045) { this.guessed = now; P.guess(e, tr.past || new Past(), Math.max(this.top * TUNE.extra, len(e.v)), this.turnR, team, this.turnA, this.book.b); P.took(team, this.turnA, v, now); }
+      const P = this.plan, e = this.peek(tr, now), team = this.pair(now); if (now - (this.guessed || -9) > 0.045) { this.guessed = now; P.guess(e, tr.past || new Past(), Math.max(this.top * TUNE.extra, len(e.v)), this.turnR, team, this.turnA, this.book.b); P.took(team, this.turnA, this.nav.v, now); }
       const dirs = []; for (let m = 0; m < g.n; m++) dirs.push(unit(sub(g.door(m), e.p))); g.lean(P.lean(dirs, TUNE.trust));
     }
     return { me, mate };
