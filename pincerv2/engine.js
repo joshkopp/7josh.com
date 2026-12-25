@@ -26,7 +26,7 @@ const seedOf = (...n) => n.reduce((h, x) => (Math.imul(h ^ (x | 0), 2654435761) 
 const gauss3 = (r, s) => [gauss(r) * s, gauss(r) * s, gauss(r) * s];
 // a slow random wobble around zero: spread s, forgets itself over tau seconds
 const wander = (r, x, s, tau, dt) => { const k = Math.exp(-dt / tau), n = s * Math.sqrt(1 - k * k); for (let i = 0; i < x.length; i++) x[i] = x[i] * k + gauss(r) * n; };
-export const POSTS = [[62, 98, 40], [62, 162, 40]]; // where A and B wait, between the landing spot and wherever red comes from
+export const POSTS = [[38, 120, 7], [38, 140, 7]]; // where A and B wait: just in front of the landing spot, on the side red comes from
 
 export class Sim {
   constructor(o = {}) {
