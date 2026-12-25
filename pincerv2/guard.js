@@ -30,6 +30,17 @@ export class Guard {
     }
     let sum = 0; for (let i = 0; i < n; i++) sum += this.q[i]; for (let i = 0; i < n; i++) this.q[i] /= sum || 1; this.go = go; this.n = n; return n;
   }
+  // What red usually does next (tell.js) on top of everything it could do. Y: a few futures, step by step, dt s each. trust: how much of the weight they get
+  likely(Y, F, S, dt, trust) {
+    for (let m = 0; m < this.n; m++) this.q[m] *= 1 - trust; let n = this.n;
+    for (let f = 0; f < F && n < MW; f++, n++) {
+      let e = -1; for (let k = 0, a = f * S * 3; k < S; k++, a += 3) { const x = Y[a] - PAD[0], y = Y[a + 1] - PAD[1], z = Y[a + 2] - PAD[2]; if (x * x + y * y + z * z < SET.ring * SET.ring) { e = k; break; } }
+      const T = e < 0 ? S * dt : (e + 1) * dt; for (let k = 0; k < K; k++) { const t = Math.min(T, k < 4 ? SOON[k] : e < 0 ? SOON[3] + 0.08 * (k - 3) : Math.max(0.02, T - BEFORE[k - 4] * SET.early)), i = Math.min(S - 1, Math.max(0, Math.round(t / dt) - 1)), a = (f * S + i) * 3, b = (n * K + k) * 3; X[b] = Y[a]; X[b + 1] = Y[a + 1]; X[b + 2] = Y[a + 2]; TT[n * K + k] = (i + 1) * dt; }
+      this.q[n] = trust / F;
+    }
+    this.n = n;
+  }
+  lean(k) { let s = 0; for (let m = 0; m < this.n; m++) s += this.q[m] *= k[m]; for (let m = 0; m < this.n; m++) this.q[m] /= s || 1; } // count some doors for more than others
   door(m) { return [this.at[m * 3], this.at[m * 3 + 1], this.at[m * 3 + 2]]; }
   cover(who, me, now, only = false, more = null) {
     const { V, n } = this, P = this.P[who], S = this.S[who], C = this.C[who], dn = SET.delta, sd = dn * STEP; use(this.kit); let nc = 0; const cand = (x, y, z) => { C[nc * 3] = x; C[nc * 3 + 1] = y; C[nc * 3 + 2] = z; nc++; };

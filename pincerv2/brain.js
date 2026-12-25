@@ -8,7 +8,7 @@
 // It hands back a push, a direction to look, a zoom and messages to send. Nothing else crosses.
 import * as G from './geom.js';
 import { authority, BODY, DROP, fade, g as GR } from './drone.js';
-import { Tell, Mind, Habits, WAIT, catchUp } from './tell.js';
+import { Tell, Mind, Habits, WAIT, FUTURES, STEP, STEPS, catchUp } from './tell.js';
 import { kitOf } from './fly.js';
 import { Guard } from './guard.js';
 import { NOBODY, Past, Notes } from './people.js';
@@ -37,7 +37,7 @@ export const TUNE = {
   // usually do, how much a lost red is drawn to the landing spot, how small a red may get in the picture, when a way counts as shut (m from the landing spot, s to spare), how many seconds early is early enough, how long red may stray before it turns in, what being far off costs, from how near to go for
   // the catch, how far ahead to think, how much faster it may be than seen so far, how hard drones turn
   soft: 0.8, moment: 0.55, front: 14, over: 3, trust: 0.5, lure: 0.8, come: 0.8, faint: 4, late: 70, spare: 0.5, enough: 1.2, wide: 1.6, pull: 0.05, nearer: 0.4, out: 18, aside: 10, high: 7, grab: 1, ahead: 0.23, extra: 1.07, reach: 0.94, span: 1,
-  guard: 3, gGo: 0.8, gSafe: 0.25, gHope: 0.1, gLead: 0.25, gOut: 10, gOutK: 0.1, gMax: 22, gRush: 22, gone: 0.08, gFrac: 0.5, gHalf: 3.5, gHalfK: 0.15, gHigh: 3, sq: 1, phys: 1, phLo: 0.8, phMin: 0.1, mir: 0.7, mirT: 0.06, mirS: 1, mirW: 0, whim: 2.2, turn: 1.3, jink: 9, scare: 8, flee: 1.5, // the guesses: how often and how sharply they change course, how hard, and how they run from a tagger
+  guard: 3, gGo: 0.8, gSafe: 0.25, gHope: 0.1, gLead: 0.25, gOut: 10, gOutK: 0.1, gMax: 22, gRush: 22, fore: 0.3, gone: 0.08, gFrac: 0.5, gHalf: 3.5, gHalfK: 0.15, gHigh: 3, sq: 1, phys: 1, phLo: 0.8, phMin: 0.1, mir: 0.7, mirT: 0.06, mirS: 1, mirW: 0, whim: 2.2, turn: 1.3, jink: 9, scare: 8, flee: 1.5, // the guesses: how often and how sharply they change course, how hard, and how they run from a tagger
 };
 const AROUND = [[0, 0, 1], [0, 0, -1]]; for (const e of [-0.6, 0, 0.6]) for (let k = 0; k < 8; k++) { const a = (k * Math.PI) / 4, c = Math.cos(e); AROUND.push([Math.cos(a) * c, Math.sin(a) * c, Math.sin(e)]); }
 // the moments ahead at which somebody might be at the end of one of those ways first
@@ -390,7 +390,7 @@ export class Brain {
       if (this.dead.has(tr.key) || tr.blue > 2) return false; const big = (tr.C[0] + tr.C[4] + tr.C[8]) / 3 > spreadMax && t - tr.lastSeen > 0.7, sw = tr.conf && this.swarms.get(tr.key), keep = sw ? sw.sig < TUNE.give * ROOM[0] && t - tr.lastSeen < Math.min(TUNE.quit, 0.4 + tr.hits / 40) : tr.sure > (tr.conf ? 0.08 : 0.03) && !big && t - tr.lastSeen < (tr.conf ? 9 : 1.2);
       if (!keep && tr.conf && fresh) this.drop(tr); return keep; });
     this.merge(t); for (const tr of this.tracks) if (tr.fresh) { tr.fresh = false; if (this.swarms.size) this.found(tr); }
-    if (fresh && (this.tell ? fr.n % 2 === 0 && fr.blur < 5 : fr.n % 4 === 0)) { const much = this.tell ? 0.61 : 0.85; this.cells.forEach((c, i) => { const k = this.chance(fr, o, c, 1.05, true); if (k) this.odds[i] *= 1 - much * k; }); }
+    if (fresh && this.hope > 0.01 && (this.tell ? fr.n % 2 === 0 && fr.blur < 5 : fr.n % 4 === 0)) { const much = this.tell ? 0.61 : 0.85; this.cells.forEach((c, i) => { const k = this.chance(fr, o, c, 1.05, true); if (k) this.odds[i] *= 1 - much * k; }); }
   }
   along(ray, o, p) { const q = sub(p, o), d = len(q); return dot(q, ray.u) > d * Math.cos(Math.atan2(2.5 * ENV.tag, d) + 0.01); }
   // where the other tagger should show up in this picture, as seen by whoever took it
@@ -443,7 +443,7 @@ export class Brain {
   // Unseen drones don't sit still: let the odds seep into neighbouring patches, and most of all toward the landing spot, because that's where
   // red wants to go. If it's not there yet, it must still be on its way
   spread(now) {
-    if (now < this.spreadAt) return; this.spreadAt = now + 0.25; this.drift(); const [nx, ny, nz] = this.grid, o = this.odds, out = new Float64Array(o.length), k = Math.min(0.12, 0.25 * 0.35 * (this.top / this.cell[0]));
+    if (now < this.spreadAt) return; this.spreadAt = now + 0.25; if (this.hope < 0.01) return; this.drift(); const [nx, ny, nz] = this.grid, o = this.odds, out = new Float64Array(o.length), k = Math.min(0.12, 0.25 * 0.35 * (this.top / this.cell[0]));
     for (let z = 0; z < nz; z++) for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) { const i = (z * ny + y) * nx + x, v = o[i] * k; let left = o[i]; for (const [j, ok] of [[i - 1, x > 0], [i + 1, x < nx - 1], [i - nx, y > 0], [i + nx, y < ny - 1], [i - nx * ny, z > 0], [i + nx * ny, z < nz - 1]]) if (ok) { out[j] += v; left -= v; } out[i] += left; }
     this.odds = out;
   }
@@ -521,7 +521,9 @@ export class Brain {
     for (const key of [...this.swarms.keys()]) { const tr = known.find((x) => x.key === key); if (!tr || now - tr.lastSeen < TUNE.hide) this.swarms.delete(key); }
     for (const tr of known) if (this.vanished(tr, now)) { let s = this.swarms.get(tr.key); if (!s) { const c = clone(tr); s = new Swarm(c, tr.t, this.rng, this.top, this.nav.p); this.swarms.set(tr.key, s); } s.fly(now, this.top, TUNE.jink * ENV.acc, this.nav.p); }
     // the ones not caught and not on its list are still undiscovered: that's how much there is to look for
-    this.hope = Math.max(0, this.count - this.caught - known.reduce((a, tr) => a + (this.swarms.has(tr.key) ? Math.min(1, tr.hits / 30) * Math.exp(-Math.max(0, now - tr.lastSeen - 0.4) / 1.5) : 1), 0)); // one it lost sight of counts less and less { const all = this.odds.reduce((a, b) => a + b, 0), f = all > 1e-9 ? Math.max(0.02, this.hope) / all : 0; for (let i = 0; i < this.odds.length; i++) this.odds[i] = f ? this.odds[i] * f : Math.max(0.02, this.hope) / this.odds.length; }
+    const sure = this.hope < 0.01;
+    this.hope = Math.max(0, this.count - this.caught - known.reduce((a, tr) => a + (this.swarms.has(tr.key) ? Math.min(1, tr.hits / 30) * Math.exp(-Math.max(0, now - tr.lastSeen - 0.4) / 1.5) : 1), 0)); // one it lost sight of counts less and less if (sure && this.hope >= 0.01) { const q = known.find((tr) => this.swarms.has(tr.key)); if (q) this.odds = Float64Array.from(this.cells, (c) => Math.exp(-dist(c, q.seenAt) / 70) + 0.03); } // just lost it: start looking from where it was last
+    { const all = this.odds.reduce((a, b) => a + b, 0), f = all > 1e-9 ? Math.max(0.02, this.hope) / all : 0; for (let i = 0; i < this.odds.length; i++) this.odds[i] = f ? this.odds[i] * f : Math.max(0.02, this.hope) / this.odds.length; }
     if (!known.length) { this.scores = []; this.key = null; this.trapAt = 0; this.search(mate); return; }
     const ahead = add(pos, this.nav.v, 0.6), T = TUNE, lost = (tr) => this.swarms.has(tr.key);
     const S = known.map((tr) => {
@@ -600,8 +602,9 @@ export class Brain {
   }
   // every picture of the one it's after says something about what it's up to
   read(tr, ray, fr) {
-    if (tr.key !== this.key || !tr.conf) return; const F = this.leanOf(tr.v, tr.a, tr), T = Math.max(5, len(F)), up = ray.up || mul(F, 1 / T), fuzz = ray.up ? Math.hypot(0.26, fr.cam.noise * (0.05 + 1.8 / ray.px)) : 0.5;
+    if (tr.key !== this.key || !tr.conf) return; const F = this.leanOf(tr.v, tr.a, tr), T = Math.max(5, len(F)), far = Math.min(dist(tr.p, this.nav.p), this.mate && this.self.t - this.mate.t < 0.6 ? dist(tr.p, this.mate.pos) : 1e9) > TUNE.think + 15, up = ray.up || mul(F, 1 / T), fuzz = ray.up ? Math.hypot(0.26, fr.cam.noise * (0.05 + 1.8 / ray.px)) : 0.5;
     if (ray.up) this.gauge(tr, F); this.world.kit = kitOf(Object.assign({}, this.red, { power: this.red.power * tr.k }), 1 + tr.e[1]); if (this.person) { const H = tr.past || (tr.past = new Past()); if (fr.t >= H.t + 0.095) { H.see(fr.t, tr.v); if (this.notes) this.notes.add(fr.t, tr, this.world.past); } } // how a person has been flying so far says something about where they'll go
+    if (far) { tr.mind = null; return; } // too far off for its next dodge to matter yet
     if (tr.mind) tr.mind.see(fr.t, tr.p, tr.v, up, T, fuzz, this.world); else tr.mind = Mind.start(fr.t, tr.p, tr.v, up, T, this.world.top);
   }
   // How strong are its motors? Nobody saw a drone push harder than it can, and one that's hunted pushes as hard as it can a lot of the time. So
@@ -626,7 +629,12 @@ export class Brain {
   scene(tr, now, slow) {
     const g = this.guard, { p, v } = this.nav, lost = this.swarms.has(tr.key), old = now - tr.t > 0.3 || lost, s = old ? this.peek(tr, now) : tr, lead = old ? 0 : now - tr.t, m = this.move, k = m ? now - m.t : 9, me = { body: this.body(p, v, this.wasUp, this.spin, this.pushing), push: g.push && now - this.heldAt < 0.1 ? g.push : null }; let mate = null;
     if (this.teams && k < 0.3) mate = { push: m.push, body: catchUp(this.body(add(m.pos, this.off), m.vel, m.up, m.spin, m.pushing), m.doing, k, this.spec.speed, g.kit) }; else if (this.teams && this.mate && now - this.mate.t < 0.8) { const q = this.mate; mate = { push: null, body: this.body(add(add(q.pos, q.vel, now - q.t), this.off), q.vel, [0, 0, 1], [0, 0, 0], GR) }; }
-    g.ways({ p: s.p, v: s.v, a: lost ? [0, 0, 0] : s.a }, Object.assign({}, this.red, { power: this.red.power * tr.k }), Math.max(this.top * 1.03, len(s.v)), lead); return { me, mate };
+    g.ways({ p: s.p, v: s.v, a: lost ? [0, 0, 0] : s.a }, Object.assign({}, this.red, { power: this.red.power * tr.k }), Math.max(this.top * 1.03, len(s.v)), lead);
+    if (this.plan && g.n) { // a person is flying: then a way in counts for more the likelier it is that people go there (people.js, plan.js), but never for less than a part of what it would count otherwise
+      const P = this.plan, e = this.peek(tr, now), team = this.pair(now); if (now - (this.guessed || -9) > 0.045) { this.guessed = now; P.guess(e, tr.past || new Past(), Math.max(this.top * TUNE.extra, len(e.v)), this.turnR, team, this.turnA, this.book.b); P.took(team, this.turnA, v, now); }
+      const dirs = []; for (let m = 0; m < g.n; m++) dirs.push(unit(sub(g.door(m), e.p))); g.lean(P.lean(dirs, TUNE.trust));
+    }
+    return { me, mate };
   }
   say(now, push, on) { if (now < this.sayAt) return; this.sayAt = now + 1 / 60 - 1e-6; const { p, v } = this.nav; this.out.push({ kind: 'move', t: now, pos: p.slice(), vel: v.slice(), up: this.wasUp, spin: this.spin.slice(), pushing: this.pushing, push, doing: this.did, on }); }
   guarding(tr, now, lost, push) {
@@ -634,6 +642,7 @@ export class Brain {
     if (lost) { const a = push(this.slots(tr, now)); this.say(now, a, e.p); return a; }
     if (now >= this.guardAt) { // what's open, and is there anything better to do than wait?
       const { me, mate } = this.scene(tr, now); this.guardAt = now + (g.go < 1.6 ? 1 / 60 : 1 / 30) - 1e-6; this.how = 'wait';
+      if (g.n && g.go < T.gGo && T.fore && this.tell && tr.mind && now - tr.mind.t < 0.3) { this.tell.imagine(tr.mind, tr.mind.t, now, me.body, mate, this.world); g.likely(this.tell.X, FUTURES, STEPS, STEP, T.fore); }
       if (g.n && g.go < T.gGo) { if (g.plan(me, mate)) { this.how = 'hold'; this.heldAt = now; } }
       if (this.how !== 'hold' && this.tell) { const a = this.call(tr, now, me, mate); if (a) { this.risk = g.open({ body: me.body, push: a }, mate); if (this.risk < T.gSafe) { this.how = 'go'; this.goes = a; } else if (g.n && g.plan(me, mate)) { this.how = 'hold'; this.heldAt = now; } } }
     }
