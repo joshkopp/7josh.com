@@ -19,8 +19,9 @@ export function pad(S, t, k = 1) {
   S.line([0, 25, 60, 110].map((z) => [PAD[0], PAD[1], z]), 3, GOLD, (q) => 0.5 * k * (1 - q)); S.glow([PAD[0], PAD[1], 0.6], 5, GOLD, 0.75, 0.55 * k);
 }
 export function below(S, p, c) { const z = clamp(p[2] * 0.03, 1, 2.4); S.line([p, [p[0], p[1], 0]], 1, c, (u) => 0.34 - 0.2 * u); S.line(LOOP.map(([x, y]) => [p[0] + x * z, p[1] + y * z, 0.1]), 1.2, c, 0.55); } // how high is it? A line down to the ground
-// newest first. eye: where the camera is, if a trail shouldn't run right through it
-export const trail = (S, L, c, eye) => { const n = L.length - 1, k = eye && L.map((p) => step(3, 13, len(sub(p, eye)))); S.line(L, (u) => 3 - 2.3 * u, c, (u) => 0.85 * (1 - u) ** 1.5 * (k ? k[Math.round(u * n)] : 1)); };
+export const near = (p, eyes) => Math.min(...eyes.map((e) => len(sub(p, e)))); // how far from the nearest camera? With two big pictures there are two of them
+// newest first. eyes: where the cameras are, if a trail shouldn't run right through them
+export const trail = (S, L, c, eyes) => { const n = L.length - 1, k = eyes && L.map((p) => step(3, 13, near(p, eyes))); S.line(L, (u) => 3 - 2.3 * u, c, (u) => 0.85 * (1 - u) ** 1.5 * (k ? k[Math.round(u * n)] : 1)); };
 // Dust and seeds hanging in the evening air. They stay where they are, so the faster the camera goes, the longer the streaks
 export class Dust {
   constructor(n = 900, box = 34) { const r = mulberry32(5); this.box = box; this.at = Array.from({ length: n }, () => [r() * box, r() * box, r() * box, 0.35 + 0.65 * r()]); }

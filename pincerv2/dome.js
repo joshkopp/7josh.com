@@ -1,8 +1,8 @@
 // The doors: 49 spots on the edge of the landing spot, all round and over the top. Red has to come in through one of them. The brain works out which
 // ones it could still get to and who'd be there first (guard.js), this only draws that, and lets the colours change smoothly.
-import { PAD, RING, dist, len, sub } from './geom.js';
+import { PAD, RING, dist, sub } from './geom.js';
 import { DOORS, Guard } from './guard.js';
-import { GOLD, INK } from './show.js';
+import { GOLD, INK, near } from './show.js';
 import { step } from './view.js';
 
 const N = DOORS.length, AT = DOORS.map((d) => [PAD[0] + d[0] * RING, PAD[1] + d[1] * RING, Math.max(0.5, PAD[2] + d[2] * RING)]);
@@ -17,11 +17,11 @@ export class Dome {
   }
   tint(i) { const [a, b, c] = this.c[i].map((x) => x * x), s = a + b + c || 1; return [0, 1, 2].map((q) => (a * INK[0][q] + b * INK[1][q] + c * INK[2][q]) / s); }
   get doors() { return AT.map((p, i) => ({ p: sub(p, PAD), tint: this.tint(i), a: this.a[i] * this.on })); }
-  draw(S, red, eye) {
+  draw(S, red, eyes) {
     for (let i = 0; i < N; i++) S.glow(AT[i], 0.5, GOLD, 0.5, 0.34 * (1 - 0.8 * this.a[i] * this.on)); if (this.on < 0.02 || !red) return;
     for (let i = 0; i < N; i++) {
       const o = this.a[i] * this.on; if (o < 0.04) continue; const c = this.tint(i), open = this.c[i][2]; S.glow(AT[i], 0.85 + 0.9 * open, c, 0.42, o); const P = this.path[i]; if (!P) continue;
-      const D = dist(red, AT[i]), L = [red, ...P.filter((p) => dist(p, AT[i]) < D - 0.5), AT[i]], near = L.map((p) => step(3, 12, len(sub(p, eye)))); S.line(L, 1.3 + open, c, (u) => o * (0.08 + 0.18 * this.far + 0.5 * open) * Math.min(1, u * 4) * near[Math.round(u * (L.length - 1))]);
+      const D = dist(red, AT[i]), L = [red, ...P.filter((p) => dist(p, AT[i]) < D - 0.5), AT[i]], k = L.map((p) => step(3, 12, near(p, eyes))); S.line(L, 1.3 + open, c, (u) => o * (0.08 + 0.18 * this.far + 0.5 * open) * Math.min(1, u * 4) * k[Math.round(u * (L.length - 1))]);
     }
   }
 }

@@ -3,7 +3,7 @@ import { PAD, RING, dot, sub, cross, len, dist, unit, clamp, SPAN } from './geom
 const ease = (t) => t * t * (3 - 2 * t); export const step = (a, b, x) => ease(clamp((x - a) / (b - a), 0, 1));
 export const pace = (d) => 0.34 + 0.8 * step(16, 70, d); // slower the closer they get (the film on the home page)
 const turnTo = (a, b, k) => { const w = Math.acos(clamp(dot(a, b), -1, 1)); if (w < 1e-4 || k >= 1) return b.slice(); if (w > 3.05) return turnTo(a, unit(b.map((x, i) => x + [a[1], -a[0], 0.2][i] * 0.2)), k); const s = Math.sin(w), p = Math.sin((1 - k) * w) / s, q = Math.sin(k * w) / s; return unit(a.map((x, i) => x * p + b[i] * q)); };
-const basis = (F, roll = 0) => { const h = Math.hypot(F[0], F[1]) || 1e-6, R = [F[1] / h, -F[0] / h, 0], U = cross(R, F), c = Math.cos(roll), s = Math.sin(roll); return { F, R: R.map((x, i) => x * c - U[i] * s), U: U.map((x, i) => x * c + R[i] * s) }; }; // roll: how far it leans to the right
+export const basis = (F, roll = 0) => { const h = Math.hypot(F[0], F[1]) || 1e-6, R = [F[1] / h, -F[0] / h, 0], U = cross(R, F), c = Math.cos(roll), s = Math.sin(roll); return { F, R: R.map((x, i) => x * c - U[i] * s), U: U.map((x, i) => x * c + R[i] * s) }; }; // roll: how far it leans to the right
 
 // ---------------- from above ----------------
 // It keeps blue on the left and green on the right, and stays as close as all three of them fit
@@ -70,6 +70,7 @@ export class Orbit {
 export class Shot {
   constructor() { this.cut(); }
   cut() { this.what = this.at = this.now = null; this.u = 1; this.speed = [0, 0, 0]; }
+  begin(P) { this.cut(); if (P) { this.what = 'before'; this.now = P; } } // P: where the picture was taken from until now, if it should fly over from there
   // what: whose view this is. P: { eye, F, roll, f }. secs: how long it takes to get there. V: the size of the picture. at: the red, or where one was
   take(what, P, dt, secs, V, at) {
     if (this.u < 1 && this.at && dist(at, this.at) > 12) for (let i = 0; i < 3; i++) this.from.off[i] += this.at[i] - at[i]; this.at = at.slice(); // a new red somewhere else is no reason to jerk its head around
