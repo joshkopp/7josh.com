@@ -213,7 +213,7 @@ In `pose/`: [MediaPipe Tasks Vision](https://github.com/google-ai-edge/mediapipe
 
 ## Twenty Matches
 
-[7josh.com/horror](https://7josh.com/horror/) is a table of twenty matchboxes, and every box is a short horror game. You can play any of them alone or with friends, who join with a four letter code or a link. The first ten take up to four people. The other ten take up to eight, with bots for the empty seats in most of them. You hold a lit match over the table, pick a box and strike to start.
+[7josh.com/horror](https://7josh.com/horror/) is a table of twenty matchboxes, and every box is a short horror game. You can play any of them alone or with friends, who join with a four letter code or a link. The first ten take up to four people. The other ten take between four and eight, with bots for the empty seats in most of them. You hold a lit match over the table, pick a box and strike to start.
 
 With friends, getting caught isn't the end. You're strung up in the corn, stood in the sea, shut in the boot or sat inside the dollhouse, and somebody has to come and get you. Microphones are off until you turn yours on. After that people hear you from wherever you're standing, and so does whatever is after you. Some of them do impressions: they play back a second or two of something one of you said earlier. Those clips are only ever in memory on the machines in the room, and they go when it closes. Whoever made the room can turn any of that off, or add rules like one torch between everybody.
 
