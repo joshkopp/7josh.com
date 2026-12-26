@@ -73,11 +73,13 @@ const shift = (P, off) => [P[0] - off[0], P[1] - off[1], P[2] - off[2]];
 function past(t) {
   const h = sim.hist; if (h.length < 2) return null; let k = h.length - 1; while (k > 1 && h[k - 1].t >= t) k--; const a = h[k - 1], b = h[k], u = clamp((t - a.t) / (b.t - a.t || 1), 0, 1); return { at: (j) => blend({ p: a.p[j], q: a.q[j] }, { p: b.p[j], q: b.q[j] }, u), dir: (i) => unit(a.dir[i].map((x, c) => x + (b.dir[i][c] - x) * u)) };
 }
+// Was red number j still flying in a picture taken at s? You only see it getting caught a moment later
+const upAt = (j, s) => sim.balls[j].kind === 'red' || falls.some((f) => f.j === j && !f.then(s));
 // go through a tagger's newest picture: which of the things in it is really a red?
 function sight(i) {
   const b = sim.balls[i], fr = b.brain.last, me = eye[i]; if (!fr || fr.n === me.n) return; me.n = fr.n; const at = b.shots.find((s) => s.n === fr.n), P = at && past(fr.t - DT); if (!P) return;
   const ax = E.camAxes(at.dir), tn = Math.tan((at.fov * DEG) / 2), half = fr.cam.px / 2, D = fr.dets.map((d) => ({ x: d.x * half, y: (d.y * half) / E.ASPECT, dir: [0, 1, 2].map((c) => at.dir[c] + ax.right[c] * d.x * tn + (ax.up[c] * d.y * tn) / E.ASPECT), wide: (d.px * tn) / half, it: false }));
-  for (const [, j] of flying()) { const e = sub(P.at(j).p, at.pos), z = dot(e, at.dir); if (z < 0.2) continue; const x = (dot(e, ax.right) / z / tn) * half, y = (dot(e, ax.up) / z / tn) * half; let n = null, m = 9; for (const d of D) { const q = Math.hypot(d.x - x, d.y - y); if (q < m) { m = q; n = d; } } if (n) { n.it = true; n.j = j; n.off = [((n.x - x) / half) * tn, ((n.y - y) / half) * tn]; me.seen[j] = sim.t; } } me.dets = D; me.at = sim.t;
+  for (let j = 2; j < sim.balls.length; j++) { if (!upAt(j, fr.t - DT)) continue; const e = sub(P.at(j).p, at.pos), z = dot(e, at.dir); if (z < 0.2) continue; const x = (dot(e, ax.right) / z / tn) * half, y = (dot(e, ax.up) / z / tn) * half; let n = null, m = 9; for (const d of D) { const q = Math.hypot(d.x - x, d.y - y); if (q < m) { m = q; n = d; } } if (n) { n.it = true; n.j = j; n.off = [((n.x - x) / half) * tn, ((n.y - y) / half) * tn]; me.seen[j] = sim.t; } } me.dets = D; me.at = sim.t;
 }
 const has = (i, j) => sim.t - (eye[i].seen[j] ?? -9) < 0.11;
 // Its picture, cropped around where it thinks its red is. whole: how much more of it to show, up to all of it at 1, or null for the small ones
@@ -103,7 +105,7 @@ function draw(dt, ds, blind) { // blind: think it through without drawing it
   const pics = blind && !big ? [] : [0, 1].map((i) => { const s = chase.panes.find((p) => p.i === i)?.s || slots[i]; return { i, s, ...through(i, s[2], s[3], ds, big ? chase.whole : null) }; });
   const views = big ? chase.panes.map((p) => { const it = after(p.i, R), at = hold && last ? last.p : it && it.p; return { ...chase.view(p, pics[p.i], n[p.i].p, sim.balls[p.i].v, at, at || PAD, dt, ds), it, cam: pics[p.i].cam }; }) : [];
   const from = big ? (shot.cut(), (C = views[0].L), 'ride') : camera(a, b, red, M, hold && last ? last : null, dt, ds), eyes = big ? views.map((v) => v.L.eye) : [C.eye], tailing = from === 'tail0' ? 0 : from === 'tail1' ? 1 : -1, mine = from === 'me', least = from === 'run' ? 22 : from === 'above' || from === 'goal' ? (wide ? 34 : 27) : wide ? 28 : 22;
-  S.t = t; S.clear(); const late = falls.filter((f) => !f.home).map((f) => ({ f, o: f.then(t - DT + acc - LATE) })); for (const { o } of late) if (o) S.aside(() => o.strings(S, V, 0)); D.pad(S, t); [[a, 0], [b, 1], ...R.map((r) => [r, 2])].forEach(([o, i]) => { if (from === 'above' || from === 'goal') D.below(S, o.p, INK[i]); }); if (!big) dust.draw(S, C, flew, calm ? 0 : 0.34); for (const v of views) if (!v.own) dust.draw(S, v.L, v.move.map((x) => x * Math.min(1, rate) * 0.016), calm ? 0 : 0.34);
+  S.t = t; S.clear(); const then = t - DT + acc - LATE, late = falls.map((f) => (f.home ? null : f.then(then))).filter(Boolean); for (const f of late) S.aside(() => f.strings(S, V, 0)); D.pad(S, t); [[a, 0], [b, 1], ...R.map((r) => [r, 2])].forEach(([o, i]) => { if (from === 'above' || from === 'goal') D.below(S, o.p, INK[i]); }); if (!big) dust.draw(S, C, flew, calm ? 0 : 0.34); for (const v of views) if (!v.own) dust.draw(S, v.L, v.move.map((x) => x * Math.min(1, rate) * 0.016), calm ? 0 : 0.34);
   const track = (i, c, p) => { const T = trails[i], L = [p]; for (let k = T.length - 2; k >= 0; k -= 4) L.push(T[k]); D.trail(S, L, INK[c], eyes); }; track(0, 0, a.p); track(1, 1, b.p); for (const r of R) track(r.i, 2, r.p);
   // from far: every way out, and who shuts it
   if (M.p && red && !M.T && (lookAt -= dt) <= 0) { lookAt = 0.045; look = M.br.bubble(M.tr, t); } if ((domeAt -= dt) <= 0) { domeAt = 0.045; if (M.p && M.T && red) dome.look(M.br, t); else dome.now = null; } dome.move(a.p, b.p, M.phase === 'gate' && !!red && !hold, Math.min(dt, 0.05)); if (from !== 'run') dome.draw(S, red && red.p, eyes); if (!M.p || M.T) look = null; skin.move(look, red ? red.p : skin.at, !!(M.phase === 'trap' && look && !hold), Math.min(dt, 0.05)); S.skin = from === 'run' ? null : skin; if (skin.a > 0.03 && look && red && from !== 'run') D.ways(S, skin, red.p, look);
@@ -117,7 +119,7 @@ function draw(dt, ds, blind) { // blind: think it through without drawing it
   }
   const down = falls.flatMap((f) => f.crafts()), crafts = [craft(a, 0, t), craft(b, 1, t), ...R.map((r) => craft(r, 2, t, sim.balls[r.i].size)), ...down];
   if (blind) return; for (const f of falls) f.strings(S, C, least); S.ready(); g.clearRect(0, 0, W, H);
-  const film = (v, least = 0) => { const P = v.P, L = P ? sim.balls.flatMap((x, j) => (j === v.i || (x.kind === 'out' && !late.some((q) => !q.o && q.f.j === j)) ? [] : [craft(P.at(j), Math.min(j, 2), t, x.size)])).concat(late.flatMap(({ o }) => (o ? o.crafts() : []))) : crafts.filter((c, j) => j !== v.i); S.draw(v.L, v.s, { crafts: L, bare: true, k: 0.8, least }); }, k = wide ? 1 : 0.85;
+  const film = (v, least = 0) => { const P = v.P, L = P ? sim.balls.flatMap((x, j) => (j === v.i || (x.kind === 'out' && !upAt(j, then)) ? [] : [craft(P.at(j), Math.min(j, 2), t, x.size)])).concat(late.flatMap((f) => f.crafts())) : crafts.filter((c, j) => j !== v.i); S.draw(v.L, v.s, { crafts: L, bare: true, k: 0.8, least }); }, k = wide ? 1 : 0.85;
   if (big) for (const v of views) { if (v.own) film(v, 7); else S.draw(v.L, v.s, { crafts: crafts.filter((c, j) => j !== v.i || dist(c.p, v.L.eye) > 0.8), least, k }); } else { S.draw(C, [0, 0, W, H], { crafts, least, k }); pics.forEach((v) => film(v)); }
   write({ a, b, R, M, red, hold, views, pics, least, tailing, mine }); if ((panelAt -= dt) <= 0) { panelAt = 0.066; panel(M, red); tally(red); } speak(M, dt);
 }
@@ -167,9 +169,9 @@ function write({ a, b, R, M, red, hold, views, pics, least, tailing, mine }) {
   pics.forEach((v) => goggles(v));
 }
 // does it have a red in its pictures right now, or the other one, or is it only going by memory?
-const word = (i) => ({ i, you: esc.on, got: !!netted() && got.by === i, has: flying().some(([, j]) => has(i, j)), told: flying().some(([, j]) => has(1 - i, j)), busy: !!sim.balls[i].brain.target });
+const word = (i) => ({ i, you: esc.on, got: netted() ? (got.by === i ? 1 : 2) : 0, has: flying().some(([, j]) => has(i, j)), told: flying().some(([, j]) => has(1 - i, j)), busy: !!sim.balls[i].brain.target });
 // through its camera. In big, edge: the corners of everything it sees, sides: how far left and right that goes
-function goggles(v, edge, sides) { const b = sim.balls[v.i], me = eye[v.i]; U.goggles(g, v.L, v.s[0], v.s[1], { ...word(v.i), big: !!edge, edge, sides, zoom: E.CAM.fov / me.fov, speed: len(b.v), height: b.p[2], dets: sim.t - (me.at ?? -9) < 0.12 ? me.dets.map((d) => ({ ...d, p: d.it && v.P && sim.balls[d.j].kind === 'red' ? v.P.at(d.j).p : null })) : [], motors: b.drone.motors.map((m) => m / FLAT) }); }
+function goggles(v, edge, sides) { const b = sim.balls[v.i], me = eye[v.i]; U.goggles(g, v.L, v.s[0], v.s[1], { ...word(v.i), big: !!edge, edge, sides, zoom: E.CAM.fov / me.fov, speed: len(b.v), height: b.p[2], dets: sim.t - (me.at ?? -9) < 0.12 ? me.dets.filter((d) => !d.it || upAt(d.j, sim.t - DT + acc - LATE)).map((d) => ({ ...d, p: d.it && v.P ? v.P.at(d.j).p : null })) : [], motors: b.drone.motors.map((m) => m / FLAT) }); }
 // from behind it. The four corners show what its camera is looking at, if there's room for them
 function onTail({ i, L, s: [x0, y0, w, h], box, it }, n, R, hold) {
   const me = n[i], mate = n[1 - i], ball = sim.balls[i], B = [box[0] + x0, box[1] + y0, box[2], box[3]], see = (p) => { const s = L.see(p); return s && [s[0] + x0, s[1] + y0, s[2], s[3]]; }, rad = (s) => (Math.max(22, s[2] * SPAN) / 2) * 1.05, taken = [];

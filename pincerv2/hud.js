@@ -39,7 +39,7 @@ export function arrow(g, a, b, c) { const x = b[0] - a[0], y = b[1] - a[1], l = 
 export function ring(g, s, r, c, a) { g.globalAlpha = a; under(g, 2, c, () => { g.beginPath(); g.arc(s[0], s[1], r, 0, 7); g.stroke(); }); g.globalAlpha = 1; }
 
 // whose picture is it, and does it have the red?
-export function head(g, x, y, p, o) { const it = o.you ? 'you' : 'it'; g.fillStyle = HUE[o.i]; g.fillRect(x, y, 19, 19); g.fillStyle = '#07101d'; g.font = font(13, true); g.textAlign = 'center'; g.fillText('AB'[o.i], x + 9.5, y + 14.2); text(g, o.got ? `got ${it}` : o.has ? `has ${it}` : o.told ? `${'BA'[o.i]} has ${it}` : o.busy ? `lost ${it}` : 'looking', x + 26, y + 14, p); }
+export function head(g, x, y, p, o) { const it = o.you ? 'you' : 'it'; g.fillStyle = HUE[o.i]; g.fillRect(x, y, 19, 19); g.fillStyle = '#07101d'; g.font = font(13, true); g.textAlign = 'center'; g.fillText('AB'[o.i], x + 9.5, y + 14.2); text(g, o.got === 1 ? `got ${it}` : o.has ? `has ${it}` : o.told ? `${'BA'[o.i]} has ${it}` : o.got ? `${'BA'[o.i]} got ${it}` : o.busy ? `lost ${it}` : 'looking', x + 26, y + 14, p); }
 // The edge of what a camera sees, as four corners. P: where those are, null for one that's behind you. dark: the picture it's in, if everything the camera doesn't see should go darker
 export function finder(g, P, c, dark) {
   if (dark && P.every(Boolean)) { g.fillStyle = NIGHT + '.5)'; g.beginPath(); g.rect(...dark); P.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.fill('evenodd'); }
