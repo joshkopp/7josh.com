@@ -15,11 +15,11 @@
 <meta property="og:title" content="7josh">
 <meta property="og:site_name" content="7josh">
 <meta property="og:description" content="Hey, I'm Josh (Joshua Koppanalil). All my links and what I'm building, in one place.">
-<meta property="og:image" content="https://7josh.com/og.jpg?v=6">
+<meta property="og:image" content="https://7josh.com/og.jpg?v=7">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preload" href="/fonts/nothing-you-could-do.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/edu-sa-hand.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/familjen-grotesk.woff2" as="font" type="font/woff2" crossorigin>
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://7josh.com/#site","name":"7josh","url":"https://7josh.com/","about":{"@id":"https://7josh.com/#josh"}},{"@type":"ProfilePage","url":"https://7josh.com/","name":"7josh","isPartOf":{"@id":"https://7josh.com/#site"},"mainEntity":{"@id":"https://7josh.com/#josh"}},{"@type":"Person","@id":"https://7josh.com/#josh","name":"Joshua Koppanalil","alternateName":["Josh Koppanalil","7josh"],"url":"https://7josh.com/","sameAs":["https://joshkoppanalil.com/","https://github.com/joshkopp","https://www.linkedin.com/in/joshkoppanalil"]}]}</script>
 <script>window.goatcounter={path:function(p){return location.host+p}}</script>
@@ -30,10 +30,10 @@
 if(ok){c.remove("flat");c.add("gl")}})();
 </script>
 <style>
-@font-face{font-family:"Nothing You Could Do";src:url("/fonts/nothing-you-could-do.woff2") format("woff2");font-weight:400;font-display:block}
+@font-face{font-family:"Edu SA Hand";src:url("/fonts/edu-sa-hand.woff2") format("woff2");font-weight:400;font-display:block}
 @font-face{font-family:"Familjen Grotesk";src:url("/fonts/familjen-grotesk.woff2") format("woff2");font-weight:400 700;font-display:swap}
 /* the logo's three colours: ink, ice, foam */
-:root{--ink:#0a0f19;--ice:#a9c6d8;--foam:#e6e9e9;--hand:"Nothing You Could Do","Segoe Print",sans-serif;--g:clamp(24px,5vw,92px);--ease:cubic-bezier(.2,.75,.15,1);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+:root{--ink:#0a0f19;--ice:#a9c6d8;--foam:#e6e9e9;--hand:"Edu SA Hand","Segoe Print",sans-serif;--boing:cubic-bezier(.3,2.1,.5,1);--g:clamp(24px,5vw,92px);--ease:cubic-bezier(.2,.75,.15,1);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
 *,*::before,*::after{box-sizing:border-box}
 html{background:var(--foam);-webkit-text-size-adjust:100%}
 body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(142deg,#eef1f1,#e6e9e9 48%,#dbdfe0)}
@@ -46,7 +46,7 @@ a{color:inherit;text-decoration:none}h1,h2,h3,p,ul{margin:0;padding:0;font-weigh
 .hold{overflow:hidden}
 main{position:relative;overflow-x:clip}
 /* handwriting. In the live version the canvas draws it, and this text stays for reading, selecting and tapping */
-.w{position:relative;display:inline-block;font:400 1em/1 var(--hand);white-space:nowrap}
+.w{position:relative;display:inline-block;font:400 1em/1 var(--hand);font-variant-ligatures:none;white-space:nowrap}
 .ink{position:absolute;pointer-events:none}.flat .ink{display:none}
 .gl .w,.gl .num{color:transparent}.gl .w::selection{color:transparent;background:rgba(169,198,216,.35)}
 .t{font-size:clamp(17px,1.42vw,23px);line-height:1.5}
@@ -58,30 +58,39 @@ main{position:relative;overflow-x:clip}
 .gl:not(.landed) :is(.logo,.intro){opacity:0}
 .intro{transition:opacity 1.6s .25s}
 
-.hero{position:relative;height:100vh;height:100svh;min-height:540px}
-.hero h1{--e:min(22.5vw,35svh);font-size:var(--e)}
-.hero .w{position:absolute}
-.hero .a{left:calc(var(--g) + 2vw);top:calc(49svh - var(--e)*1.18)}
-.hero .b{right:calc(var(--g) + 1vw);top:calc(49svh - var(--e)*.20)}
-.intro{position:absolute;left:var(--g);bottom:calc(clamp(30px,6svh,64px) + var(--sb));max-width:21em}
+/* --e is the size of "josh". It's as wide as the screen lets it, and everything else in here is measured from it. --b is the line it's written on */
+.hero{--e:min(34svh,29vw);--b:calc(46svh + var(--e)*.545);position:relative;height:100vh;height:100svh;min-height:320px}
+.hero h1{font-size:var(--e)}
+.hero h1 .w{position:absolute;left:calc(50vw - var(--e)*1.065)}
+.hero .a{font-size:.42em;word-spacing:-.03em;top:calc(var(--b) - var(--e)*1.515)}
+.hero .b{margin-left:.27em;top:calc(var(--b) - var(--e)*.918)}
+.intro{position:absolute;left:calc(50vw - var(--e)*.44);top:calc(var(--b) + var(--e)*.17);max-width:22em}
+
+/* there's more below. The drop itself is drawn on the canvas */
+.cue{position:absolute;z-index:2;left:50%;bottom:calc(clamp(14px,3svh,30px) + var(--sb));display:grid;justify-items:center;gap:6px;padding:8px 28px 6px;transform:translateX(-50%)}
+.cue .w{font-size:clamp(28px,2.2vw,46px)}
+.cue i{display:grid;place-items:center;width:clamp(62px,3.8vw,92px);aspect-ratio:1;border-radius:50%}
+.cue svg{width:44%;height:44%;fill:none;stroke:currentColor;stroke-width:2.7;stroke-linecap:round;stroke-linejoin:round}
+.gl .cue i{transform:scale(0)}.gl .cue:not(.on){pointer-events:none}
+.flat .cue i{background:radial-gradient(circle at 68% 74%,#fff,#c9dae4 46%,#8fb1c6);box-shadow:5px 8px 14px -3px rgba(10,15,25,.42),inset 3px 4px 8px -1px rgba(10,15,25,.36),inset -4px -5px 8px -1px #fff}
 
 /* everyone */
-#stage{position:relative;height:100vh;height:100svh;min-height:480px;overflow:hidden;color:var(--foam)}
+#stage{position:relative;height:100vh;height:100svh;min-height:300px;overflow:hidden;color:var(--foam)}
 .gl #stage .ink{opacity:0;transition:opacity .3s}.stage-on #stage .ink{opacity:1!important}
-#stage .u{position:absolute;left:14vw;top:11svh;font-size:min(5.4vw,11svh)}
-#stage .num{position:absolute;left:50%;top:47%;transform:translate(-50%,-50%);font:400 min(27.5vw,56svh)/1.1 var(--hand);white-space:nowrap}
-#stage .p{position:absolute;right:14vw;top:73svh;font-size:min(5.4vw,11svh)}
-#stage .each{position:absolute;left:14vw;top:calc(73svh + min(5.4vw,11svh)*.36);color:var(--ice)}
+#stage .u{position:absolute;left:13vw;top:8.5svh;font-size:min(5.2vw,9.2svh)}
+#stage .num{--tall:1;position:absolute;left:50%;top:46%;transform:translate(-50%,-50%) scaleY(var(--tall));font:400 min(21.5vw,40svh)/1 var(--hand);letter-spacing:.075em;margin-left:.037em;white-space:nowrap}
+#stage .p{position:absolute;right:13vw;top:71svh;font-size:min(5.2vw,9.2svh)}
+#stage .each{position:absolute;left:13vw;top:calc(71svh + min(5.2vw,9.2svh)*.42);color:var(--ice)}
 .gl #stage .each{opacity:0;transform:translateY(12px);transition:opacity .5s,transform .8s var(--ease)}.told #stage .each{opacity:1!important;transform:none!important;transition-duration:.9s!important}
 
 /* a project: its name, a line about it, and a big drop with the thing itself running inside. All of it is the link */
 .proj{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.18fr);align-items:center;gap:clamp(28px,4vw,80px);min-height:100svh;padding:9svh var(--g)}
 .proj .txt{padding-left:2vw}
-.proj h2{font-size:min(5vw,96px)}.proj .t{max-width:23em;margin:1.1em 0 0 3px}
+.proj h2{font-size:min(5vw,94px)}.proj .t{max-width:23em;margin:1.75em 0 0 3px}
 /* the second one faces the other way */
 .proj.spacion{grid-template-columns:minmax(0,1.18fr) minmax(0,1fr)}.proj.spacion .txt{order:2;padding-left:1vw}.proj.spacion .body{border-radius:47% 53% 52% 48%/53% 48% 52% 47%;animation-delay:-5s}
-.now{font-size:min(2.7vw,52px);line-height:1;margin-bottom:1em}
-.lens{position:relative;aspect-ratio:1.16;max-height:78svh;width:100%;justify-self:center;transition:transform .9s var(--ease)}
+.now{font-size:min(2.5vw,46px);line-height:1;margin-bottom:1.3em}
+.lens{position:relative;aspect-ratio:1.16;max-height:78svh;width:100%;justify-self:center;transition:transform .9s var(--ease);will-change:transform,scale}
 .body{position:absolute;inset:0;overflow:hidden;border-radius:54% 46% 48% 52% / 52% 47% 53% 48%;background:linear-gradient(150deg,#d3dcdf,#eef2f2 70%);box-shadow:26px 34px 60px -12px rgba(10,15,25,.34),8px 10px 18px rgba(10,15,25,.12);will-change:transform;animation:wob 9s ease-in-out infinite alternate}
 @keyframes wob{from{transform:rotate(-1.1deg) scale(1.008,.994)}to{transform:rotate(1.1deg) scale(.994,1.008)}}
 .body canvas{position:absolute;inset:0;width:100%;height:100%}
@@ -89,50 +98,56 @@ main{position:relative;overflow-x:clip}
 /* the water itself: dark where the lamp goes in, bright where it comes out, a window in the shine */
 .body::before{content:"";position:absolute;inset:0;z-index:2;border-radius:inherit;pointer-events:none;box-shadow:inset 18px 22px 44px -8px rgba(10,15,25,.42),inset 3px 4px 9px rgba(10,15,25,.30),inset -22px -26px 48px -10px rgba(255,255,255,.95),inset -3px -4px 8px rgba(255,255,255,.9)}
 .body::after{content:"";position:absolute;z-index:3;left:17%;top:11%;width:15%;height:8.5%;border-radius:46% 54% 40% 60%/60% 60% 40% 40%;background:linear-gradient(120deg,#fff,rgba(255,255,255,.55));transform:rotate(-27deg);opacity:.8;pointer-events:none}
-.go{position:absolute;z-index:4;right:0;bottom:1%;display:grid;place-items:center;width:clamp(96px,9.4vw,140px);aspect-ratio:1;border-radius:52% 48% 50% 50%/50% 52% 48% 50%;background:radial-gradient(circle at 66% 72%,#fff,var(--ice) 58%,#7fa5bc);box-shadow:10px 14px 26px -6px rgba(10,15,25,.42),inset 5px 7px 14px -3px rgba(10,15,25,.32),inset -6px -8px 14px -3px #fff;color:var(--ink);font:400 clamp(22px,2vw,31px)/1 var(--hand);transition:transform .6s var(--ease)}
+.go{position:absolute;z-index:4;right:0;bottom:1%;display:grid;place-items:center;width:clamp(100px,9.4vw,140px);aspect-ratio:1;border-radius:52% 48% 50% 50%/50% 52% 48% 50%;animation:beckon 3.8s 1s infinite;background:radial-gradient(circle at 66% 72%,#fff,var(--ice) 58%,#7fa5bc);box-shadow:10px 14px 26px -6px rgba(10,15,25,.42),inset 5px 7px 14px -3px rgba(10,15,25,.32),inset -6px -8px 14px -3px #fff;color:var(--ink);font:400 clamp(25px,2.1vw,34px)/1 var(--hand);transition:transform .7s var(--boing)}
+/* a drop never quite sits still */
+@keyframes beckon{0%,58%,100%{scale:1}66%{scale:1.09 .92}74%{scale:.94 1.07}82%{scale:1.04 .97}90%{scale:.985 1.012}}
 .go::after{content:"";position:absolute;left:22%;top:15%;width:20%;height:11%;border-radius:50%;background:#fff;transform:rotate(-30deg)}
 .say{position:absolute;z-index:4;left:50%;bottom:7.5%;transform:translateX(-50%);font-size:clamp(14px,1.1vw,17px);line-height:1;color:var(--ink);white-space:nowrap}.pincer .say{bottom:11%;font-size:clamp(14px,1.15vw,18px);font-weight:600;color:#fff;text-shadow:0 0 3px rgba(7,12,22,.8),0 1px 10px rgba(7,12,22,.8)}
 @media (hover:hover){.proj:hover .lens{transform:scale(1.022) rotate(-.6deg)}.proj:hover .go{transform:scale(1.12)}}
-.proj:active .lens{transform:scale(.985)}
+.proj:active .lens{transform:scale(.965);transition-duration:.16s}.proj:active .go{transform:scale(.88);transition-duration:.12s}
 
 /* links: every icon sits in its own drop */
-.more{display:flex;align-items:center;gap:.36em;width:max-content;margin:1svh calc(var(--g) + 4vw) 0 auto;font-size:clamp(40px,min(4.6vw,9svh),84px);line-height:1;height:1.42em}
+.more{display:flex;align-items:center;gap:.38em;width:max-content;margin:1svh calc(var(--g) + 4vw) 0 auto;font-size:clamp(40px,min(4.4vw,8.6svh),78px);line-height:1;height:1.5em}
 .links{padding:15svh var(--g) 0 calc(var(--g) + 10vw)}
-.links li{font-size:clamp(50px,min(6.4vw,11svh),112px);line-height:1}
-.links a{display:inline-flex;align-items:center;gap:.36em;height:1.42em}
-.ic{flex:none;position:relative;display:grid;place-items:center;width:.98em;height:.98em;border-radius:52% 48% 49% 51%/50% 53% 47% 50%;background:radial-gradient(circle at 68% 74%,#fff,#c9dae4 46%,#8fb1c6);box-shadow:.09em .13em .22em -.05em rgba(10,15,25,.42),inset .05em .07em .13em -.02em rgba(10,15,25,.36),inset -.06em -.08em .13em -.02em #fff;color:var(--ink);transition:transform .6s var(--ease),border-radius .6s var(--ease)}
+.links li{font-size:clamp(46px,min(5.6vw,10svh),98px);line-height:1}
+.links a{display:inline-flex;align-items:center;gap:.38em;height:1.62em}
+.ic{flex:none;position:relative;display:grid;place-items:center;width:1.12em;height:1.12em;border-radius:52% 48% 49% 51%/50% 53% 47% 50%;background:radial-gradient(circle at 68% 74%,#fff,#c9dae4 46%,#8fb1c6);box-shadow:.09em .13em .22em -.05em rgba(10,15,25,.42),inset .05em .07em .13em -.02em rgba(10,15,25,.36),inset -.06em -.08em .13em -.02em #fff;color:var(--ink);transition:transform .7s var(--boing),border-radius .6s var(--ease)}
+/* they land one after the other */
+.gl .ic{scale:0}.gl .seen .ic,.gl .seen.ic{animation:land .95s calc(var(--i,0)*.12s) both}
+@keyframes land{0%{scale:0}38%{scale:1.26 .84}56%{scale:.90 1.12}72%{scale:1.06 .96}86%{scale:.98 1.02}100%{scale:1}}
+.links li:nth-child(2){--i:1}.links li:nth-child(3){--i:2}.links li:nth-child(4){--i:3}.links li:nth-child(5){--i:4}
+.links a:active .ic,.more:active .ic{transform:scale(.80);transition-duration:.1s}
 .links li:nth-child(even) .ic{border-radius:48% 52% 52% 48%/52% 48% 52% 48%}
 .ic::after{content:"";position:absolute;left:21%;top:14%;width:21%;height:12%;border-radius:50%;background:#fff;transform:rotate(-32deg)}
-.ic svg{width:.42em;height:.42em}
-.links small{white-space:nowrap;font:400 clamp(16px,1.3vw,21px)/1 "Familjen Grotesk",system-ui,sans-serif;color:#4d6b7e;transition:opacity .5s,transform .8s var(--ease);padding-top:.5em}
+.ic svg{width:.48em;height:.48em}
+.links small{white-space:nowrap;font:400 clamp(16px,1.3vw,21px)/1 "Familjen Grotesk",system-ui,sans-serif;color:#4d6b7e;transition:opacity .5s,transform .8s var(--ease);padding-top:.7em}
 .sign{position:relative;height:60svh;min-height:360px}
-.sign .w{position:absolute;right:calc(var(--g) + 1vw);bottom:calc(15svh + var(--sb));font-size:min(5.8vw,13svh)}
+.sign .w{position:absolute;right:calc(var(--g) + 1vw);bottom:calc(15svh + var(--sb));font-size:min(5.6vw,12svh)}
 .sign small{position:absolute;left:var(--g);bottom:calc(34px + var(--sb));font-size:16px;line-height:1;color:#4d6b7e}
-@media (hover:hover){.links small{opacity:0;transform:translateX(-12px)}.links a:hover small,.links a:focus-visible small{opacity:1;transform:none}.links a:hover .ic,.links a:focus-visible .ic,.more:hover .ic,.more:focus-visible .ic{transform:scale(1.14);border-radius:46% 54% 55% 45%/55% 46% 54% 45%}}
+@media (hover:hover){.links small{opacity:0;transform:translateX(-12px)}.links a:hover small,.links a:focus-visible small{opacity:1;transform:none}.links a:hover .ic,.links a:focus-visible .ic,.more:hover .ic,.more:focus-visible .ic{transform:scale(1.18);border-radius:46% 54% 55% 45%/55% 46% 54% 45%}}
 
 @media (max-aspect-ratio:9/10){
   .logo{position:absolute}
-  .hero h1{--e:min(26.2vw,24svh)}
-  .hero .a{left:calc(var(--g) - 2px);top:25svh}
-  .hero .b{right:auto;left:calc(var(--g) - 2px);top:calc(25svh + var(--e)*1.22)}
-  .intro{right:var(--g);max-width:19em}
-  #stage .u{left:var(--g);top:20svh;font-size:min(11vw,9svh)}#stage .num{font-size:min(36vw,40svh);top:46%}
-  #stage .p{right:var(--g);top:60svh;font-size:min(11vw,9svh)}#stage .each{left:var(--g);top:75svh}
-  .proj{grid-template-columns:minmax(0,1fr);gap:5svh;min-height:0;padding:9svh var(--g)}
-  .proj.spacion{grid-template-columns:minmax(0,1fr)}.proj.spacion .txt{order:0;padding:0}.proj .txt{padding:0}.proj h2{font-size:min(11.2vw,96px)}.now{font-size:min(7.2vw,60px)}
+  .hero{--e:min(calc((100vw - 44px)/2.13),27svh);--b:calc(44svh + var(--e)*.545)}
+  .intro{left:calc(50vw - var(--e)*.42);max-width:calc(var(--e)*1.5)}
+  #stage .u{left:var(--g);top:19svh;font-size:min(10.4vw,8.4svh)}#stage .num{--tall:1.32;font-size:min(30vw,25svh);top:44.5%}
+  #stage .p{right:var(--g);top:61.5svh;font-size:min(10.4vw,8.4svh)}#stage .each{left:var(--g);top:calc(72svh)}
+  .proj{grid-template-columns:minmax(0,1fr);gap:5svh;min-height:0;padding:9svh var(--g)}.proj.pincer{padding-top:12svh}
+  .proj.spacion{grid-template-columns:minmax(0,1fr)}.proj.spacion .txt{order:0;padding:0}.proj .txt{padding:0}.proj h2{font-size:min(12vw,96px)}.now{font-size:min(7vw,58px)}
   .lens{width:calc(100% + 12px);margin-left:-6px;aspect-ratio:1.04}
-  .more{margin:0 0 0 var(--g);font-size:min(11.2vw,100px)}
+  .more{margin:0 0 0 var(--g);gap:.35em;font-size:min(9.4vw,84px)}
   .links{padding:9svh var(--g) 0}
-  .links li{font-size:min(11.2vw,100px)}
-  .links a{display:flex;height:1.72em;gap:.36em}.links small{margin-left:auto;font-size:clamp(13px,3.5vw,20px);padding-top:.7em}
-  .sign{height:44svh;min-height:290px}.sign .w{right:auto;left:var(--g);font-size:min(11vw,96px);bottom:15svh}
+  .links li{font-size:min(9.4vw,84px)}
+  .links a{display:flex;height:2.05em;gap:.35em}.links small{margin-left:auto;font-size:clamp(12px,3.4vw,20px);padding-top:.8em}
+  .sign{height:44svh;min-height:290px}.sign .w{right:auto;left:var(--g);font-size:min(10.6vw,92px);bottom:15svh}
 }
+@media (max-height:480px) and (min-aspect-ratio:9/10){.cue{left:auto;right:5vw;transform:none}#stage .cue{right:0;bottom:2px}#stage .each{display:none}}
 @media (max-width:760px){.t{font-size:clamp(17px,4.5vw,21px)}}
 /* leaving: the drop you clicked spreads over the page */
 .out{position:fixed;inset:0;z-index:70;background:var(--ice);clip-path:circle(0 at var(--ox,50%) var(--oy,50%));visibility:hidden}
 .leave .out{visibility:visible;clip-path:circle(150vmax at var(--ox,50%) var(--oy,50%));transition:clip-path .62s cubic-bezier(.6,0,.3,1)}
 /* the still version */
-.flat .hero{background:url("/drops/still.webp") 50% 50%/cover}.flat #stage{background:var(--ink)}.flat .logo{position:absolute}.flat .out,.flat .each{display:none}.flat .links small{opacity:1;transform:none}.flat .num{color:var(--ice)}
+.flat .hero{background:url("/drops/still.webp?v=2") 50% 50%/cover}.flat #stage{background:var(--ink)}.flat .logo{position:absolute}.flat .out,.flat .each,.flat #stage .cue{display:none}.flat .links small{opacity:1;transform:none}.flat .num{color:var(--ice)}.flat #stage .num{font-size:min(23vw,24svh)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -142,40 +157,42 @@ main{position:relative;overflow-x:clip}
 
 <main id="top">
   <section class="hero">
-    <h1><span class="w a" data-ink="hey" data-when="load" data-wait=".35" data-speed="5.4">hey,</span> <span class="w b" data-ink="josh" data-when="load" data-wait="1.15" data-speed="5.6">i'm josh</span></h1>
+    <h1><span class="w a" data-big data-when="load" data-wait=".3" data-speed="9">hey, i'm</span> <span class="w b" data-big data-drop="0" data-when="load" data-wait="1.15" data-speed="6.4">josh</span></h1>
     <p class="intro t">I build ML stuff, web tools and robot code.</p>
+    <a class="cue" href="#crowd"><span class="w" data-when="load" data-wait="2.1" data-speed="8">scroll</span><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4v15.5M5.6 13.2 12 19.6l6.4-6.4"/></svg></i></a>
   </section>
 
   <section class="crowd" id="crowd"><div id="stage">
-    <p><span class="w u" data-ink="usedby" data-speed="7">used by</span> <b class="num" id="num">3,525</b> <span class="w p" data-ink="people" data-speed="7">people</span></p>
+    <p><span class="w u" data-speed="7">used by</span> <b class="num" id="num">3,525</b> <span class="w p" data-speed="7">people</span></p>
     <p class="t each" id="each">Every drop is one of them.</p>
+    <a class="cue" href="#now" aria-label="Keep scrolling"><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4v15.5M5.6 13.2 12 19.6l6.4-6.4"/></svg></i></a>
   </div></section>
 
-  <a class="proj pincer" href="/pincerv2/">
-    <div class="txt"><p class="now"><span class="w" data-ink="now" data-speed="14">currently working on</span></p><h2><span class="w" data-ink="pincer" data-wait=".9" data-speed="9">Pincer V2</span></h2>
+  <a class="proj pincer" id="now" href="/pincerv2/">
+    <div class="txt"><p class="now"><span class="w" data-speed="14">currently working on</span></p><h2><span class="w" data-wait=".9" data-speed="9">Pincer V2</span></h2>
     <p class="t">Two drones keep a faster one from landing, with real drone physics and only what their own cameras see.</p></div>
     <div class="lens"><div class="body"><canvas data-demo="pincer" role="img" aria-label="Two drones, blue and green, keeping a faster red one away from a landing spot, above fields at dusk"></canvas></div><span class="say" aria-hidden="true"></span><span class="go">try it</span></div>
   </a>
 
   <a class="proj spacion" href="/spacion/">
-    <div class="txt"><h2><span class="w" data-ink="spacion" data-speed="9">Spacion</span></h2>
+    <div class="txt"><h2><span class="w" data-speed="9">Spacion</span></h2>
       <p class="t">Nine sensors, a sky full of birds, bad GPS and rain. One map of what's really flying.</p></div>
     <div class="lens"><div class="body"><canvas data-demo="spacion" role="img" aria-label="Five drones over hills drawn as contour lines, with lines from every sensor that can see them"></canvas></div><span class="say" aria-hidden="true"></span><span class="go">try it</span></div>
   </a>
 
-  <a class="more" href="https://joshkoppanalil.com/allproj/"><span class="ic"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M1 2.5A1.5 1.5 0 0 1 2.5 1h3A1.5 1.5 0 0 1 7 2.5v3A1.5 1.5 0 0 1 5.5 7h-3A1.5 1.5 0 0 1 1 5.5zm8 0A1.5 1.5 0 0 1 10.5 1h3A1.5 1.5 0 0 1 15 2.5v3A1.5 1.5 0 0 1 13.5 7h-3A1.5 1.5 0 0 1 9 5.5zm-8 8A1.5 1.5 0 0 1 2.5 9h3A1.5 1.5 0 0 1 7 10.5v3A1.5 1.5 0 0 1 5.5 15h-3A1.5 1.5 0 0 1 1 13.5zm8 0A1.5 1.5 0 0 1 10.5 9h3a1.5 1.5 0 0 1 1.5 1.5v3a1.5 1.5 0 0 1-1.5 1.5h-3A1.5 1.5 0 0 1 9 13.5z"/></svg></span><span class="w" data-ink="all" data-speed="9">All projects</span></a>
+  <a class="more" href="https://joshkoppanalil.com/allproj/"><span class="ic"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M1 2.5A1.5 1.5 0 0 1 2.5 1h3A1.5 1.5 0 0 1 7 2.5v3A1.5 1.5 0 0 1 5.5 7h-3A1.5 1.5 0 0 1 1 5.5zm8 0A1.5 1.5 0 0 1 10.5 1h3A1.5 1.5 0 0 1 15 2.5v3A1.5 1.5 0 0 1 13.5 7h-3A1.5 1.5 0 0 1 9 5.5zm-8 8A1.5 1.5 0 0 1 2.5 9h3A1.5 1.5 0 0 1 7 10.5v3A1.5 1.5 0 0 1 5.5 15h-3A1.5 1.5 0 0 1 1 13.5zm8 0A1.5 1.5 0 0 1 10.5 9h3a1.5 1.5 0 0 1 1.5 1.5v3a1.5 1.5 0 0 1-1.5 1.5h-3A1.5 1.5 0 0 1 9 13.5z"/></svg></span><span class="w" data-speed="9">All projects</span></a>
 
   <!-- icons: Bootstrap Icons, MIT License -->
   <nav class="links" id="links" aria-label="Links"><ul>
-      <li><a href="https://wa.me/" data-n="92880247371"><span class="ic"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M13.601 2.326A7.85 7.85 0 0 0 7.994 0C3.627 0 .068 3.558.064 7.926c0 1.399.366 2.76 1.057 3.965L0 16l4.204-1.102a7.9 7.9 0 0 0 3.79.965h.004c4.368 0 7.926-3.558 7.93-7.93A7.9 7.9 0 0 0 13.6 2.326zM7.994 14.521a6.6 6.6 0 0 1-3.356-.92l-.24-.144-2.494.654.666-2.433-.156-.251a6.56 6.56 0 0 1-1.007-3.505c0-3.626 2.957-6.584 6.591-6.584a6.56 6.56 0 0 1 4.66 1.931 6.56 6.56 0 0 1 1.928 4.66c-.004 3.639-2.961 6.592-6.592 6.592m3.615-4.934c-.197-.099-1.17-.578-1.353-.646-.182-.065-.315-.099-.445.099-.133.197-.513.646-.627.775-.114.133-.232.148-.43.05-.197-.1-.836-.308-1.592-.985-.59-.525-.985-1.175-1.103-1.372-.114-.198-.011-.304.088-.403.087-.088.197-.232.296-.346.1-.114.133-.198.198-.33.065-.134.034-.248-.015-.347-.05-.099-.445-1.076-.612-1.47-.16-.389-.323-.335-.445-.34-.114-.007-.247-.007-.38-.007a.73.73 0 0 0-.529.247c-.182.198-.691.677-.691 1.654s.71 1.916.81 2.049c.098.133 1.394 2.132 3.383 2.992.47.205.84.326 1.129.418.475.152.904.129 1.246.08.38-.058 1.171-.48 1.338-.943.164-.464.164-.86.114-.943-.049-.084-.182-.133-.38-.232"/></svg></span><span class="w" data-ink="whatsapp" data-wait="0.00" data-speed="9">WhatsApp</span><small>message me</small></a></li>
-      <li><a href="https://www.linkedin.com/in/joshkoppanalil"><span class="ic"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M0 1.146C0 .513.526 0 1.175 0h13.65C15.474 0 16 .513 16 1.146v13.708c0 .633-.526 1.146-1.175 1.146H1.175C.526 16 0 15.487 0 14.854zm4.943 12.248V6.169H2.542v7.225zm-1.2-8.212c.837 0 1.358-.554 1.358-1.248-.015-.709-.52-1.248-1.342-1.248S2.4 3.226 2.4 3.934c0 .694.521 1.248 1.327 1.248zm4.908 8.212V9.359c0-.216.016-.432.08-.586.173-.431.568-.878 1.232-.878.869 0 1.216.662 1.216 1.634v3.865h2.401V9.25c0-2.22-1.184-3.252-2.764-3.252-1.274 0-1.845.7-2.165 1.193v.025h-.016l.016-.025V6.169h-2.4c.03.678 0 7.225 0 7.225z"/></svg></span><span class="w" data-ink="linkedin" data-wait="0.12" data-speed="9">LinkedIn</span><small>joshkoppanalil</small></a></li>
-      <li><a href="https://github.com/joshkopp"><span class="ic"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"/></svg></span><span class="w" data-ink="github" data-wait="0.24" data-speed="9">GitHub</span><small>joshkopp</small></a></li>
-      <li><a href="mailto:josh@7josh.com"><span class="ic"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M0 4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2zm2-1a1 1 0 0 0-1 1v.217l7 4.2 7-4.2V4a1 1 0 0 0-1-1zm13 2.383-4.708 2.825L15 11.105zm-.034 6.876-5.64-3.471L8 9.583l-1.326-.795-5.64 3.47A1 1 0 0 0 2 13h12a1 1 0 0 0 .966-.741M1 11.105l4.708-2.897L1 5.383z"/></svg></span><span class="w" data-ink="email" data-wait="0.36" data-speed="9">Email</span><small>josh@7josh.com</small></a></li>
-      <li><a href="https://joshkoppanalil.com/"><span class="ic"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8m7.5-6.923c-.67.204-1.335.82-1.887 1.855q-.215.403-.395.872c.705.157 1.472.257 2.282.287zM4.249 3.539q.214-.577.481-1.078a7 7 0 0 1 .597-.933A7 7 0 0 0 3.051 3.05q.544.277 1.198.49zM3.509 7.5c.036-1.07.188-2.087.436-3.008a9 9 0 0 1-1.565-.667A6.96 6.96 0 0 0 1.018 7.5zm1.4-2.741a12.3 12.3 0 0 0-.4 2.741H7.5V5.091c-.91-.03-1.783-.145-2.591-.332M8.5 5.09V7.5h2.99a12.3 12.3 0 0 0-.399-2.741c-.808.187-1.681.301-2.591.332zM4.51 8.5c.035.987.176 1.914.399 2.741A13.6 13.6 0 0 1 7.5 10.91V8.5zm3.99 0v2.409c.91.03 1.783.145 2.591.332.223-.827.364-1.754.4-2.741zm-3.282 3.696q.18.469.395.872c.552 1.035 1.218 1.65 1.887 1.855V11.91c-.81.03-1.577.13-2.282.287zm.11 2.276a7 7 0 0 1-.598-.933 9 9 0 0 1-.481-1.079 8.4 8.4 0 0 0-1.198.49 7 7 0 0 0 2.276 1.522zm-1.383-2.964A13.4 13.4 0 0 1 3.508 8.5h-2.49a6.96 6.96 0 0 0 1.362 3.675c.47-.258.995-.482 1.565-.667m6.728 2.964a7 7 0 0 0 2.275-1.521 8.4 8.4 0 0 0-1.197-.49 9 9 0 0 1-.481 1.078 7 7 0 0 1-.597.933M8.5 11.909v3.014c.67-.204 1.335-.82 1.887-1.855q.216-.403.395-.872A12.6 12.6 0 0 0 8.5 11.91zm3.555-.401c.57.185 1.095.409 1.565.667A6.96 6.96 0 0 0 14.982 8.5h-2.49a13.4 13.4 0 0 1-.437 3.008M14.982 7.5a6.96 6.96 0 0 0-1.362-3.675c-.47.258-.995.482-1.565.667.248.92.4 1.938.437 3.008zM11.27 2.461q.266.502.482 1.078a8.4 8.4 0 0 0 1.196-.49 7 7 0 0 0-2.275-1.52c.218.283.418.597.597.932m-.488 1.343a8 8 0 0 0-.395-.872C9.835 1.897 9.17 1.282 8.5 1.077V4.09c.81-.03 1.577-.13 2.282-.287z"/></svg></span><span class="w" data-ink="portfolio" data-wait="0.48" data-speed="9">Portfolio</span><small>joshkoppanalil.com</small></a></li>
+      <li><a href="https://wa.me/" data-n="92880247371"><span class="ic"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M13.601 2.326A7.85 7.85 0 0 0 7.994 0C3.627 0 .068 3.558.064 7.926c0 1.399.366 2.76 1.057 3.965L0 16l4.204-1.102a7.9 7.9 0 0 0 3.79.965h.004c4.368 0 7.926-3.558 7.93-7.93A7.9 7.9 0 0 0 13.6 2.326zM7.994 14.521a6.6 6.6 0 0 1-3.356-.92l-.24-.144-2.494.654.666-2.433-.156-.251a6.56 6.56 0 0 1-1.007-3.505c0-3.626 2.957-6.584 6.591-6.584a6.56 6.56 0 0 1 4.66 1.931 6.56 6.56 0 0 1 1.928 4.66c-.004 3.639-2.961 6.592-6.592 6.592m3.615-4.934c-.197-.099-1.17-.578-1.353-.646-.182-.065-.315-.099-.445.099-.133.197-.513.646-.627.775-.114.133-.232.148-.43.05-.197-.1-.836-.308-1.592-.985-.59-.525-.985-1.175-1.103-1.372-.114-.198-.011-.304.088-.403.087-.088.197-.232.296-.346.1-.114.133-.198.198-.33.065-.134.034-.248-.015-.347-.05-.099-.445-1.076-.612-1.47-.16-.389-.323-.335-.445-.34-.114-.007-.247-.007-.38-.007a.73.73 0 0 0-.529.247c-.182.198-.691.677-.691 1.654s.71 1.916.81 2.049c.098.133 1.394 2.132 3.383 2.992.47.205.84.326 1.129.418.475.152.904.129 1.246.08.38-.058 1.171-.48 1.338-.943.164-.464.164-.86.114-.943-.049-.084-.182-.133-.38-.232"/></svg></span><span class="w" data-wait="0.00" data-speed="9">WhatsApp</span><small>message me</small></a></li>
+      <li><a href="https://www.linkedin.com/in/joshkoppanalil"><span class="ic"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M0 1.146C0 .513.526 0 1.175 0h13.65C15.474 0 16 .513 16 1.146v13.708c0 .633-.526 1.146-1.175 1.146H1.175C.526 16 0 15.487 0 14.854zm4.943 12.248V6.169H2.542v7.225zm-1.2-8.212c.837 0 1.358-.554 1.358-1.248-.015-.709-.52-1.248-1.342-1.248S2.4 3.226 2.4 3.934c0 .694.521 1.248 1.327 1.248zm4.908 8.212V9.359c0-.216.016-.432.08-.586.173-.431.568-.878 1.232-.878.869 0 1.216.662 1.216 1.634v3.865h2.401V9.25c0-2.22-1.184-3.252-2.764-3.252-1.274 0-1.845.7-2.165 1.193v.025h-.016l.016-.025V6.169h-2.4c.03.678 0 7.225 0 7.225z"/></svg></span><span class="w" data-wait="0.12" data-speed="9">LinkedIn</span><small>joshkoppanalil</small></a></li>
+      <li><a href="https://github.com/joshkopp"><span class="ic"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"/></svg></span><span class="w" data-wait="0.24" data-speed="9">GitHub</span><small>joshkopp</small></a></li>
+      <li><a href="mailto:josh@7josh.com"><span class="ic"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M0 4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2zm2-1a1 1 0 0 0-1 1v.217l7 4.2 7-4.2V4a1 1 0 0 0-1-1zm13 2.383-4.708 2.825L15 11.105zm-.034 6.876-5.64-3.471L8 9.583l-1.326-.795-5.64 3.47A1 1 0 0 0 2 13h12a1 1 0 0 0 .966-.741M1 11.105l4.708-2.897L1 5.383z"/></svg></span><span class="w" data-wait="0.36" data-speed="9">Email</span><small>josh@7josh.com</small></a></li>
+      <li><a href="https://joshkoppanalil.com/"><span class="ic"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8m7.5-6.923c-.67.204-1.335.82-1.887 1.855q-.215.403-.395.872c.705.157 1.472.257 2.282.287zM4.249 3.539q.214-.577.481-1.078a7 7 0 0 1 .597-.933A7 7 0 0 0 3.051 3.05q.544.277 1.198.49zM3.509 7.5c.036-1.07.188-2.087.436-3.008a9 9 0 0 1-1.565-.667A6.96 6.96 0 0 0 1.018 7.5zm1.4-2.741a12.3 12.3 0 0 0-.4 2.741H7.5V5.091c-.91-.03-1.783-.145-2.591-.332M8.5 5.09V7.5h2.99a12.3 12.3 0 0 0-.399-2.741c-.808.187-1.681.301-2.591.332zM4.51 8.5c.035.987.176 1.914.399 2.741A13.6 13.6 0 0 1 7.5 10.91V8.5zm3.99 0v2.409c.91.03 1.783.145 2.591.332.223-.827.364-1.754.4-2.741zm-3.282 3.696q.18.469.395.872c.552 1.035 1.218 1.65 1.887 1.855V11.91c-.81.03-1.577.13-2.282.287zm.11 2.276a7 7 0 0 1-.598-.933 9 9 0 0 1-.481-1.079 8.4 8.4 0 0 0-1.198.49 7 7 0 0 0 2.276 1.522zm-1.383-2.964A13.4 13.4 0 0 1 3.508 8.5h-2.49a6.96 6.96 0 0 0 1.362 3.675c.47-.258.995-.482 1.565-.667m6.728 2.964a7 7 0 0 0 2.275-1.521 8.4 8.4 0 0 0-1.197-.49 9 9 0 0 1-.481 1.078 7 7 0 0 1-.597.933M8.5 11.909v3.014c.67-.204 1.335-.82 1.887-1.855q.216-.403.395-.872A12.6 12.6 0 0 0 8.5 11.91zm3.555-.401c.57.185 1.095.409 1.565.667A6.96 6.96 0 0 0 14.982 8.5h-2.49a13.4 13.4 0 0 1-.437 3.008M14.982 7.5a6.96 6.96 0 0 0-1.362-3.675c-.47.258-.995.482-1.565.667.248.92.4 1.938.437 3.008zM11.27 2.461q.266.502.482 1.078a8.4 8.4 0 0 0 1.196-.49 7 7 0 0 0-2.275-1.52c.218.283.418.597.597.932m-.488 1.343a8 8 0 0 0-.395-.872C9.835 1.897 9.17 1.282 8.5 1.077V4.09c.81-.03 1.577-.13 2.282-.287z"/></svg></span><span class="w" data-wait="0.48" data-speed="9">Portfolio</span><small>joshkoppanalil.com</small></a></li>
     </ul></nav>
-  <footer class="sign"><small>© 2026 Josh Koppanalil</small><span class="w" data-ink="sign" data-speed="8" aria-hidden="true">Josh Koppanalil</span></footer>
+  <footer class="sign"><small>© 2026 Josh Koppanalil</small><span class="w" data-speed="8" aria-hidden="true" data-drop="13">Josh Koppanalil</span></footer>
 </main>
 <div class="out" aria-hidden="true"></div>
-<script type="module" src="/drops/page.js"></script>
+<script type="module" src="/drops/page.js?v=3"></script>
 </body>
 </html>

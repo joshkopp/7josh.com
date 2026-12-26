@@ -4,25 +4,30 @@ All my links in one place: [7josh.com](https://7josh.com).
 
 The logo is a 7 with a dot, which makes it a j. On the home page that dot is a drop of water, and drops run through everything:
 
-1. "hey, i'm josh" writes itself, and a drop falls in as the dot of the j.
-2. Scroll and that drop hits the page as ink and bursts into one drop for every person in the "used by" count. They gather into the number itself. The count is live: when somebody new opens the page, everybody else sees a drop fall in and the number go up.
+1. "hey, i'm josh" writes itself in wet ink, light runs over it, and a drop falls in as the dot of the j. "josh" is always as wide as the screen lets it. Under it a big drop gets heavy, lets a small one go and springs back, so everybody knows to scroll. Tapping it does the scrolling.
+2. Scroll and the drop on the j hits the page as ink and bursts into one drop for every person in the "used by" count. They gather into the number itself, and it's exactly that many. Every few seconds light runs through them, and touching the number sends a ring through it. The count is live: when somebody new opens the page, everybody else sees a drop fall in and the number go up.
 3. What I'm currently working on, **Pincer V2**, runs inside a big drop, and clicking anywhere on it opens it. The demo isn't made up: it plays back a real chase from `pincerv2/engine.js`, drawn by the same code. The other thing I'm working on, **Spacion**, is under it in a drop of its own, playing back a stretch of its real engine. Below them is a link to all my projects on [joshkoppanalil.com](https://joshkoppanalil.com/allproj/).
 4. Every link has its icon in a drop, and the last drop dots the i in the signature.
 
-Every colour is one of the logo's three (navy `#0a0f19`, ice `#a9c6d8`, foam `#e6e9e9`) or a shade between them. The handwriting is Nothing You Could Do, the plain text is Familjen Grotesk, Pincer V2 uses B612, which was made for cockpit screens, and Martian Mono is there for the other pages. All are SIL Open Font License and self-hosted in `/fonts`. The link icons are Bootstrap Icons (MIT License).
+The loose drops all over the page burst when you tap them, and everything soft leans a little when the page starts or stops moving.
+
+Every colour is one of the logo's three (navy `#0a0f19`, ice `#a9c6d8`, foam `#e6e9e9`) or a shade between them, except where light goes through water: there it comes apart into a rainbow (`hue` in `shaders.js`). The handwriting is Edu SA Hand, the plain text is Familjen Grotesk, Pincer V2 uses B612, which was made for cockpit screens, and Martian Mono is there for the other pages. All are SIL Open Font License and self-hosted in `/fonts`. The link icons are Bootstrap Icons (MIT License).
 
 Plain HTML, CSS and JavaScript with no build step and no libraries, hosted on GitHub Pages. In `drops/`:
 
 - `shaders.js` draws the page and the drops. Each drop is a lens that bends the page under it, with the light going in on one side and out on the other.
 - `app.js` runs the scenes: the drop with a job, the crowd, and the few on the page that sometimes get heavy and run.
-- `ink-words.js` writes the words, each into its own small picture in the page.
+- `ink-words.js` writes the words letter by letter, each word into its own small picture in the page.
+- `pack.js` fits everybody into the number. No drop overlaps another and none sticks out over the edge: big ones go in first, each touching the edge or a neighbour, then smaller and smaller ones fill the gaps until everyone has a place. It runs in a worker.
 - `demos.js` plays the demo from the recording in `demo-data.js` (made by `bake/pincer.mjs`), only while it's on screen. `demo-spacion.js` does the same for Spacion (`bake/spacion.mjs`).
 - `page.js` is the page around it: links, the "used by" count, moving around. The count is GoatCounter's visitors, accounts and YouTube subscribers, asked for again every minute. GoatCounter's total can be four hours old, so whoever walks in while the page is open is counted on top until it has caught up. That goes over a Supabase Realtime channel where everybody is just a random number.
-- `bake/ink.py` works out how each word is written. It finds the middle line of every letter, walks it like a pen would and saves when each bit of ink appears (`ink.webp`, `ink.js`).
+- `bake/ink.py` works out how each letter is written. It finds the middle line, walks it like a pen would and saves when each bit of ink appears and how thick it stands there, which is what lets it shine (`ink.webp`, `ink.js`). It takes the letters it needs from `index.html`, so after changing a handwritten word, run it again.
+
+`page.js`, the scripts it loads and `ink.webp` have a `?v=` behind their name. Change one of them and count it up everywhere, or browsers keep the old one for a while.
 
 The opening scenes are timed moves, not tied to how far you've scrolled. One push starts a scene, the page travels with it, and it always plays to the end. Everyone's path is a formula of time worked out on the GPU, so it's smooth at any refresh rate. Below the project, scrolling is left alone. The handwriting and the drops sit in the page itself, so nothing slides against anything else when you scroll.
 
-It lowers its own resolution to stay smooth and stops when the tab is hidden. With reduced motion or data saver on, or without WebGL2 or JavaScript, the same page shows as a still.
+It lowers its own resolution to stay smooth (not on a phone that's only saving power) and stops when the tab is hidden. With reduced motion or data saver on, or without WebGL2 or JavaScript, the same page shows as a still.
 
 ## Dot Runner
 
