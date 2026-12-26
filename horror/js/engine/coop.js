@@ -43,12 +43,12 @@ export class Coop extends MP {
   }
   ev_up(k, i) { const m = this.mates[k]; m.sos = false; this.at('good', m, { v: .5, ref: 5 }); if (!m.me) { this.hud.toast(i === k ? `${m.name} got loose` : `${this.mates[i].me ? 'You\u2019ve' : this.mates[i].name + ' has'} got ${m.name} back`); return; } this.letgo(); const P = this.P, a = this.mates[i]; P.tied = P.hidden = false; P.on = true; P.freeze = false; P.lit = this.lt0 ?? true; if (i !== k) { const d = Math.hypot(a.x - P.x, a.z - P.z) || 1; P.x += (a.x - P.x) / d * .5; P.z += (a.z - P.z) / d * .5; P.y = a.y; } this.hd = null; this.hud.meter('held', null); this.say(i === k ? 'You got loose.' : `${a.name} got you back.`, 2.4); this.onFreed?.(); }
   ev_lost(i) { const m = this.mates[i]; m.sos = false; m.out = true; if (m.me) { this.say('Nobody came.', 3); this.hud.meter('held', null); } else this.hud.toast(`Too late for ${m.name}`); this.sfx('groan', { v: .6, ui: true }); }
-  letgo() { const p = this.hug, k = this.keep; this.hug = this.keep = null; if (!p || !k) return; p.fps = k.fps; p.a.jaw = k.jaw || 0; p.a.k = 0; p.snap = false; p.anim = k.anim; this.scare = this.scareLight = null; fx.flash = 0; if (this.spareL) this.spareL.intensity = 0; }
+  letgo() { const p = this.hug, k = this.keep; this.hug = this.keep = null; if (!p || !k) return; p.fps = k.fps; p.a.jaw = k.jaw || 0; p.a.k = 0; p.snap = false; p.anim = k.anim; this.lunge = this.scareLight = null; fx.flash = 0; if (this.spareL) this.spareL.intensity = 0; }
   /* one for each friend, wherever they've been left */
   helpers(o = {}) { for (const m of this.mates) if (!m.me) m.hk = this.P.add({ x: 0, y: -99, z: 0, r: o.r || 2.4, wide: .6, pri: 2, hold: this.holdT, label: () => this.fetch(m.name), can: () => this.free && !!this.S.d[m.i] && !this.S.d[m.i].g, use: () => this.act('fetch', m.i) }); }
 
   /* ---- every frame ---- */
-  tick(dt) { super.tick(dt); if (this.over || this.gone) return; const h = this.hd; if (h && h.t < 1.05) { this.scare?.(dt); this.scareLight?.(dt); } }
+  tick(dt) { super.tick(dt); if (this.over || this.gone) return; const h = this.hd; if (h && h.t < 1.05) { this.lunge?.(dt); this.scareLight?.(dt); } }
   sync(dt) {
     for (const m of this.mates) { if (m.safe > 0) m.safe -= dt; if (m.cutT > 0) m.cutT -= dt; const d = this.S.d[m.i]; if (m.me) continue; m.an = d ? this.heldAs : null; m.nolight = !!d; if (m.torch) m.torch.visible = !d; m.hide = m.hidden && !d; if (d) { m.sp = 0; m.x = d.x; m.z = d.z; m.y = d.y; m.yaw = d.r; m.cr = 0; if (m.hk) { const q = this.hook?.(m, d); [m.hk.x, m.hk.y, m.hk.z] = q || [d.x, d.y + .9, d.z]; } } }
     super.sync(dt); if (this.host && !this.over && !this.lone) this.keepTime(dt); this.held(dt);

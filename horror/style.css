@@ -127,7 +127,7 @@ input{-webkit-user-select:text;user-select:text}
 .slip h2.t{font:800 34px/1.08 var(--t);color:var(--pi)}
 .slip p{margin:0 0 12px}.slip .hook{font-size:22px;font-weight:700;line-height:1.24;margin-bottom:14px;text-wrap:pretty}
 .slip ul{margin:0 0 14px;padding:0;list-style:none}.slip .how li{position:relative;padding-left:26px;margin-bottom:7px}
-.slip .pals{margin:0 0 14px;padding:9px 13px 10px;border-radius:3px;background:color-mix(in srgb,var(--ps) 30%,transparent);line-height:1.34}.pals b{font-weight:800}
+.pals{margin:0 0 14px;padding:10px 13px 11px;border-radius:3px;background:color-mix(in srgb,var(--ps) 30%,transparent)}.slip .pals p{margin:0;line-height:1.34}.pals b{font-weight:800}.pals button{display:block;min-height:44px;margin-top:9px;padding:8px 17px 9px;border-radius:3px;background:var(--pi);color:var(--pp);font:700 18px/1.2 var(--t);cursor:pointer}
 .how li::before{content:"";position:absolute;left:0;top:.62em;width:16px;height:3px;border-radius:1px;background:currentColor;opacity:.55}.how li::after{content:"";position:absolute;left:12px;top:.62em;margin-top:-2px;width:8px;height:7px;border-radius:4px;background:var(--po)}
 .keys{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0 0 14px;font-size:17px}.keys div{display:flex;gap:7px;align-items:baseline}.keys dt{font-weight:800;border-bottom:2px solid currentColor;line-height:1.1}.keys dd{margin:0}
 .slip .best{font-weight:650}
