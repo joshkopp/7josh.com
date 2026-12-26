@@ -2,7 +2,7 @@
 import { G } from './core.js';
 
 export const I = { mx: 0, my: 0, lx: 0, ly: 0, run: false, crouch: false, use: false, px: 0, py: 0, sx: 0, sy: 0, down: false, mode: 'none', locked: false, sens: 1, invert: false, keys: new Set(), hit: new Set(), btn: {}, wheel: 0, last: 'kb' };
-const MAP = { KeyE: 'use', KeyF: 'light', ShiftLeft: 'run', ShiftRight: 'run', KeyC: 'crouch', ControlLeft: 'crouch', Space: 'jump', KeyQ: 'alt', KeyR: 'alt2', Tab: 'tab', KeyG: 'drop', KeyT: 'chat', Digit1: '1', Digit2: '2', Digit3: '3', Digit4: '4', Digit5: '5', Digit6: '6', Digit7: '7', Digit8: '8', Digit9: '9' };
+const MAP = { KeyE: 'use', KeyF: 'light', ShiftLeft: 'run', ShiftRight: 'run', KeyC: 'crouch', ControlLeft: 'crouch', Space: 'jump', KeyQ: 'alt', KeyR: 'alt2', Tab: 'tab', KeyG: 'drop', KeyT: 'chat', KeyV: 'mic', KeyX: 'point', KeyB: 'move', Digit1: '1', Digit2: '2', Digit3: '3', Digit4: '4', Digit5: '5', Digit6: '6', Digit7: '7', Digit8: '8', Digit9: '9' };
 let el, onPause = () => {}, stick = null, look = null, ox = 0, oy = 0, drag = null, uiRoot, stickEl, nubEl, btnWrap;
 const taps = []; I.taps = taps;
 const typing = () => /INPUT|TEXTAREA/.test(document.activeElement?.tagName || '');

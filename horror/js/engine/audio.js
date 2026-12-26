@@ -3,7 +3,7 @@ import { G, clamp } from './core.js';
 
 const SR = 32000, R = Math.random, PI2 = Math.PI * 2;
 export const A = { ctx: null, on: true, vol: .9, bufs: new Map(), loops: new Set(), space: '', heartRate: 0 };
-let master, comp, dry, wet, conv, uiBus, tens, heartT = 0, evs = [], amb = [];
+let master, comp, dry, wet, conv, uiBus, bed, talk, talkW, tens, heartT = 0, evs = [], amb = [], stillT = 0;
 
 /* ---------- small DSP kit ---------- */
 const nz = () => R() * 2 - 1;
@@ -109,6 +109,7 @@ export function unlock() {
     const C = window.AudioContext || window.webkitAudioContext; if (!C) return; try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { } A.ctx = new C({ latencyHint: 'interactive' }); const c = A.ctx;
     master = c.createGain(); master.gain.value = A.on ? A.vol : 0; comp = c.createDynamicsCompressor(); comp.threshold.value = -15; comp.ratio.value = 5; comp.attack.value = .004; comp.release.value = .2; master.connect(comp); comp.connect(c.destination);
     dry = c.createGain(); dry.connect(master); wet = c.createGain(); wet.gain.value = .35; conv = c.createConvolver(); wet.connect(conv); conv.connect(master); uiBus = c.createGain(); uiBus.connect(master); space('room');
+    /* the background gets its own fader, so it can drop out from under you. so do other people */ bed = c.createGain(); bed.connect(dry); { const w = c.createGain(); w.gain.value = .3; bed.connect(w); w.connect(wet); } talk = c.createGain(); talk.connect(master); talkW = c.createGain(); talkW.gain.value = .5; talkW.connect(wet);
     /* tension: a low drone that is always there and a sour chord that comes in with it */
     tens = { lo: c.createGain(), hi: c.createGain(), f: c.createBiquadFilter() }; tens.lo.gain.value = 0; tens.hi.gain.value = 0; tens.f.type = 'lowpass'; tens.f.frequency.value = 700; tens.lo.connect(master); tens.hi.connect(tens.f); tens.f.connect(master);
     const l1 = c.createBiquadFilter(); l1.type = 'lowpass'; l1.frequency.value = 130; l1.connect(tens.lo); for (const [f, ty, g] of [[41.2, 'sawtooth', .5], [41.65, 'sawtooth', .5], [61.9, 'triangle', .35], [20.6, 'sine', .5]]) { const o = c.createOscillator(), k = c.createGain(); o.type = ty; o.frequency.value = f; k.gain.value = g; o.connect(k); k.connect(l1); o.start(); }
@@ -127,20 +128,24 @@ export function sfx(name, o = {}) {
   const none = { stop() { }, set() { }, pos() { }, rate() { }, lp() { } }; if (!A.ctx || G.silent) return none; const b = o.buf || buf(name); if (!b) return none; const c = A.ctx, t = c.currentTime + (o.delay || 0), s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = !!o.loop; s.playbackRate.value = (o.rate || 1) * (o.loop || o.exact ? 1 : .96 + R() * .08); let v = o.v ?? 1; g.gain.value = o.fade ? 0 : v; if (o.fade) g.gain.linearRampToValueAtTime(v, t + o.fade); let last = s, f = null, p = null;
   if (o.lp || o.occ) { f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = o.lp || 20000; last.connect(f); last = f; } if (o.hp) { const h = c.createBiquadFilter(); h.type = 'highpass'; h.frequency.value = o.hp; last.connect(h); last = h; }
   last.connect(g); last = g; if (o.x != null) { p = c.createPanner(); p.panningModel = o.hrtf ? 'HRTF' : 'equalpower'; p.distanceModel = 'inverse'; p.refDistance = o.ref || 1.6; p.rolloffFactor = o.roll || 1.3; p.maxDistance = 90; setP(p, o.x, o.y ?? 1, o.z); last.connect(p); last = p; } else if (o.pan) { const q = c.createStereoPanner ? c.createStereoPanner() : null; if (q) { q.pan.value = o.pan; last.connect(q); last = q; } }
-  last.connect(o.ui ? uiBus : dry); if (!o.ui && o.wet !== 0) { const w = c.createGain(); w.gain.value = o.wet ?? 1; last.connect(w); w.connect(wet); }
+  last.connect(o.ui ? uiBus : o.bed ? bed : dry); if (!o.ui && !o.bed && o.wet !== 0) { const w = c.createGain(); w.gain.value = o.wet ?? 1; last.connect(w); w.connect(wet); }
   s.start(t, o.loop ? R() * b.duration : 0); const h = { s, g, name, stop(d = .15) { try { g.gain.cancelScheduledValues(c.currentTime); g.gain.setTargetAtTime(0, c.currentTime, d / 3 + .001); s.stop(c.currentTime + d * 1.6 + .05); } catch (e) { } A.loops.delete(h); }, set(v2, k = .08) { g.gain.setTargetAtTime(v2, c.currentTime, k); }, pos(x, y, z) { p && setP(p, x, y, z); }, rate(r) { s.playbackRate.setTargetAtTime(r, c.currentTime, .05); }, lp(v2) { f && f.frequency.setTargetAtTime(v2, c.currentTime, .08); } }; if (o.loop) A.loops.add(h); s.onended = () => { A.loops.delete(h); try { last.disconnect(); } catch (e) { } }; return h;
 }
 const setP = (p, x, y, z) => { if (p.positionX) { p.positionX.value = x; p.positionY.value = y; p.positionZ.value = z; } else p.setPosition(x, y, z); };
 export const ui = (n, v = .5, rate = 1) => sfx(n, { v, ui: true, wet: 0, rate });
 
 /* background: loops that run, and things that happen now and then somewhere around you */
-export function ambience(o = {}) { A.last = o; amb.forEach(h => h.stop(1)); amb = (o.loops || []).map(([n, v, r]) => sfx(n, { loop: true, v, fade: 1.5, rate: r || 1, wet: .3 })); evs = (o.events || []).map(([n, a, b, v, r]) => ({ n, a, b, v, r, t: a + R() * (b - a) })); if (o.space) space(o.space); A.base = o.drone ?? .12; tension(0); return amb; }
+export function ambience(o = {}) { A.last = o; amb.forEach(h => h.stop(1)); amb = (o.loops || []).map(([n, v, r]) => sfx(n, { loop: true, v, fade: 1.5, rate: r || 1, bed: true })); evs = (o.events || []).map(([n, a, b, v, r]) => ({ n, a, b, v, r, t: a + R() * (b - a) })); if (o.space) space(o.space); A.base = o.drone ?? .12; tension(0); return amb; }
 export function ambVol(i, v) { amb[i]?.set(v, .4); }
-export function tension(x) { A.tense = clamp(x); if (!tens) return; const t = A.ctx.currentTime, k = G.silent ? 0 : 1; tens.lo.gain.setTargetAtTime((A.base * .5 + x * .16) * k, t, .4); tens.hi.gain.setTargetAtTime(x * x * .2 * k, t, .25); tens.f.frequency.setTargetAtTime(420 + x * 2100, t, .3); }
+export function tension(x) { A.tense = clamp(x); if (!tens) return; const t = A.ctx.currentTime, k = G.silent ? 0 : stillT > 0 ? .05 : 1; tens.lo.gain.setTargetAtTime((A.base * .5 + x * .16) * k, t, .4); tens.hi.gain.setTargetAtTime(x * x * .2 * k, t, .25); tens.f.frequency.setTargetAtTime(420 + x * 2100, t, .3); }
+/* everything in the background stops for a moment. nothing good comes after that */
+export function still(sec = 2.4, to = .03) { stillT = sec; if (!bed) return; const t = A.ctx.currentTime; bed.gain.cancelScheduledValues(t); bed.gain.setTargetAtTime(to, t, .12); bed.gain.setTargetAtTime(1, t + sec, .9); }
+/* where other people's voices plug in */
+export const graph = () => A.ctx ? { ctx: A.ctx, talk, talkW } : null;
 export function quiet() { A.last = null; amb.forEach(h => h.stop(.4)); amb = []; evs = []; [...A.loops].forEach(h => h.stop(.25)); A.base = 0; A.heartRate = 0; tension(0); }
 export function tickAudio(dt) {
   if (!A.ctx) return; const L = A.ctx.listener, c = G.cam, e = c.matrixWorld.elements; if (L.positionX) { L.positionX.value = e[12]; L.positionY.value = e[13]; L.positionZ.value = e[14]; L.forwardX.value = -e[8]; L.forwardY.value = -e[9]; L.forwardZ.value = -e[10]; L.upX.value = e[4]; L.upY.value = e[5]; L.upZ.value = e[6]; } else { L.setPosition(e[12], e[13], e[14]); L.setOrientation(-e[8], -e[9], -e[10], e[4], e[5], e[6]); }
-  if (G.paused) return; for (const v of evs) if ((v.t -= dt) < 0) { v.t = v.a + R() * (v.b - v.a); const a = R() * PI2, d = 5 + R() * 9; sfx(v.n, { v: v.v, x: e[12] + Math.cos(a) * d, y: e[13] + R() * 2 - .5, z: e[14] + Math.sin(a) * d, rate: v.r || 1 }); }
+  if (G.paused) return; if (stillT > 0) stillT -= dt; else for (const v of evs) if ((v.t -= dt) < 0) { v.t = v.a + R() * (v.b - v.a); const a = R() * PI2, d = 5 + R() * 9; sfx(v.n, { v: v.v, x: e[12] + Math.cos(a) * d, y: e[13] + R() * 2 - .5, z: e[14] + Math.sin(a) * d, rate: v.r || 1 }); }
   const hr = Math.max(A.heartRate, A.tense > .35 ? 62 + A.tense * 70 : 0); if (hr > 0) { heartT -= dt; if (heartT <= 0) { heartT = 60 / hr; sfx('heart', { v: clamp((hr - 55) / 70, .12, .9), ui: true }); } }
 }
 

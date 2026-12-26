@@ -19,7 +19,7 @@ export class Game {
   async build() { } update() { } late() { }
   level(o) { return this.L = new Level({ r: mulberry(5), ...o }); }
   player(o) { this.P = new Player(this.L, o); if (this.L.doors.length && !o?.nodoors) for (const d of this.L.doors) if (!d.noUse) this.P.door(d, o?.doors || {}); return this.P; }
-  cast(spec, o = {}) { const p = new Puppet(spec, o); G.scene.add(p.g); this.puppets.push(p); return p; }
+  cast(spec, o = {}) { const p = new Puppet(spec, o); G.scene.add(p.g); this.puppets.push(p); if (this.rules?.heads) for (const k of ['head', 'neck']) p.b[k].scale.setScalar(k === 'head' ? 1.75 : 1.12); return p; }
   uncast(p) { const i = this.puppets.indexOf(p); if (i >= 0) this.puppets.splice(i, 1); p.dispose(); }
   after(t, fn) { const k = { t, fn }; this.timers.push(k); return k; } every(t, fn) { const k = { t, fn, e: t }; this.timers.push(k); return k; } cancel(k) { const i = this.timers.indexOf(k); if (i >= 0) this.timers.splice(i, 1); }
   goal(t) { this.hud.goal(t); } say(t, s, w) { this.hud.say(t, s, w); } hint(t, s) { this.hud.hint(t, s); }
@@ -32,8 +32,10 @@ export class Game {
   }
   strayTick() { const P = this.P; if (!P || this.over) return; for (let i = this.stray.length - 1; i >= 0; i--) { const s = this.stray[i], d = Math.hypot(s.x - P.x, s.z - P.z); s.s.material.opacity = (.32 + .3 * Math.sin(G.t * 2.6 + s.k)) * (s.see ? 1 : clamp(1.5 - d / 14)); s.s.scale.setScalar(s.see ? .2 + d * .022 : .3); if (d < .95 && Math.abs(s.y - (P.y || 0)) < 1.2 && !P.freeze) { s.g.removeFromParent(); this.stray.splice(i, 1); this.earn(1, this.stray.length ? `A loose match. ${this.stray.length} more somewhere` : 'That\u2019s all the loose matches'); } } }
   /* second strike: once a night the match relights, and whatever had you lets go */
-  spared(o) { if (this.net || this.spent || !charm('second') || this.mercy(o) === false) return false; this.spent = true; if (this.P) this.P.freeze = false; this.keepGoing = false; A.sfx('strike', { v: 1, ui: true }); fx.flash = .7; fx.flashC = [1, .7, .35]; G.shake = 1.2; this.dread = .2; this.say('Second strike. That was your only one.', 3); return true; }
+  spared(o) { if ((this.net && !this.lone) || this.spent || !charm('second') || this.mercy(o) === false) return false; this.spent = true; if (this.P) this.P.freeze = false; this.keepGoing = false; A.sfx('strike', { v: 1, ui: true }); fx.flash = .7; fx.flashC = [1, .7, .35]; G.shake = 1.2; this.dread = .2; this.say('Second strike. That was your only one.', 3); return true; }
   mercy() { if (!this.hunters.length && !this.statues?.length) return false; for (const h of [...this.hunters, ...(this.statues || [])]) h.banish(this.P); }
+  /* you got away with something. two of these a night pay out */
+  close(t, why) { if (this.over || this.gone) return; A.sfx('breath', { v: .5, ui: true }); if ((this.calls = (this.calls || 0) + 1) <= 2) this.earn(1, why); }
   /* where it's coming from, for the cold neck charm */
   danger() { let b = null, d = 15; for (const h of [...this.hunters, ...(this.statues || [])]) { if (h.off || h.pup && !h.pup.g.visible) continue; const q = Math.hypot(h.x - this.P.x, h.z - this.P.z) + Math.abs(h.y - (this.P.y || 0)) * 2; if (q < d) { d = q; b = h; } } return b && { x: b.x, z: b.z, k: 1 - d / 15 }; }
   sfx(n, o) { return A.sfx(n, o); } at(n, p, o = {}) { return A.sfx(n, { x: p.x, y: p.y ?? 1, z: p.z, ...o }); }
@@ -47,8 +49,11 @@ export class Game {
   /* caught. if there is a puppet it gets right in your face first */
   lose(o = {}) {
     if (this.over || this.spared(o)) return; this.over = 'lose'; this.P && (this.P.freeze = true); this.keepGoing = false; const p = o.by; A.sfx('sting', { v: .95, ui: true }); if (o.sound !== null) A.sfx(o.sound || 'shriek', { v: .7, ui: true }); G.shake = 1.6; fx.flash = .25;
-    if (p) { p.g.visible = true; p.fps = 24; p.anim = o.anim || 'attack'; p.a.k = 1; p.a.jaw = o.jaw ?? 1; p.sp = 0; p.look = null; p.snap = true; p.g.scale.setScalar(1); const c = G.cam, f = new T.Vector3(0, 0, -1).applyQuaternion(c.quaternion); f.y = 0; f.normalize(); const face = p.p.J.head[1] + .1 * p.h / 1.72, tm = { t: 0 }; if (!p.g.parent) G.scene.add(p.g); p.g.parent !== G.scene && G.scene.attach(p.g); this.scare = dt => { tm.t += dt; const k = Math.min(1, tm.t / .16), d = lerp(1.7, o.near ?? .5, 1 - Math.pow(1 - k, 3)); p.g.position.set(c.position.x + f.x * d, c.position.y - face - (o.drop ?? .02) + Math.sin(tm.t * 50) * .012, c.position.z + f.z * d); p.g.rotation.set(0, Math.atan2(-f.x, -f.z) + Math.sin(tm.t * 37) * .05, 0); c.rotation.x = damp(c.rotation.x, 0, 14, dt); p.a.jaw = 1 + Math.sin(tm.t * 40) * .2; }; const kl = o.noLight ? null : this.faceLight(); this.scareLight = dt => { fx.flash = Math.max(0, fx.flash - dt * 2.4); if (this.P) { this.P.lit = false; if (this.P.light) this.P.light.intensity *= .3; } if (kl) { kl.position.set(c.position.x + f.x * .06 - f.z * .1, c.position.y - .3, c.position.z + f.z * .06 + f.x * .1); kl.color.set(o.light || '#ffdcb8'); kl.intensity = (o.lightK ?? .85) * (.8 + Math.random() * .4); } }; }
-    this.sh.after(p ? 1050 : o.wait ?? 700, () => this.sh.end(false, { time: this.time, ...o }));
+    this.face(o); this.sh.after(p ? 1050 : o.wait ?? 700, () => this.sh.end(false, { time: this.time, ...o }));
+  }
+  /* it's right in front of you */
+  face(o = {}) {
+    const p = o.by; if (p) { p.g.visible = true; p.fps = 24; p.anim = o.anim || 'attack'; p.a.k = 1; p.a.jaw = o.jaw ?? 1; p.sp = 0; p.look = null; p.snap = true; p.g.scale.setScalar(1); const c = G.cam, f = new T.Vector3(0, 0, -1).applyQuaternion(c.quaternion); f.y = 0; f.normalize(); const face = p.p.J.head[1] + .1 * p.h / 1.72, tm = { t: 0 }; if (!p.g.parent) G.scene.add(p.g); p.g.parent !== G.scene && G.scene.attach(p.g); this.scare = dt => { tm.t += dt; const k = Math.min(1, tm.t / .16), d = lerp(1.7, o.near ?? .5, 1 - Math.pow(1 - k, 3)); p.g.position.set(c.position.x + f.x * d, c.position.y - face - (o.drop ?? .02) + Math.sin(tm.t * 50) * .012, c.position.z + f.z * d); p.g.rotation.set(0, Math.atan2(-f.x, -f.z) + Math.sin(tm.t * 37) * .05, 0); c.rotation.x = damp(c.rotation.x, 0, 14, dt); p.a.jaw = 1 + Math.sin(tm.t * 40) * .2; }; const kl = o.noLight ? null : this.faceLight(); this.scareLight = dt => { fx.flash = Math.max(0, fx.flash - dt * 2.4); if (this.P) { this.P.lit = false; if (this.P.light) this.P.light.intensity *= .3; } if (kl) { kl.position.set(c.position.x + f.x * .06 - f.z * .1, c.position.y - .3, c.position.z + f.z * .06 + f.x * .1); kl.color.set(o.light || '#ffdcb8'); kl.intensity = (o.lightK ?? .85) * (.8 + Math.random() * .4); } }; }
   }
   faceLight() { return this.P?.pl || this.spareL; }
   /* a spare light so death never recompiles the shaders mid scare */

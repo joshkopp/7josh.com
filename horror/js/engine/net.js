@@ -1,8 +1,8 @@
 /* rooms. supabase carries the first few notes between players, then everyone talks straight to whoever made the room */
 const SB = 'nvfxdzxdlizznrknmunl.supabase.co', KEY = 'sb_publishable_exrSq3la18u98vwYxoddFQ_YDQoYBnC';
 const LOCAL = new URLSearchParams(location.search).get('net') === 'local', NORTC = new URLSearchParams(location.search).has('nortc');
-const ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }], AZ = 'BCDFGHJKLMNPQRSTVWXZ';
-export const VER = 2, newCode = () => Array.from({ length: 4 }, () => AZ[Math.floor(Math.random() * AZ.length)]).join(''), cleanCode = s => (s || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
+export const ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }], AZ = 'BCDFGHJKLMNPQRSTVWXZ';
+export const VER = 3, newCode = () => Array.from({ length: 4 }, () => AZ[Math.floor(Math.random() * AZ.length)]).join(''), cleanCode = s => (s || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
 const rid = () => Math.random().toString(36).slice(2, 10), now = () => performance.now() / 1000;
 
 /* both of these just shout to everyone on the same topic */
@@ -55,15 +55,19 @@ export class Room {
     } else { if (k === 'ok' && this.state === 'open') { this.state = 'room'; this.hid = f; this.info = d.info; this.busy = d.busy; const p = new Peer(this, f); this.peers.set(f, p); p.rtc(true); this.fire('ready'); return; } if (k === 'no' && this.state === 'open') { this.state = 'no'; this.fire('bad', d); return; } if (k === 'ok') return; }
     const p = this.peers.get(f); if (!p) { if (k === 'd' || k === 'rtc') this.sig(f, 'lost', 0); return; } if (k === 'rtc') p.note(d); else if (k === 'd') p.take(d); else if (k === 'bye') this.lose(f, 'left'); else if (k === 'lost' && !this.host) this.lose(f, 'lost');
   }
-  pump() { const t = now(); for (const [id, p] of this.peers) { p.pump(t); if (t - p.heard > 14) this.lose(id, 'lost'); } }
+  pump() { const t = now(), gap = t - (this.lp || t); this.lp = t; /* if this machine was the one that stalled, that's nobody else's fault */ for (const [id, p] of this.peers) { if (gap > 1.2) p.heard += gap; p.pump(t); if (t - p.heard > (this.slow ? 60 : 14)) this.lose(id, 'lost'); } }
   lose(id, why) { const p = this.peers.get(id); if (!p) return; p.close(); this.peers.delete(id); if (this.host) { this.names.delete(id); this.fire('left', id); this.list(); } else this.fire('bad', why === 'left' ? 'hostleft' : 'lost'); }
-  list() { const l = [...this.names].map(([id, name]) => ({ id, name })); this.people = l; this.all('who', l); this.fire('who', l); }
-  hear(p, k, d, fast) { if (k === 'who' && !this.host) { this.people = d; this.names = new Map(d.map(x => [x.id, x.name])); } this.fire(k, d, p.id, fast); }
+  list() { const l = [...this.names].map(([id, name]) => ({ id, name })); this.people = l; this.all('who', l); this.crowd?.(l); this.fire('who', l); }
+  hear(p, k, d, fast) {
+    /* notes from one guest to another go by way of the host */ if (k === 'via' && this.host) { if (d[0] === this.me) this.fire(d[1], d[2], p.id); else this.to(d[0], 'from', [p.id, d[1], d[2]]); return; } if (k === 'from' && !this.host) { this.fire(d[1], d[2], d[0]); return; }
+    if (k === 'who' && !this.host) { this.people = d; this.names = new Map(d.map(x => [x.id, x.name])); this.crowd?.(d); } this.fire(k, d, p.id, fast);
+  }
+  whisper(id, k, d) { if (id === this.me) return; if (this.host) this.to(id, k, d); else if (id === this.hid) this.up(k, d); else this.up('via', [id, k, d]); }
   fire(k, ...a) { const f = this.on[k]; if (f) f(...a); }
   to(id, k, d) { this.peers.get(id)?.send(k, d); } all(k, d) { for (const p of this.peers.values()) p.send(k, d); } up(k, d) { this.peers.get(this.hid)?.send(k, d); }
   fastAll(k, d) { for (const p of this.peers.values()) p.fast(k, d); } fastUp(k, d) { this.peers.get(this.hid)?.fast(k, d); }
   get direct() { return [...this.peers.values()].every(p => p.up); }
-  close() { if (this.dead) return; this.sig(null, 'bye', 0); this.dead = true; clearInterval(this.iv); clearTimeout(this.tm); removeEventListener('pagehide', this.bye); for (const p of this.peers.values()) p.close(); setTimeout(() => this.wire.close(), 80); }
+  close() { if (this.dead) return; this.sig(null, 'bye', 0); this.dead = true; clearInterval(this.iv); clearTimeout(this.tm); this.onClose?.(); removeEventListener('pagehide', this.bye); for (const p of this.peers.values()) p.close(); setTimeout(() => this.wire.close(), 80); }
 }
 
 /* who is sitting where for one game. room is null when it's just you */
