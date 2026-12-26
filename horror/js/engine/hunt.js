@@ -42,7 +42,7 @@ export class Stalker extends Walker {
 export class Director {
   constructor(game, o = {}) { Object.assign(this, { game, t: 0, calm: 0, rest: 6, heat: [], quiet: 32, far: 12, skill: 0, off: 0 }, o); game.dir = this; }
   tick(dt) {
-    const g = this.game, H = (g.hunters || []).filter(h => h.hear && !h.off && !h.free), who = g.prey ? g.prey() : [g.P]; this.t += dt; this.skill = clamp(Math.floor(this.t / 80) + (g.night > 2 ? 1 : 0), 0, 3); if (!H.length || !who.length) return;
+    const g = this.game, H = (g.hunters || []).filter(h => h.hear && !h.off && !h.free), who = g.prey ? g.prey() : g.alive ? g.alive().filter(m => !g.busy?.(m)) : [g.P]; this.t += dt; this.skill = clamp(Math.floor(this.t / 80) + (g.night > 2 ? 1 : 0), 0, 3); if (!H.length || !who.length) return;
     let top = 0, near = 1e9, chase = false; for (const p of who) { const i = p.i ?? 0; let a = -.03; for (const h of H) { const d = Math.hypot(p.x - h.x, p.z - h.z) + Math.abs((p.y || 0) - h.y) * 2; near = Math.min(near, d); if (h.st === 'chase') { chase = true; if (h.prey === p) a = .085; } else if (d < 5) a = Math.max(a, .055); else if (d < 9) a = Math.max(a, .02); } this.heat[i] = clamp((this.heat[i] || 0) + a * dt, 0, 1.2); top = Math.max(top, this.heat[i]); }
     if (this.rest > 0) { this.rest -= dt; return; } if (top >= 1 && !chase) { this.rest = 15 + Math.random() * 10; this.heat = this.heat.map(h => h * .35); this.calm = 0; for (const h of H) h.leave(this.rest); return; }
     this.calm = near > this.far && !chase ? this.calm + dt : Math.max(0, this.calm - dt * .5); if (this.calm > this.quiet * (1 - this.skill * .12)) { this.calm = 0; this.hint(who, H); }
