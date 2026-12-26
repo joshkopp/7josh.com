@@ -89,7 +89,7 @@ How many reds get through with A and B at 45 m/s, the same reds in the same twel
 
 When the two don't work together, at 55 m/s 84% get past the first Pincer and 6.4% past V2. With no habits learned the doors stay just about shut as well (2.1 ± 0.9% get in), but they catch red less often: 16% fly until their battery is empty, instead of 0.3%. It takes about 50 ms of computing for a second in the sky, so a twentieth of one laptop core.
 
-Red's own pilot isn't the only one that tries. `learn/lab/gaunt.mjs` sends in fourteen kinds of nasty ones: some that know where A and B are and think two moves ahead, some that dive in from above, some that hover just over the grass and then bolt, and some that fly out of sight and come in from behind. @gaunt@
+Red's own pilot isn't the only one that tries. `learn/lab/gaunt.mjs` sends in fourteen kinds of nasty ones: some that know where A and B are and think two moves ahead, some that dive in from above, some that hover just over the grass and then bolt, and some that fly out of sight and come in from behind. Of 1,680 of those 2 got in.
 
 <!-- /race -->
 
@@ -102,7 +102,7 @@ In the settings you can send three or six reds at once. That's a lot harder, and
 | 3 | 65.4 ± 2.0% | **9.7 ± 1.0%** |
 | 6 | 72.9 ± 1.4% | **27.5 ± 1.2%** |
 
-If both of them had a camera on every red all the time, it would be @eyes3@ and @eyes6@. So most of what still gets in does because nobody was looking, and that's what they mind the most with more than one up:
+If both of them had a camera on every red all the time, it would be 3.9 ± 0.8% and 13.5 ± 1.4%. So most of what still gets in does because nobody was looking, and that's what they mind the most with more than one up:
 
 - **Every red out of sight is 56 guesses of its own.** They're told when one takes off, so they also know how near it can be by now at the very best.
 - **A look has a price.** Not knowing where a red is costs something every second, and more the sooner it could be in. Looking at one they know starts that clock again, looking where one might be may find it, and whatever isn't in the picture gets older. Each of them takes the look that saves the most per second, there and back again.
@@ -159,12 +159,12 @@ Does learning like this help? You can't measure that on real people beforehand, 
 
 | what they know about people | landed | ran out of battery |
 | --- | --- | --- |
-| common sense only | 3.3 ± 1.2% | 13% |
-| and 12 flights by all kinds | 4.6 ± 1.3% | 11% |
-| and 60 flights by all kinds | 2.5 ± 1.0% | 13% |
-| and six flights by the same pilot | 2.5 ± 1.0% | 12% |
+| common sense only | 1 of 288 | 19% |
+| and 12 flights by all kinds | 2 of 288 | 19% |
+| and 60 flights by all kinds | 1 of 288 | 20% |
+| and six flights by the same pilot | 0 of 288 | 19% |
 
-So not in a way that shows: with so few getting through at all, the four rows are the same within the error. What does get better is the guessing, and for the simulated ones it's about 2.3 times better than chance. Whether it matters against real people is something only real flights can tell.
+So not in a way that shows, because hardly anybody gets through to begin with. What does get better is the guessing: the first twelve flights they guessed 2.7 times better than chance, the next 48 it was 3.4 times. Whether it matters against real people is something only real flights can tell.
 
 ### The files
 
