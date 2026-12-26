@@ -7,7 +7,7 @@ import { canvasTex } from './mats.js';
 import * as A from './audio.js';
 
 /* close, but look at the name */
-const nearly = n => { const c = [...n]; if (c.length < 3) return n + n.slice(-1); const i = 1 + (n.length * 7 % Math.max(1, c.length - 2)); if (c[i] !== c[i + 1] && c[i + 1]) [c[i], c[i + 1]] = [c[i + 1], c[i]]; else c.splice(i, 0, c[i]); return c.join(''); };
+export const nearly = n => { const c = [...n]; if (c.length < 3) return n + n.slice(-1); const i = 1 + (n.length * 7 % Math.max(1, c.length - 2)); if (c[i] !== c[i + 1] && c[i + 1]) [c[i], c[i + 1]] = [c[i + 1], c[i]]; else c.splice(i, 0, c[i]); return c.join(''); };
 export class Double {
   /* o: spec(i) for the clothes, step sound, first/gap in seconds, how many times a night */
   constructor(g, o = {}) {

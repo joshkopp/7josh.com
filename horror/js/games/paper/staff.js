@@ -8,8 +8,8 @@ import { clay } from '../../engine/sculpt.js';
 import { POSES } from '../../engine/people.js';
 import { SEAT, BZ } from './room.js';
 
-const FL = { page: 1, air: 2, lean: 8, move: 16, stare: 32, floor: 64, under: 128 };
-export { FL };
+const FL = { page: 1, air: 2, lean: 8, move: 16, stare: 32, floor: 64, under: 128, wall: 256 }, COR = [3.3, -4.0];
+export { FL, COR };
 POSES.board = (s, k) => { k.arm(0, 2.0 + Math.sin(s.t * 7) * .16 * (s.a.k ?? 1), .1 + Math.sin(s.t * 4.3) * .28 * (s.a.k ?? 1), .5); k.arm(1, .1, .2, 1.7); k.leg(1, .02, .03, .04); k.leg(0, -.03, .03, .04); };
 POSES.loom = (s, k) => { const b = s.a.bend || 0, w = clamp(s.sp / .8); k.arm(0, -.5, .02, .75); k.arm(1, -.5, .02, .75); const f = s.phase; k.leg(1, Math.sin(f) * .42 * w, Math.max(0, -Math.cos(f)) * .7 * w, .1); k.leg(0, -Math.sin(f) * .42 * w, Math.max(0, Math.cos(f)) * .7 * w, .1); k.set('spine', b * .55, 0, 0); s.set('head', b * .25, 0, Math.sin(s.t * .9) * .06); };
 const seatOf = i => [SEAT[i][0], SEAT[i][1] + .62];
@@ -20,7 +20,7 @@ const whose = (g, live, not) => { const o = live.filter(m => m.i !== not); if (!
 class Longstaff {
   third = [0, 1, 2, 3];
   who = 'Miss Longstaff'; voice = [210, 'whisper'];
-  say = { look: 'Eyes on your own paper.', air: 'Paper on the desk.', write: 'Pencil down when I look.', lean: 'Sit up.', me: 'Don\u2019t look at me.', still: 'Sit still.', gone: 'Why is this chair empty?', floor: 'What are you doing down there?', ball: 'Who threw that?' };
+  say = { look: 'Eyes on your own paper.', air: 'Paper on the desk.', write: 'Pencil down when I look.', lean: 'Sit up.', me: 'Don\u2019t look at me.', still: 'Sit still.', gone: 'Why is this chair empty?', floor: 'What are you doing down there?', ball: 'Who threw that?', talk: 'No talking.', hush: 'Who is that talking?' };
   tip = 'She stops writing about a second before she turns. When the chalk goes quiet, look down.';
   constructor(g) { this.g = g; this.s0 = { ph: 'write', g: -1 }; this.h = { t: 9, v: [], in: 0 }; }
   async build(step, a, b) {
@@ -38,12 +38,14 @@ class Longstaff {
     else { const m = g.mates[s.g]; if (m && !g.S.out[m.i]) { h.in += dt; if (h.in > .62) { const w = m.fl & FL.floor ? 'gone' : g.broke(m); if (w) { g.caught(m, w, this); h.t = 1.6; h.in = -9; } } if (h.in > .4) { const [x, z] = seatOf(s.g); for (const c of live) if (c !== m && c.fl & FL.floor && !(c.fl & FL.under) && Math.hypot(c.x - x, c.z - z) < 1.3) { g.caught(c, 'floor', this); h.t = 1.4; h.in = -9; } } } if (h.t <= 0) { if (h.v.length) { s.g = h.v.shift(); h.t = lerp(1.5, 1.1, pr); h.in = 0; } else { s.ph = 'write'; s.g = -1; h.t = lerp(9, 5.2, pr) + Math.random() * 5; } } }
   }
   alert(m) { const s = this.s, h = this.h; if (s.ph === 'look' && s.g === m.i) return; s.ph = 'look'; s.g = m.i; h.v = []; h.t = 1.7; h.in = -.25; }
-  near(m) { const s = this.s; return s.ph === 'look' ? s.g === m.i ? 1 : .8 : s.ph === 'stop' ? .7 : 0; }
+  /* somebody in the corner has made a noise. off she goes to have a look at them */
+  lure(i) { const s = this.s, h = this.h; s.ph = 'look'; s.g = i; h.v = []; h.t = 3.4; h.in = 0; h.fk = 0; }
+  near(m) { const s = this.s; if (s.ph === 'look' && this.g.S.out[s.g]) return .1; return s.ph === 'look' ? s.g === m.i ? 1 : .8 : s.ph === 'stop' ? .7 : 0; }
   draw(dt, on) {
-    if (!on) return; const g = this.g, s = this.s, ph = s.ph, lk = ph === 'look' && s.g >= 0, t = g.mates[s.g], hp = this.hp, H1 = this.h1 ||= new T.Vector3(), L1 = this.l1 ||= new T.Vector3(); if (lk && t) { const [x, z] = SEAT[t.i]; H1.set(x * .78, 1.72, z - .72); L1.set(x, 1.02, z + .5); } else if (ph === 'stop') { H1.set(-.6, 2.0, BZ + .5); L1.set(0, 1.2, 2); } else { H1.set(-.6 + Math.sin(G.t * 4.3) * .02, 1.86, BZ + .26); L1.set(-.3 + Math.sin(G.t * 1.7) * .4, 1.7, BZ - .8); } const sp = lk ? 6.5 : 4; for (const k of ['x', 'y', 'z']) { hp[k] = damp(hp[k], H1[k], sp, dt); this.hl[k] = damp(this.hl[k], L1[k], sp + 2, dt); } const hd = this.hd; hd.position.copy(hp); hd.up.set(Math.sin(G.t * .8) * .12, 1, 0); hd.lookAt(this.hl); for (const y of this.ey) y.rotation.set(Math.sin(G.t * 2.3) * .05, Math.sin(G.t * 3.1) * .12, 0); this.neck();
+    if (!on) return; const g = this.g, s = this.s, ph = s.ph, lk = ph === 'look' && s.g >= 0, t = g.mates[s.g], hp = this.hp, H1 = this.h1 ||= new T.Vector3(), L1 = this.l1 ||= new T.Vector3(); if (lk && t && g.S.out[t.i]) { H1.set(COR[0] - .62, 1.6, COR[1] + .5); L1.set(COR[0], 1.5, COR[1]); } else if (lk && t) { const [x, z] = SEAT[t.i]; H1.set(x * .78, 1.72, z - .72); L1.set(x, 1.02, z + .5); } else if (ph === 'stop') { H1.set(-.6, 2.0, BZ + .5); L1.set(0, 1.2, 2); } else { H1.set(-.6 + Math.sin(G.t * 4.3) * .02, 1.86, BZ + .26); L1.set(-.3 + Math.sin(G.t * 1.7) * .4, 1.7, BZ - .8); } const sp = lk ? 6.5 : 4; for (const k of ['x', 'y', 'z']) { hp[k] = damp(hp[k], H1[k], sp, dt); this.hl[k] = damp(this.hl[k], L1[k], sp + 2, dt); } const hd = this.hd; hd.position.copy(hp); hd.up.set(Math.sin(G.t * .8) * .12, 1, 0); hd.lookAt(this.hl); for (const y of this.ey) y.rotation.set(Math.sin(G.t * 2.3) * .05, Math.sin(G.t * 3.1) * .12, 0); this.neck();
     const wr = ph === 'write'; this.tb.a.k = wr ? 1 : 0; this.tb.anim = 'board'; if (wr && (this.ct = (this.ct || 0) - dt) < 0) { this.ct = .22 + Math.random() * .5; g.at('chalk', { x: -.4, y: 1.6, z: BZ }, { v: .8, ref: 3 }); } if (ph !== this.lp) { if (ph === 'stop') g.at('creak', { x: -.4, y: 1.8, z: BZ }, { v: .9, rate: .7, ref: 4 }); if (ph === 'look') g.at('groan', { x: 0, y: 2, z: -2 }, { v: .3, rate: 1.8 }); this.lp = ph; }
   }
-  fear(e) { const s = this.s, d = Math.hypot(this.hp.x - e[0], this.hp.z - e[2]); return s.ph === 'look' ? clamp(1.25 - d / 4.5) : s.ph === 'stop' ? .4 : 0; }
+  fear(e) { const s = this.s, d = Math.hypot(this.hp.x - e[0], this.hp.z - e[2]); if (s.ph === 'look' && this.g.S.out[s.g]) return .12; return s.ph === 'look' ? clamp(1.25 - d / 4.5) : s.ph === 'stop' ? .4 : 0; }
 }
 
 /* ------------------------------------------------ a body that walks the aisles. used by two of them */
@@ -62,7 +64,7 @@ class Walk {
 class Pounds {
   third = [0, 1, 3];
   who = 'Mr. Pound'; voice = [105, 'whisper'];
-  say = { look: 'Is that your paper?', air: 'We both saw that.', write: 'Pencil down.', lean: 'Sit up straight.', me: 'Look down, please.', still: 'Stop fidgeting.', gone: 'There was a child here.', floor: 'Is that a child on the floor?', ball: 'Litter.' };
+  say = { look: 'Is that your paper?', air: 'We both saw that.', write: 'Pencil down.', lean: 'Sit up straight.', me: 'Look down, please.', still: 'Stop fidgeting.', gone: 'There was a child here.', floor: 'Is that a child on the floor?', ball: 'Litter.', talk: 'No talking. Either of you.', hush: 'We can hear somebody.' };
   tip = 'There are two of them. The one behind you shows up in the mirror over the board, and his shoes squeak.';
   constructor(g) { this.g = g; this.s0 = { a: 0, c: 0, b: -1 }; this.h = { t: 6, see: 0 }; this.w = new Walk({ x: AX, z: BACK, max: .95 }); }
   get s() { return this.g.S.w.pair; }
@@ -83,6 +85,7 @@ class Pounds {
     w.max = lerp(.9, 1.25, pr) * g.brisk; const there = w.tick(dt); if (there) { w.wait -= dt; const m = g.mates[s.b]; if (m && s.b >= 0 && m.fl & FL.floor && w.wait < 1 && !g.S.out[m.i]) { g.caught(m, 'gone', this); w.wait = 0; } if (w.wait <= 0) { const n = whose(g, live, s.b); if (n) { s.b = n.i; w.beside(n.i); w.wait = 1.5 + Math.random() * 1.1; } } }
     let v = null; for (const m of live) { if (m.fl & FL.under || !w.sees(m, m.fl & FL.floor ? 1.9 : 2.05, .9)) continue; const q = m.fl & FL.floor ? 'floor' : g.broke(m); if (q) { v = [m, q]; if (!m.bot) break; } } h.see = v ? h.see + dt : Math.max(0, h.see - dt * 2); if (v && h.see > .6) { h.see = -1.8; g.caught(v[0], v[1], this); }
   }
+  lure() { const s = this.s, w = this.w; s.a = 0; this.h.t = 6; s.b = -1; w.to(2.2, FRONT); w.face = COR; w.wait = 3; }
   alert(m) { const s = this.s, h = this.h; s.a = 2; s.c = Math.sign(SEAT[m.i][0]); h.t = 1.7; h.in = -.1; s.b = m.i; this.w.beside(m.i); this.w.wait = 1.6; }
   near(m) { const s = this.s, w = this.g.host ? this.w : this.n, d = Math.hypot(w.x - m.x, w.z - m.z), a = Math.abs(angDiff(w.yaw, Math.atan2(m.x - w.x, m.z - w.z))); return Math.max(s.a && Math.sign(SEAT[m.i][0]) === s.c ? s.a === 2 ? 1 : .7 : 0, d < 3.3 && a < 1.35 ? clamp(1.45 - d / 3.3) : 0, s.b === m.i && d < 1.9 ? .8 : 0); }
   draw(dt, on) {
@@ -97,7 +100,7 @@ class Pounds {
 class Supply {
   third = [0, 1, 3];
   who = 'The supply teacher'; voice = [150, 'whisper'];
-  say = { look: 'I\u2019m right here.', air: 'Put that down.', write: 'Stop writing.', lean: 'Careful. You nearly touched me.', me: 'You\u2019re looking straight at me.', still: 'Keep still.', gone: 'I was talking to this one.', floor: 'You crawled between my feet.', ball: 'I caught it.' };
+  say = { look: 'I\u2019m right here.', air: 'Put that down.', write: 'Stop writing.', lean: 'Careful. You nearly touched me.', me: 'You\u2019re looking straight at me.', still: 'Keep still.', gone: 'I was talking to this one.', floor: 'You crawled between my feet.', ball: 'I caught it.', talk: 'I was listening.', hush: 'Is somebody talking to me?' };
   tip = 'You can\u2019t see him. You can see his footprints in the chalk dust, and the cane when he taps it on a desk.';
   constructor(g) { this.g = g; this.s0 = { b: -1, tap: 0, wr: 1 }; this.h = { see: 0, wr: 6 }; this.w = new Walk({ x: -AX, z: FRONT, max: .95 }); this.pr = []; }
   get s() { return this.g.S.w.unseen; }
@@ -112,6 +115,7 @@ class Supply {
     const there = w.tick(dt); s.tap = there && s.b >= 0 && w.wait > .25 && !h.sly ? 1 : 0; if (there) { w.wait -= dt; const m = g.mates[s.b]; if (m && s.b >= 0 && m.fl & FL.floor && w.wait < .9 && !g.S.out[m.i]) { g.caught(m, 'gone', this); w.wait = 0; } if (w.wait <= 0) { if (Math.random() < .2) { s.b = -1; w.to(-AX, FRONT); w.face = null; h.go = 1; w.wait = .1; if (Math.abs(w.x + AX) < .1 && Math.abs(w.z - FRONT) < .1) { s.wr = 1; h.wr = 3 + Math.random() * 4; } } else { const n = whose(g, live, s.b); if (n) { s.b = n.i; w.beside(n.i); h.sly = g.hard > .6 && Math.random() < .3; w.wait = 1.4 + Math.random() * 1.8; } } } }
     let v = null; for (const m of live) { if (m.fl & FL.under || !w.sees(m, m.fl & FL.floor ? 1.4 : 1.6, 1.05)) continue; const q = m.fl & FL.floor ? 'floor' : g.broke(m); if (q) { v = [m, q]; if (!m.bot) break; } } h.see = v ? h.see + dt : Math.max(0, h.see - dt * 2); if (v && h.see > .6) { h.see = -1.9; g.caught(v[0], v[1], this); }
   }
+  lure() { const s = this.s, w = this.w; s.wr = 0; s.b = -1; w.to(2.2, FRONT); w.face = COR; w.wait = 3; }
   alert(m) { const s = this.s; s.wr = 0; s.b = m.i; this.w.beside(m.i); this.w.wait = 1.8; this.w.max = 1.7; }
   near(m) { const s = this.s; if (s.wr) return 0; const w = this.g.host ? this.w : this.n, d = Math.hypot(w.x - m.x, w.z - m.z), a = Math.abs(angDiff(w.yaw, Math.atan2(m.x - w.x, m.z - w.z))); return Math.max(d < 2.4 && a < 1.45 ? clamp(1.4 - d / 2.4) : 0, s.b === m.i && d < 2 ? .8 : 0); }
   draw(dt, on) {
@@ -127,7 +131,7 @@ class Supply {
 class Tack {
   third = [1];
   who = 'Maestro Tack'; voice = [80, 'whisper'];
-  say = { look: 'You came in early.', air: 'That is not sheet music.', write: 'Rest means rest.', lean: 'Posture.', me: 'Eyes down. Count.', still: 'You are not in time.', gone: 'We are missing a voice.', floor: 'There is a mouse in the percussion.', ball: 'Wrong note.' };
+  say = { look: 'You came in early.', air: 'That is not sheet music.', write: 'Rest means rest.', lean: 'Posture.', me: 'Eyes down. Count.', still: 'You are not in time.', gone: 'We are missing a voice.', floor: 'There is a mouse in the percussion.', ball: 'Wrong note.', talk: 'That was not your solo.', hush: 'Somebody is flat.' };
   tip = 'His light swings back and forth in time. Cheat between the beats, and use the rests.';
   constructor(g) { this.g = g; this.s0 = { rest: 0, bpm: 28, hold: -1 }; this.h = { p: 0, n: 0, t: 0 }; this.x = -.3; this.z = BZ + .95; this.ctl = { x: this.x, y: 0, z: this.z, yaw: 0, sp: 0 }; }
   get s() { return this.g.S.w.tack; }
@@ -138,13 +142,14 @@ class Tack {
   }
   show(v) { this.b.g.visible = this.hd.visible = v; this.lt.intensity = 0; if (!v) torchFog.uTorchC.value.set(0, 0, 0); }
   reset() { Object.assign(this.s, { rest: 0, bpm: 30, hold: -1 }); this.h = { p: 0, n: 0, t: 0 }; }
-  ang(m) { const [x, z] = m.fl & FL.floor ? [m.x, m.z] : [SEAT[m.i][0], SEAT[m.i][1] + .4]; return Math.atan2(x - this.x, z - this.z); }
+  lure(i) { this.s.rest = 0; this.s.hold = i; this.h.t = 3; }
+  ang(m) { const [x, z] = this.g.S.out[m.i] ? COR : m.fl & FL.floor ? [m.x, m.z] : [SEAT[m.i][0], SEAT[m.i][1] + .4]; return Math.atan2(x - this.x, z - this.z); }
   host(dt, live, pr) {
     const g = this.g, s = this.s, h = this.h; if (s.hold >= 0) { h.t -= dt; const m = g.mates[s.hold]; if (m) this.n.ex[0] = damp(this.n.ex[0], this.ang(m), 12, dt); if (h.t <= 0) s.hold = -1; } else if (s.rest) { h.t -= dt; this.n.ex[0] = damp(this.n.ex[0], 0, 8, dt); if (h.t <= 0) { s.rest = 0; h.n = 0; h.p = 0; s.bpm = Math.round(lerp(28, 58, clamp(pr * .8 + g.hard * .25 + (Math.random() - .5) * .4))); } } else { const o = Math.floor(h.p); h.p += dt * s.bpm / 60; this.n.ex[0] = Math.sin(h.p * Math.PI) * .62; if (Math.floor(h.p) !== o && ++h.n >= 5 + Math.floor(Math.random() * 3)) { s.rest = 1; h.t = lerp(3.4, 2.3, pr); } }
     if (s.rest) return; const a = this.n.ex[0]; for (const m of live) { h[m.i] = Math.max(0, h[m.i] || 0); if (m.fl & FL.under) continue; const lit = Math.abs(angDiff(a, this.ang(m))) < (m.fl & FL.floor ? .13 : .165), w = lit && (m.fl & FL.floor ? 'floor' : g.broke(m)); h[m.i] = w ? h[m.i] + dt : 0; if (w && h[m.i] > (m.bot ? .45 : .3)) { h[m.i] = -2; s.hold = m.i; h.t = 1.4; g.caught(m, w, this); break; } }
   }
   alert(m) { this.s.rest = 0; this.s.hold = m.i; this.h.t = 2.2; }
-  near(m) { const s = this.s; if (s.rest) return 0; if (s.hold === m.i) return 1; const d = angDiff(this.n.ex[0] || 0, this.ang(m)), v = this.v || 0; if (Math.abs(d) < .175) return 1; /* on its way round to you */ return d * v > 0 && (Math.abs(d) - .165) / Math.max(.05, Math.abs(v)) < .75 ? .7 : 0; }
+  near(m) { const s = this.s; if (s.rest || (s.hold >= 0 && this.g.S.out[s.hold])) return 0; if (s.hold === m.i) return 1; const d = angDiff(this.n.ex[0] || 0, this.ang(m)), v = this.v || 0; if (Math.abs(d) < .175) return 1; /* on its way round to you */ return d * v > 0 && (Math.abs(d) - .165) / Math.max(.05, Math.abs(v)) < .75 ? .7 : 0; }
   draw(dt, on) {
     if (!on) return; const g = this.g, s = this.s, a0 = this.a || 0, a = this.a = damp(a0, this.n.ex[0] || 0, 24, dt), b = this.b; this.v = damp(this.v || 0, (a - a0) / Math.max(dt, .001), 14, dt); b.anim = 'idle'; b.over = (q, k) => { k.arm(0, .1, .25, 1.6); k.arm(1, .1, .25, 1.6); }; b.pos(this.x, this.z, 0, 0); this.hd.position.set(this.x, 1.6, this.z + .02); this.hd.rotation.y = a * .35; this.arm.rotation.z = -a * 1.15; const k = this.lk1 = damp(this.lk1 ?? 1, s.rest ? 0 : 1, 9, dt); this.eyeM.emissiveIntensity = .3 + k * 6;
     const l = this.lt, y = 1.86; l.position.set(this.x + Math.sin(a) * .2, y, this.z + .2); l.target.position.set(this.x + Math.sin(a) * 6, .2, this.z + Math.cos(a) * 6); l.target.updateMatrixWorld(); l.intensity = 95 * k; const u = torchFog, d = this.dv ||= new T.Vector3(); u.uTorchP.value.copy(l.position); d.copy(l.target.position).sub(l.position).normalize(); u.uTorchD.value.copy(d); u.uTorchC.value.set(.1 * k, .08 * k, .05 * k); u.uTorchK.value.set(Math.cos(.17), Math.cos(.06), 0, 0);

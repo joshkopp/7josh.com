@@ -3,7 +3,7 @@ import * as T from '../../three.js';
 import { G } from '../../engine/core.js';
 import { mat, flat, canvasTex } from '../../engine/mats.js';
 import { K, S, sign, text } from '../../engine/kit.js';
-import { shuffle } from '../../engine/core.js';
+import { shuffle, mulberry } from '../../engine/core.js';
 import { LOOK } from './questions.js';
 
 export const SEAT = [[0, .7], [-1.75, .7], [1.75, .7], [0, -1.15], [0, 2.55], [-1.75, -1.15], [1.75, -1.15], [-1.75, 2.55]], BZ = -4.55, L4 = ['A', 'B', 'C', 'D'];
@@ -35,6 +35,9 @@ export function room(g, L, f, r) {
   /* pegs and posters */
   const on = shuffle([0, 1, 2, 3, 4, 5, 6], r).slice(0, f.coats.v); for (let i = 0; i < 7; i++) { const z = -.75 + i * .6; L.cyl(br, 3.88, 1.5, z, .012, .07, 6, { rz: 1.4 }); if (on.includes(i)) { const c = S.cloth(['#7a3230', '#34507a', '#6a6a34', '#7a5a2a', '#3a6a5a', '#5a3a6a', '#8a8074'][i]); L.box(c, 3.8, .82, z, .11, .66, .34, { bev: .04 }); L.box(c, 3.78, 1.4, z, .1, .1, .2, { bev: .03 }); for (const q of [-1, 1]) L.box(c, 3.8, .95, z + q * .19, .08, .5, .09, { bev: .03 }); } } L.box(wd, 3.885, 1.46, 1.05, .03, .1, 4.1, { bev: .006 });
   [['A is for alone', '#d8c890'], ['B is for behind', '#c8b0a0'], ['C is for still here', '#b0c0a8']].forEach(([t, c], i) => { const m = sign(300, 380, (k, w, h) => { k.fillStyle = c; k.fillRect(0, 0, w, h); k.save(); if (f.sign.v === i) { k.translate(w, h * .8); k.rotate(Math.PI); } text(k, t[0], w / 2, h * .4, `190px ${FONT}`, '#7a2a20'); k.restore(); text(k, t, w / 2, h * .86, `34px ${FONT}`, '#1f2a20', 'center', w - 24); }); const z = -.4 + i * 1.1; L.quad(m, [3.885, 1.7, z], [3.885, 1.7, z + .7], [3.885, 2.6, z + .7], [3.885, 2.6, z], { fit: true }); });
+  /* the corner. a lot of people have stood in it */
+  const scr = (seed, big) => sign(420, 420, (c, w, h) => { const q = mulberry(seed); c.clearRect(0, 0, w, h); c.strokeStyle = c.fillStyle = 'rgba(28,22,14,.8)'; c.lineCap = 'round'; for (let i = 0; i < 9; i++) { const x = 30 + q() * 330, y = 40 + q() * 330, n = 2 + Math.floor(q() * 4); c.lineWidth = 2 + q() * 3; c.beginPath(); for (let k = 0; k < n; k++) { c.moveTo(x + k * 11, y); c.lineTo(x + k * 11 + (q() - .5) * 6, y + 30); } if (n > 3) { c.moveTo(x - 8, y + 24); c.lineTo(x + n * 11, y + 4); } c.stroke(); } text(c, big, w / 2, h * .5, `62px ${FONT}`, 'rgba(110,26,20,.85)', 'center', w - 30); }, { rough: 1, alpha: 1, grime: 0 });
+  L.quad(scr(31, 'Don\u2019t look round'), [2.9, 1.25, -4.885], [3.8, 1.25, -4.885], [3.8, 2.15, -4.885], [2.9, 2.15, -4.885], { fit: true }); L.quad(scr(47, 'It knows your name'), [3.885, 1.2, -4.75], [3.885, 1.2, -3.85], [3.885, 2.1, -3.85], [3.885, 2.1, -4.75], { fit: true });
   /* somebody has been drawing on the ceiling */
   L.quad(sign(400, 400, (c, w, h) => { c.clearRect(0, 0, w, h); c.strokeStyle = c.fillStyle = '#6a1c16'; c.lineWidth = 13; c.lineCap = c.lineJoin = 'round'; c.translate(w / 2, h / 2); c.beginPath(); [() => { c.ellipse(0, 40, 62, 74, 0, 0, 7); for (let i = 0; i < 4; i++) { c.moveTo(-46 + i * 31, -20); c.lineTo(-66 + i * 44, -130 - (i === 1 || i === 2 ? 22 : 0)); } c.moveTo(56, 40); c.lineTo(126, -12); }, () => { for (let i = 0; i <= 5; i++) { const a = -Math.PI / 2 + i * 4 * Math.PI / 5; c.lineTo(Math.cos(a) * 140, Math.sin(a) * 140); } }, () => { c.ellipse(0, 0, 140, 72, 0, 0, 7); c.moveTo(46, 0); c.arc(0, 0, 46, 0, 7); }, () => { c.moveTo(-40, 0); c.arc(-90, 0, 50, 0, 7); c.moveTo(-40, 0); c.lineTo(140, 0); c.moveTo(140, 0); c.lineTo(140, 46); c.moveTo(96, 0); c.lineTo(96, 38); }][f.ceil.v](); c.stroke(); if (f.ceil.v === 2) { c.beginPath(); c.arc(0, 0, 18, 0, 7); c.fill(); } }, { rough: 1, alpha: 1, grime: 0 }), [-.75, 3.08, -1.75], [.75, 3.08, -1.75], [.75, 3.08, -.25], [-.75, 3.08, -.25], { fit: true });
 }
