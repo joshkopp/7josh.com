@@ -34,17 +34,23 @@ It lowers its own resolution to stay smooth and stops when the tab is hidden. Wi
 
 ## Pincer V2
 
-[7josh.com/pincerv2](https://7josh.com/pincerv2/) is two drones, A and B, guarding a landing spot from a third one that's faster than both of them, live in the browser. Red wins if it gets inside the ring of light, 7 m around it. A and B win if one of them gets within 3 m of it, or if its battery runs out. There's no wall and no ceiling. You watch it like in a chase game: first right behind red with the landing spot ahead, then on the tail of whichever of the two is nearest. A bubble shows which ways in are still open, and turns blue or green wherever A or B shuts one. Up close it gives way to twelve guesses at red's next second. You can also press **Get past them** and fly red yourself. It grew out of Autonomous Tag, the first Pincer and The Tell, and their old links (`/tag`, `/tag/pincer`, `/tell`) end up here.
+[7josh.com/pincerv2](https://7josh.com/pincerv2/) is two drones, A and B, guarding a landing spot from a third one that's faster than both of them, live in the browser. Red wins if it gets inside the ring of light, 7 m around it. A and B win if one of them gets within 3 m of it, or if its battery runs out. There's no wall and no ceiling. You watch it like in a chase game: first right behind red with the landing spot ahead, then on the tail of whichever of the two is nearest. Dots of light on the ring show every way red could still get in, blue or green once A or B shuts it, with a line to each from red. Up close you see twelve guesses at red's next second. You can also press **Get past them** and fly red yourself. It grew out of Autonomous Tag, the first Pincer and The Tell, and their old links (`/tag`, `/tag/pincer`, `/tell`) end up here.
 
 ### The idea
 
 It used to be a chase in a box. The edge of the sky was the fakest thing about it: without it red would just have flown away, and with it nobody could win, only last longer. Now red wants something, so there's no need for a wall, and it can really beat them.
 
-A faster drone can't be run down, but it has to come to the landing spot. So far away they work out 44 ways it could get there, each one starting off in another direction and coming round in the end. For every way: how much sooner is red there than A or B could be? That's its head start (their flying time minus its own). Forty times a second each of them tries out 28 ways to go for the next half second, momentum and all, and takes the one that leaves red the smallest head start on average. Being somewhere more than about a second early earns nothing extra. Out of that one rule comes what you'd tell a goalkeeper and a defender: one goes out to meet it, the other drops back onto the landing spot, and whoever was passed comes back while red has to deal with the other one.
+A faster drone can't be run down, but it has to come to the landing spot. So they stay there, one on either side of the way red is coming in, and shut every door (`guard.js`). There are 49 of them on a ring around and over the light. For each one: what's the first moment red could be there if it gave everything its motors have? And then for A and for B: if I push one way for a tenth of a second and only then find out which door it is, would I still get within 3 m of red in time? That gives a chance that red gets past each of them there, and
 
-When they lose sight of it, they know one thing: it still wants to land. So all their guesses about where it could be drift toward the landing spot, and that's where they look.
+    what's open = sum over all doors of (how much that door counts) x P(past A) x P(past B)
 
-Up close that keeps missing by a few meters. A camera shows the world a tenth of a second late, and a dodge copied that late ends about 3 m off, which is as near as they need to get. So inside 43 m these two stop reacting and read what gives a dodge away:
+Red has to get past both, so the two chances get multiplied. 60 times a second each of them tries 36 pushes of its own with 36 of its partner's, then again finer around the best pair, and takes the one that leaves the least open. Both do the same sum with nearly the same numbers, so nobody has to be the boss. They also keep far enough apart not to fly into each other, and if one of them lies on the ground or is too far off to be back in time, it says so and the other one stands alone.
+
+They don't only block. Whenever red is near, each of them also looks for the push that would catch it right there, and takes it if the same sum says that less than 10% would be open afterwards. If red takes its time they come out for it, but only as far as they can both be back before it's in. For that they go by what its motors could do, not by how fast it has flown so far. Otherwise you could hover until they're right in front of you and then bolt.
+
+When they lose sight of it, it becomes 56 guesses. Each of those flies on and swerves at random, every picture crosses off the ones it should have shown, and what's left is where they look.
+
+Catching it is harder than being in the way. A camera shows the world a tenth of a second late, and a dodge copied that late ends about 3 m off, which is as near as they need to get. So inside 43 m these two stop reacting and read what gives a dodge away (`tell.js`):
 
 1. **It leans.** A quadcopter can only push along its own up, so it has to roll before it can turn. Each of them keeps up to 24 stories of which way red wants to go and since when, flies each one with the real flight physics, and drops the ones that would have red leaning differently from what its camera saw.
 2. **It reacts.** What red does now is its answer to what it saw a quarter second ago. What it saw was A and B, and they know where they were. Their own past is what predicts it.
@@ -76,13 +82,32 @@ How many reds get through with A and B at 45 m/s, the same reds in the same twel
 <!-- race -->
 | red's top speed | get past the first Pincer | get past V2 |
 | --- | --- | --- |
-| 35 m/s | 1.8 ± 0.7% | 2.5 ± 0.9% |
-| 45 m/s | 46.5 ± 3.3% | **5.7 ± 1.3%** |
-| 50 m/s | 56.3 ± 3.3% | **11.2 ± 1.8%** |
-| 55 m/s | 51.2 ± 3.5% | **14.1 ± 2.0%** |
+| 35 m/s | 0.3 ± 0.3% | 0.4 ± 0.4% |
+| 45 m/s | 38.3 ± 3.1% | **0 of 285** |
+| 50 m/s | 42.0 ± 3.1% | **0 of 291** |
+| 55 m/s | 39.7 ± 3.1% | **0 of 299** |
 
-When the two don't work together, at 55 m/s 75% get past the first Pincer and 52% past V2. With no habits learned it's 40% for V2. It takes about 55 ms of computing for a second in the sky, so a twentieth of one laptop core.
+When the two don't work together, at 55 m/s 84% get past the first Pincer and 6.4% past V2. With no habits learned the doors stay just about shut as well (2.1 ± 0.9% get in), but they catch red less often: 16% fly until their battery is empty, instead of 0.3%. It takes about 50 ms of computing for a second in the sky, so a twentieth of one laptop core.
+
+Red's own pilot isn't the only one that tries. `learn/lab/gaunt.mjs` sends in fourteen kinds of nasty ones: some that know where A and B are and think two moves ahead, some that dive in from above, some that hover just over the grass and then bolt, and some that fly out of sight and come in from behind. @gaunt@
+
 <!-- /race -->
+
+### Several at once
+
+In the settings you can send three or six reds at once. That's a lot harder, and it's not the flying: two cameras can't watch everybody.
+
+| reds up at once | get past the first Pincer | get past V2 |
+| --- | --- | --- |
+| 3 | 65.4 ± 2.0% | **9.7 ± 1.0%** |
+| 6 | 72.9 ± 1.4% | **27.5 ± 1.2%** |
+
+If both of them had a camera on every red all the time, it would be @eyes3@ and @eyes6@. So most of what still gets in does because nobody was looking, and that's what they mind the most with more than one up:
+
+- **Every red out of sight is 56 guesses of its own.** They're told when one takes off, so they also know how near it can be by now at the very best.
+- **A look has a price.** Not knowing where a red is costs something every second, and more the sooner it could be in. Looking at one they know starts that clock again, looking where one might be may find it, and whatever isn't in the picture gets older. Each of them takes the look that saves the most per second, there and back again.
+- **They tell each other where they're looking**, so they don't both watch the same one. Pictures that are taken but not here yet count as taken.
+- **Two near at once?** Then each of them takes one. Otherwise they stay together, because alone they're a lot worse.
 
 ### Red learns too
 
@@ -92,7 +117,7 @@ Red's own pilot used to have the same habits forever, written by hand, and A and
 2. After six rounds of that, A and B watch the new red through their own cameras and learn its habits from scratch.
 3. And again.
 
-In the last round 15% of red's flights got through before it practised, 19% after, and 11% once A and B knew its new habits (150 flights each, so give or take 3). 7,200 flights so far. The three rounds before that were against a weaker defence, and that's how it got better: red kept finding holes, and every hole was something real. A and B lost sight of it early and then searched the empty sky, or the one going out to meet it forgot that it can't stop on the spot.
+The last time that got it anywhere was before they shut every door: 15% of its flights got through before it practised, 19% after, and 11% once A and B knew its new habits (150 flights each, so give or take 3). That's still the pilot you see, after 7,200 flights. Since then six more reds have trained against that (`learn/lab/train.mjs`), and none of them found a way. Against the final version they got in 4 times in 1,800 flights (`learn/lab/collect.mjs`). What did help A and B was red finding holes, because every hole was something real. They lost sight of it early and then searched the empty sky, or the one going out to meet it forgot that it can't stop on the spot.
 
 It goes on in your browser. Every red on the page flies with slightly different numbers, and they move toward whatever got it further than usual (evolution strategies, `Lessons` in `red.js`). It's stored in the browser and only counts with the usual settings. That part is slow, though: in a test (`node pincerv2/learn/live.mjs`) 400 flights of it made no difference you could measure, 13.7 ± 2.0% before and 12.3 ± 1.9% after.
 
@@ -144,13 +169,14 @@ So not in a way that shows: with so few getting through at all, the four rows ar
 ### The files
 
 - `pincerv2/drone.js` is one quadcopter as a rigid body: four motors with lag, thrust that fades as air rushes through the props, drag, gravity, a battery and `I^-1 (torque - w x Iw)`, stepped 480 times a second. A flight controller turns a wanted velocity into lean, torque and motor speeds. They may roll upside down to pull themselves into a dive. A and B are the same model with a 45 m/s limit, reds vary.
-- `pincerv2/engine.js` is the world: the ground, the landing spot and nothing else in the way. Red comes from about 390 m off. A picture holds only where in the frame something is and how many pixels wide, plus which way it leans once it's big enough to tell. Under three pixels it's mostly missed, and fast ones smear. A and B also get motion sensors that drift, late GPS fixes that are a few meters off, and a radio that's late and loses things. Reds look around ten times a second, only see what's in range, and react a quarter second late. Within 3 m a net takes it down. After a crash a drone has to flip itself upright before it can fly on.
+- `pincerv2/engine.js` is the world: the ground, the landing spot and nothing else in the way. Red comes from about 390 m off. A picture holds only where in the frame something is and how many pixels wide, plus which way it leans once it's big enough to tell. Under three pixels it's mostly missed, and fast ones smear. A and B also get motion sensors that drift, late GPS fixes that are a few centimeters off (there's a base station at the landing spot), and a radio that's late and loses things. Reds look around ten times a second, only see what's in range, and react a quarter second late. Within 3 m a net takes it down. After a crash a drone has to flip itself upright before it can fly on.
 - `pincerv2/red.js` is red's own pilot and how it learns, `skill.js` what it learned so far.
-- `pincerv2/brain.js` is one of the two, walled off from the world. A Kalman filter for itself, one per red (position, velocity, acceleration, size and drag, full covariance, fed with directions and pixel sizes), 56 loose guesses for a red it has lost, the 44 ways in, and where to point the camera. While searching it knows that a picture taken mid-swing is too blurred to rule anything out, and it goes back for a second look at anything odd. `tell.js` is the up-close part, `habits.js` what they learned about red's own pilot, `fly.js` how they imagine a drone flying. `people.js`, `plan.js` and `learn.js` are the part about people.
+- `pincerv2/brain.js` is one of the two, walled off from the world. A Kalman filter for itself, one per red (position, velocity, acceleration, size and drag, full covariance, fed with directions and pixel sizes), 56 loose guesses for a red it has lost, where to wait, when to go for it, and where to point the camera. `guard.js` keeps the doors shut. While searching it knows that a picture taken mid-swing is too blurred to rule anything out, and it goes back for a second look at anything odd. `tell.js` is the up-close part, `habits.js` what they learned about red's own pilot, `fly.js` how they imagine a drone flying. `people.js`, `plan.js` and `learn.js` are the part about people.
 - `pincerv2/escape.js` is for flying red yourself: thumbs, keys, the cards and how you compare. `why.js` works out why they got you. `stick.js` turns a thumb into a flight path, `memory.js` is what they remember between flights and talks to the server, `likely.js` draws the ways they expect.
-- `pincerv2/scene.js` draws everything in plain WebGL2 with no library: the evening light, the ground, trees, houses, the drones, the bubble and every line. `land.js` grows the countryside from a seed, `bubble.js` stretches the skin over the 44 ways, `show.js` is the landing spot, trails, futures, nets, parachutes and the dust that streaks past, `view.js` the cameras: from above, on a tail, round a catch, and flying from one to the next. `sound.js` makes the sound out of the motor speeds, with Doppler and slow motion (it's off until you turn it on).
+- `pincerv2/scene.js` draws everything in plain WebGL2 with no library: the evening light, the ground, trees, houses, the drones, the bubble and every line. `land.js` grows the countryside from a seed, `dome.js` draws the doors, `bubble.js` is the skin the first Pincer's ways in make, `show.js` is the landing spot, trails, futures, nets, parachutes and the dust that streaks past, `view.js` the cameras: from above, on a tail, round a catch, and flying from one to the next. `sound.js` makes the sound out of the motor speeds, with Doppler and slow motion (it's off until you turn it on).
 - `pincerv2/hud.js` writes the names, lock marks and camera readouts, `panel.js` draws the instruments, `results.js` holds the measurements and the chart, and `app.js` runs it all. The chance of a catch in the next second is measured too: how often one really came after each score (`learn/odds.mjs`).
 - `node pincerv2/cheat-test.mjs` secretly moves drones that neither camera can see and confirms A and B do exactly the same thing anyway. With a person flying it also moves the stick the other way while nobody can see it, and what A writes down to learn from has to stay the same too. It also checks that no file they're made of loads the ones the reds are programmed in. `node pincerv2/drone-test.mjs` checks the flight physics against hand calculations and measurements of real parts.
+- `pincerv2/learn/lab/` is what I measured with while working on it: many skies at once, with one setting changed, or with every setting changed a bit at random to see which ones matter (`shake.mjs`), and replays of the ones that got away.
 - Add `?seed=123` to the URL to replay a sky.
 
 ## Spacion

@@ -190,7 +190,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
 <section id="how">
   <h2>How it works</h2>
   <ol class="steps">
-    <li><img src="how/wait.webp" width="900" height="600" loading="lazy" alt="The landing spot from above. Blue waits on one side of the way red is coming in, green on the other, and thin lines run from red to the near side of the ring."><h3>1. Stay home, together</h3><p>Red is faster, so chasing it goes nowhere. But it has to come to the landing spot. So both of them wait right there, one on either side of the way red is coming in, and turn with it. If red takes its time they come out for it, but never so far that they couldn’t both be back first.</p></li>
+    <li><img src="how/wait.webp" width="900" height="600" loading="lazy" alt="The landing spot from above. Blue waits on one side of the way red is coming in, green on the other, and thin lines run from red to the near side of the ring."><h3>1. Stay home, together</h3><p>Red is faster, so chasing it goes nowhere. But it has to come to the landing spot. So both of them wait right there, one on either side of the way red is coming in, and turn with it. If red takes its time they come out for it, but never so far that they couldn’t both be back first. For that they go by what its motors could do, not by how fast it has been so far.</p></li>
     <li><img src="how/doors.webp" width="900" height="600" loading="lazy" alt="Seen from the landing spot: lines fan out from red to 25 points of light in front of it. About half of them are blue, the others green, with one drone on either side."><h3>2. Shut every door</h3><p>There are 49 spots around and over the light where red could come in. 60 times a second they work out how soon it could be at each one, and if A or B would be there first. Then they pick the two pushes that leave the least open. Both do the same sum, so nobody has to be the boss.</p></li>
     <li><img src="how/read.webp" width="900" height="600" loading="lazy" alt="Red through B’s camera, up close, leaning hard to one side"><h3>3. Read it up close</h3><p>A camera is 0.1 s late, too late to copy a dodge. So they look at what gives it away. A drone has to lean before it turns. It reacts to what it saw a quarter second ago. And it has habits, learned from <span id="seen"></span> moves they watched. What it usually does next counts extra, and whoever gets within 3 m fires a net.</p></li>
   </ol>
@@ -203,6 +203,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
       <dt>The chance it gets past one of them</dt><dd><code>P = 1 / (1 + e^(1.7 · spare / doubt))</code> The doubt starts at <span class="s1"></span> m and grows by <span class="sT"></span> m for every second they look ahead.</dd>
       <dt>Their push</dt><dd><code>open = sum of weight · P(past A) · P(past B)</code> Red has to get past both, so the two chances get multiplied. They try 36 pushes of A with 36 pushes of B, then again finer around the best pair, and take the one that leaves the least open. The twelve futures from its habits are in that sum too, with <span class="fore"></span>% of the weight.</dd>
       <dt>Going for it</dt><dd>Whenever red is near, each of them also looks for the push that would catch it right there. It only takes it if the same sum says less than <span class="safe"></span>% would be open afterwards. That’s the difference between a goalkeeper who comes out at the right moment and one who gets lured out.</dd>
+      <dt>Several at once</dt><dd><code>worth = what the look saves − what looking away costs</code> With three or six up, not knowing where one is costs something every second, and more the sooner it could be in. A look at one they know starts that clock again, a look at where one might be may find it. Each camera takes whatever saves the most per second, there and back again. A red nobody has in sight is 56 guesses, and every picture crosses off the ones it should have shown.</dd>
       <dt>Its habits</dt><dd><code>P(way) = e^score / sum of all e^score</code> For 24 ways it could turn. The score adds up reasons: against our slide, straight on, up, into the ground, toward the landing spot, far from both of us. How much each one counts was fitted to the dodges they watched, separately for four levels of danger. A table says how likely it is to turn at all in the next 0.1&nbsp;s.</dd>
       <dt>Its plan</dt><dd><code>weight ×= e^(−error² / 2σ²)</code> Each keeps up to 24 theories of what red wants, flies them forward with the real drone physics and compares their lean to the lean the camera saw. σ is about 17°. Wrong ones die out before red has really moved.</dd>
       <dt>Splitting its futures</dt><dd><code>gain = sum of max(0, mine − partner’s)</code> When they go for it, each takes the push that meets the most of the twelve futures the other one can’t get.</dd>
@@ -210,7 +211,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
       <dt>What that changes</dt><dd><code>weight of a door = ½ + ½ · how likely people are to go there</code> So they lean toward where you’ll probably go. Half of it always stays, so an unlikely door never stays wide open.</dd>
       <dt>Red’s practice</dt><dd><code>score = sum of reason · how much it counts</code> Red’s own pilot picks the best of 29 ways to go like that, with 16 numbers nobody set by hand. After every flight they move toward whatever got it further than usual. That’s an evolution strategy, and it goes on in your browser.</dd>
       <dt>Its motors</dt><dd><code>thrust = k · w² · (1 − 0.36 x − 0.64 x²)</code> <code>x = air speed / (w · pitch)</code> k is from a 2207.5 motor with a 5.1 inch prop on its maker’s test stand, the rest from a three-blade 5 inch prop in a wind tunnel. The battery, the motor’s resistance and its voltage decide how fast it can still turn at speed.</dd>
-      <dt>The chance on screen</dt><dd>“A catch in the next second” is measured. We looked at 6,700 moments out of 40 minutes of chases and wrote down how often a catch really followed.</dd>
+      <dt>The chance on screen</dt><dd>“A catch in the next second” is measured. We looked at 5,000 moments out of an hour of chases and wrote down how often a catch really followed.</dd>
     </dl>
   </details>
 
@@ -236,6 +237,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
   <p>Same drones, same cameras, same reds. <span id="gain"></span></p>
   <div class="plot" id="plot"></div>
   <p id="solo"></p>
+  <p id="many"></p>
   <details><summary>Show the numbers</summary><div id="table"></div></details>
 
   <h2>No cheating</h2>

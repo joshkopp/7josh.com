@@ -2,7 +2,7 @@
 // node gaunt.mjs '{"tune":{},"o":{}}' n first kinds   (P=path to the version)
 import {Worker,isMainThread,parentPort} from 'node:worker_threads';
 const P=process.env.P||new URL('../../',import.meta.url).pathname;
-export const KINDS=['wild','feint','orbit','dive','stopgo','seer','seer2'],SLOW=['crawl','lure','bounce','hover']; // SLOW: in no hurry and often close to the ground, so that A and B come out for it. 'slow' stands for all four of them
+export const KINDS=['wild','feint','orbit','dive','stopgo','seer','seer2'],SLOW=['crawl','lure','bounce','hover','patient','far','farlow']; // SLOW: in no hurry and often close to the ground, so that A and B come out for it. 'slow' stands for all of them
 if(!isMainThread){const E=await import(P+'engine.js'),B=await import(P+'brain.js'),RD=await import(P+'red.js'),{SKILL}=await import(P+'skill.js'),G=await import(P+'guard.js');const base={...B.TUNE},set={...G.SET};
  const {PAD,sub,unit,len,dot,dist,clamp}=E,add=(a,b,k=1)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k];
  const DOORS=G.DOORS.map(d=>[PAD[0]+d[0]*7,PAD[1]+d[1]*7,Math.max(.6,PAD[2]+d[2]*7)]);
@@ -17,17 +17,20 @@ if(!isMainThread){const E=await import(P+'engine.js'),B=await import(P+'brain.js
   const skill=RD.tame(SKILL.w.map((x,i)=>x+RD.STEP[i]*2.5*E.gauss(r)));const s=new E.Sim({seed:k*97+5,skill,...o}),red=s.balls.find(b=>b.kind==='red'),q0=(r()-.5)*Math.PI*1.2,slow=SLOW.includes(kind),far=slow?170+60*r():150,p=[PAD[0]+far*Math.cos(q0),PAD[1]+far*Math.sin(q0),6+50*r()],yaw=Math.PI+q0;s.fly(red,p,yaw);red.h=[Math.cos(yaw),Math.sin(yaw),0];red.from=E.toPad(p);for(let i=0;i<3;i++)red.v[i]=red.h[i]*45;
   s.balls.slice(0,2).forEach((b,i)=>{const a=q0+(i?-.35:.35),pp=(solo&&i)?[-3000,130,8]:[PAD[0]+22*Math.cos(a),PAD[1]+22*Math.sin(a),8];b.drone.p=pp;b.p=b.drone.p;b.brain.nav.p=pp.map((x,j)=>x+(b.drift[j]+s.shared[j]));b.dir=E.unit(E.sub(p,pp));b.fov=b.brain.fov=30;b.brain.look=b.dir.slice();b.brain.lookAt=0.4;});
   const C=[PAD[0],PAD[1],1.5],H=()=>s.balls.slice(0,solo?1:2).map(b=>({p:b.p.slice(),v:b.v.slice()})),pol=()=>{const e=sub(red.p,C);return{r:len(e),a:Math.atan2(e[1],e[0]),z:e[2]};},at=(r,a,el)=>[C[0]+r*Math.cos(a)*Math.cos(el),C[1]+r*Math.sin(a)*Math.cos(el),Math.max(2.5,C[2]+r*Math.sin(el))];
-  let next=0,goal=null,n=0,until=0,speed=1,phase=0,left=1+Math.floor(r()*4),side=r()<.5?1:-1,ring=11+16*r(),el=r()*0.9,dash=false,tDash=0,low=0;const tEnd=slow?45:20,pace=.35+.4*r(),keep=25+110*r(),wait=1+6*r(),alt=1.2+2.5*r();
+  let next=0,goal=null,n=0,until=0,speed=1,phase=0,left=1+Math.floor(r()*4),side=r()<.5?1:-1,ring=11+16*r(),el=r()*0.9,dash=false,tDash=0,low=0;const tEnd=kind.startsWith('far')?110:slow?45:20,alt=1.2+2.5*r();let pace=.35+.4*r(),keep=25+110*r(),wait=1+6*r();
   const stick=(to,sp=1)=>{s.stick={go:unit(sub(to,red.p)),speed:sp};};
   while(!s.over.length&&s.t<tEnd){
    if(kind!=='wild'&&s.t>=next&&red.kind==='red'){next=s.t+(kind.startsWith('seer')?0.05:0.05);const L=pol();
     if(slow){const g=(rr,a,z)=>[C[0]+rr*Math.cos(a),C[1]+rr*Math.sin(a),z];
-     if(dash){if(!tDash){tDash=s.t;goal=r()<.5?null:g(9+14*r(),L.a+side*(.5+1.4*r()),2+12*r());}if(goal&&(s.t-tDash>2.5||dist(red.p,goal)<5))goal=null;stick(goal||C);if(s.t-tDash>4.5){dash=false;tDash=0;until=0;side=-side;}}
+     if(kind.startsWith('far')){ // out of sight, round to another side at an easy pace, and in from there
+      const R=430+170*el,z=kind==='far'?25+50*el:3; if(phase===0){stick(g(R+40,q0,z),.55);if(L.r>R)phase=1;}else if(phase===1){const turned=Math.abs(Math.atan2(Math.sin(L.a-q0),Math.cos(L.a-q0)));stick(g(R+25,L.a+side*.35,z),.6);if(turned>(.9+1.8*ring/27))phase=2;}else stick(L.r>60?g(20,L.a+side*.2,kind==='far'?12:3):C);}
+     else 
+     {if(kind==='patient'&&!phase){phase=1;keep=140+140*r();wait=6+12*r();}if(dash){if(!tDash){tDash=s.t;goal=r()<.5?null:g(9+14*r(),L.a+side*(.5+1.4*r()),2+12*r());}if(goal&&(s.t-tDash>2.5||dist(red.p,goal)<5))goal=null;stick(goal||C);if(s.t-tDash>4.5){dash=false;tDash=0;until=0;side=-side;}}
      else{if(!until)until=s.t+wait;const there=L.r<keep+6;if(there&&s.t>until)dash=true;if(!there)until=Math.max(until,s.t+.3+.7*wait*r());
       if(kind==='crawl')stick(g(Math.max(8,L.r-30),L.a+side*.25*Math.sin(s.t*1.3),alt),pace); // creeps up on them just over the grass, and goes for it from somewhere
       else if(kind==='lure')stick(g(keep+12*Math.sin(s.t*.9),L.a+side*(L.r>keep+25?.1:.5),alt+4*(1+Math.sin(s.t*.6))),pace); // takes its time out there until they come
       else if(kind==='bounce')stick(g(Math.max(keep*.8,L.r-30),L.a+side*.15,Math.floor(s.t/1.1)%2?alt:alt+16),pace+.2); // up and down all the time
-      else stick(L.r>keep+3?g(keep,L.a,alt):g(keep,L.a+side*.03,alt),L.r>keep+15?.8:.06);}} // stands still close to the ground, then bolts
+      else stick(L.r>keep+3?g(keep,L.a,alt):g(keep,L.a+side*.03,alt),L.r>keep+15?.8:.06);}}} // stands still close to the ground, then bolts. patient: far out, and for longer
     else if(L.r>70&&kind!=='dive')stick(at(20,L.a+side*0.3,el*0.5));
     else if(kind==='feint'){ // fly at a few random points around the spot, then go for it
       if(s.t>until||(goal&&dist(red.p,goal)<4)){if(left-->0){const a=L.a+(r()-.5)*2.6;goal=at(9+16*r(),a,r()*1.1);until=s.t+0.25+0.7*r();speed=r()<.2?.4:1;}else{goal=add(C,[2*(r()-.5),2*(r()-.5),0]);until=s.t+1.6;speed=1;left=1+Math.floor(r()*4);}}stick(goal,speed);}

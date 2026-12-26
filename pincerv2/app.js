@@ -12,7 +12,7 @@ import * as D from './show.js';
 import * as U from './hud.js';
 import * as I from './panel.js';
 import { Likely, wayName } from './likely.js';
-import { plot, chance, curve, GAIN, SOLO, WEAK } from './results.js';
+import { plot, chance, curve, GAIN, SOLO, MANY, WEAK } from './results.js';
 import { Lessons, worth } from './red.js';
 import { SKILL } from './skill.js';
 import { Sound } from './sound.js';
@@ -254,5 +254,5 @@ function go() {
 }
 const run = (secs, dt = 1 / 30) => { const n = Math.ceil(secs / dt); for (let i = 1; i <= n; i++) draw(dt, tick(dt), i < n - 3); return { t: +sim.t.toFixed(2), phase, open: look && look.open, sure: +sure.toFixed(2), took: sim.took.length, twin: twin && twin.took.length, step: esc.step }; };
 for (const [k, v] of [['s1', SET.s1.toFixed(1)], ['sT', SET.sT.toFixed(1)], ['fore', Math.round(100 * TUNE.fore)], ['safe', Math.round(100 * TUNE.gSafe)]]) all('.' + k).forEach((e) => (e.textContent = v)); // straight from the code, so the page can't get it wrong
-$('seen').textContent = HABITS.seen.toLocaleString('en-US'); $('gain').textContent = GAIN; $('solo').textContent = SOLO; $('weak').textContent = WEAK; $('prac').textContent = SKILL.flights.toLocaleString('en-US'); { const [a, b, c] = SKILL.rounds[SKILL.rounds.length - 1]; $('arms').textContent = `In the last round ${a}% of its flights got through before it practised, ${b}% after, and ${c}% once they knew its new habits.`; } all('[name=learn]').forEach((r) => (r.checked = !!r.value === esc.memory.on)); speeds(); go(); if (Q.has('escape') && scene) escape(true);
+$('seen').textContent = HABITS.seen.toLocaleString('en-US'); $('gain').textContent = GAIN; $('solo').textContent = SOLO; $('many').textContent = MANY; $('weak').textContent = WEAK; $('prac').textContent = SKILL.flights.toLocaleString('en-US'); { const [a, b, c] = SKILL.rounds[SKILL.rounds.length - 1]; $('arms').textContent = `That got it from ${a}% to ${b}%, and back to ${c}% once they knew its new habits. Since they shut every door, practice doesn’t help it any more: six more reds have trained against that, and in 1,800 flights 4 of them got in.`; } all('[name=learn]').forEach((r) => (r.checked = !!r.value === esc.memory.on)); speeds(); go(); if (Q.has('escape') && scene) escape(true);
 if (test) window.pincer = { ears, esc, ideas, numbers, flight, escape, get missed() { return missed; }, get dome() { return dome; }, get read() { return panel.read; }, get C() { return C; }, get rate() { return rate; }, shot, get sim() { return sim; }, get twin() { return twin; }, get scene() { return scene; }, V, opt, run, start, view, tick, draw, size };
