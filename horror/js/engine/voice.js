@@ -36,7 +36,7 @@ function line(id) { let l = V.lines.get(id); if (!l && window.RTCPeerConnection 
 class Line {
   constructor(id) { Object.assign(this, { id, level: 0, floor: .004, clips: [], rec: [], quiet: 0, first: V.room.me < id }); this.ring(); }
   ring() {
-    const pc = this.pc = new RTCPeerConnection({ iceServers: ICE }); this.ice = []; this.sd = false; pc.onicecandidate = e => e.candidate && this.say({ ice: e.candidate.toJSON() }); pc.ontrack = e => this.hear(e.track); pc.onconnectionstatechange = () => { if (pc === this.pc && pc.connectionState === 'failed' && this.first && !this.dead) setTimeout(() => { if (!this.dead && pc === this.pc) { pc.close(); this.ring(); } }, 1500); };
+    const pc = this.pc = new RTCPeerConnection({ iceServers: ICE }); this.ice = []; this.sd = false; pc.onicecandidate = e => e.candidate && this.say({ ice: e.candidate.toJSON() }); pc.ontrack = e => this.hear(e.track); pc.onconnectionstatechange = () => { if (pc === this.pc && pc.connectionState === 'connected') this.fails = 0; if (pc === this.pc && pc.connectionState === 'failed') this.fails = (this.fails || 0) + 1; if (pc === this.pc && pc.connectionState === 'failed' && this.first && !this.dead) setTimeout(() => { if (!this.dead && pc === this.pc) { pc.close(); this.ring(); } }, 1500); };
     if (this.first) { this.tx = pc.addTransceiver('audio', { direction: 'sendrecv' }).sender; this.feed(); pc.createOffer().then(o => pc.setLocalDescription(o)).then(() => this.say({ sdp: pc.localDescription })).catch(() => { }); }
   }
   say(d) { V.room?.whisper(this.id, 'vs', d); }

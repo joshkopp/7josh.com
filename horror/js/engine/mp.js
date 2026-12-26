@@ -24,6 +24,8 @@ const LOOK = [
 ];
 export const crew = (i, o = {}) => { const l = LOOK[i % 8]; return { ...l, ...o, top: { ...l.top, color: TINT[i % 8], ...o.top } }; };
 const r3 = v => Math.round(v * 1000) / 1000;
+/* anything left out turns into null on the way over, and null doesn't get you the default */
+const args = d => d.slice(1).map(v => v === null ? undefined : v);
 /* what the room agreed on before it started */
 export const RULES = { ears: true, copy: true, double: true, torch: false, tags: true, heads: false, once: false };
 /* things you can do with your body. nobody has ever needed to dance in the dark, and everybody does */
@@ -45,7 +47,7 @@ export class MP extends Game {
   /* called before build, so building can depend on who's here */
   join(net) {
     this.net = net; this.me = net.me; this.host = net.host; this.solo = net.solo; this.seed = net.seed; this.r = mulberry(net.seed); this.S = {}; this.npcs = {}; this._sent = 0; this._st = 0; this.bots = []; this.rules = { ...RULES, ...net.opt?.rules }; this.mates = net.seats.map((s, i) => new Mate(this, { i, id: s.id, name: s.name, bot: !!s.bot, me: i === net.me, tale: { d: 0, run: 0, low: 0, alone: 0, still: 0, dark: 0, talk: 0, loud: 0, got: 0, saved: 0, hid: 0, up: 0 } })); this.N = this.mates.length; this.real = this.mates.filter(m => !m.bot).length; const R = net.room; if (!R) return;
-    R.on.act = (d, id) => { const s = net.seatOf(id); if (s >= 0 && !this.gone) this['do_' + d[0]]?.(s, ...d.slice(1)); }; R.on.ev = d => { this['ev_' + d[0]]?.(...d.slice(1)); }; R.on.st = p => { patch(this.S, p); this.onState?.(p); }; R.on.pos = (d, id) => { const m = this.mates[net.seatOf(id)]; if (m) m.buf.push(d[0], d[1]); }; R.on.snap = d => { for (const k in d.m) this.mates[k]?.buf.push(d.t, d.m[k]); for (const k in d.n) { const n = this.npcs[k]; n?.buf.push(d.t, d.n[k]); } };
+    R.on.act = (d, id) => { const s = net.seatOf(id); if (s >= 0 && !this.gone) this['do_' + d[0]]?.(s, ...args(d)); }; R.on.ev = d => { this['ev_' + d[0]]?.(...args(d)); }; R.on.st = p => { patch(this.S, p); this.onState?.(p); }; R.on.pos = (d, id) => { const m = this.mates[net.seatOf(id)]; if (m) m.buf.push(d[0], d[1]); }; R.on.snap = d => { for (const k in d.m) this.mates[k]?.buf.push(d.t, d.m[k]); for (const k in d.n) { const n = this.npcs[k]; n?.buf.push(d.t, d.n[k]); } };
     R.on.say = (d, id) => { if (this.host) { const s = net.seatOf(id); R.all('say', [s, d]); this.heard(s, d); } else this.heard(d[0], d[1]); }; /* somebody left. a bot takes the chair if the game has one to spare */ R.on.left = id => { const s = net.seatOf(id); if (s < 0) return; const m = this.mates[s], b = !this.over && !m.gone && !m.out && !!this.takeSeat?.(m); if (b) m.bot = true; this.ev('left', s, b); this.onLeft?.(s); }; R.on.bad = why => this.hostGone(why);
   }
   get P2() { return this.mates[this.me]; }
@@ -115,7 +117,7 @@ export class MP extends Game {
   overhear(dt) { if (!this.rules.ears || (this.oh = (this.oh || 0) - dt) > 0) return; this.oh = .3; for (const m of this.mates) { if (m.out || m.gone || !(m.ear > .3)) continue; for (const h of this.hunters) h.hear?.(m.x, m.z, m.y, m.ear * .85); this.heardVoice?.(m, m.ear); } }
   /* ---- voices ---- */
   hearing(m) { const c = G.cam.position, d = Math.hypot(m.x - c.x, m.z - c.z) + Math.abs(m.y + 1.5 - c.y) * 1.4, far = this.earshot || 26; if (m.gone || (m.out && !this.P2?.out)) return { k: 0, cut: m.cutT > 0 }; if (m.out) return { x: c.x, y: c.y, z: c.z - .01, k: .8, wet: .5 }; if ((m.ocT = (m.ocT || 0) - G.dt) < 0) { m.ocT = .2; m.oc = d > 1.5 && this.L && !this.L.clear(c.x, c.y, c.z, m.x, m.y + 1.5, m.z); } const k = clamp(1.12 - d / far) ** 1.7; return { k: k * (m.oc ? .7 : 1), lp: m.oc ? 1500 : 20000 - clamp(d / far) * 14000, wet: .08 + clamp(d / far) * .7 }; }
-  voices(dt) { for (const m of this.mates) { if (m.me || m.bot || !m.id) continue; const l = V.lines.get(m.id); m.vox = l ? l.level : 0; if (!l) continue; const h = this.hearing(m); l.place(h.x ?? m.x, h.y ?? m.y + 1.5, h.z ?? m.z, h.k ?? 1, h); } }
+  voices(dt) { for (const m of this.mates) { if (m.me || m.bot || !m.id) continue; const l = V.lines.get(m.id); m.vox = l ? l.level : 0; if (!l) continue; if (l.fails > 1 && !l.told && (V.on || V.who.get(m.id)?.on)) { l.told = true; this.hud.toast(`Your microphones can\u2019t reach ${m.name} from this network. Typing still works`); } const h = this.hearing(m); l.place(h.x ?? m.x, h.y ?? m.y + 1.5, h.z ?? m.z, h.k ?? 1, h); } }
   /* could m see that. for things that care about being watched */
   looks(m, x, y, z, r = 24) { return Math.hypot(m.x - x, m.z - z) < r && m.sees(x, y, z, 1.06); }
   /* games that want a double call this once the map and everybody in it exist. on your own it waits for the later nights */

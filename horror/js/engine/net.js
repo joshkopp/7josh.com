@@ -59,7 +59,7 @@ export class Room {
   lose(id, why) { const p = this.peers.get(id); if (!p) return; p.close(); this.peers.delete(id); if (this.host) { this.names.delete(id); this.fire('left', id); this.list(); } else this.fire('bad', why === 'left' ? 'hostleft' : 'lost'); }
   list() { const l = [...this.names].map(([id, name]) => ({ id, name })); this.people = l; this.all('who', l); this.crowd?.(l); this.fire('who', l); }
   hear(p, k, d, fast) {
-    /* notes from one guest to another go by way of the host */ if (k === 'via' && this.host) { if (d[0] === this.me) this.fire(d[1], d[2], p.id); else this.to(d[0], 'from', [p.id, d[1], d[2]]); return; } if (k === 'from' && !this.host) { this.fire(d[1], d[2], d[0]); return; }
+    /* notes from one guest to another go by way of the host. only ever about microphones */ if ((k === 'via' || k === 'from') && !['vs', 'mic'].includes(d?.[1])) return; if (k === 'via' && this.host) { if (d[0] === this.me) this.fire(d[1], d[2], p.id); else this.to(d[0], 'from', [p.id, d[1], d[2]]); return; } if (k === 'from' && !this.host) { this.fire(d[1], d[2], d[0]); return; }
     if (k === 'who' && !this.host) { this.people = d; this.names = new Map(d.map(x => [x.id, x.name])); this.crowd?.(d); } this.fire(k, d, p.id, fast);
   }
   whisper(id, k, d) { if (id === this.me) return; if (this.host) this.to(id, k, d); else if (id === this.hid) this.up(k, d); else this.up('via', [id, k, d]); }
