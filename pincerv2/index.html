@@ -77,12 +77,12 @@ canvas{display:block}
 /* where to watch it from. In the chase view: who, and how close */
 #watch{position:absolute;left:calc(var(--g) + var(--sl));right:calc(var(--g) + var(--sr));bottom:calc(var(--edge) + var(--low));display:flex;flex-wrap:wrap;justify-content:center;gap:8px;pointer-events:none}#watch>*{pointer-events:auto;margin:0;background:rgba(7,12,22,.62)}
 #watch .seg label{height:40px;min-width:70px;padding:0 10px}#watch .seg.eyes label{min-width:50px}#watch i{display:grid;place-items:center;width:21px;height:21px;font-style:normal;font-weight:700;font-size:14px;line-height:1;color:#07101d;background:var(--a)}#watch label+label i{background:var(--b)}
-.eyes{display:none!important}.ride .eyes{display:grid!important}#watch .far{grid-template-columns:104px 200px;align-items:center;height:46px;padding:0 14px;border-radius:6px;font-size:14px;color:#cfd8e3;font-variant-numeric:tabular-nums;cursor:pointer}
-#back{--c:linear-gradient(90deg,var(--bone) calc(8px + (100% - 16px)*.36),rgba(238,242,244,.36) 0)}
-.ride .cam{display:none}.both #say{width:fit-content;max-width:calc(100% - 2*var(--g));margin:0 auto;padding:3px 14px;border-radius:6px;background:rgba(7,12,22,.62)}
+.eyes{display:none!important}.ride .eyes{display:grid!important}#watch .far{flex:1 1 180px;max-width:332px;grid-template-columns:104px minmax(0,1fr);align-items:center;height:46px;padding:0 14px;border-radius:6px;font-size:14px;color:#cfd8e3;font-variant-numeric:tabular-nums;cursor:pointer}.tight #watch .far{grid-template-columns:minmax(0,1fr);padding-top:4px;font-size:12px;line-height:14px;text-align:center}.tight #back{height:28px}
+#back{--c:linear-gradient(90deg,#c9d2dc calc(5px + (100% - 16px)*.36),transparent 0 calc(11px + (100% - 16px)*.36),#c9d2dc 0)} /* left of the gap is through its camera, right of it from behind */
+.ride .cam{display:none}.both #say{width:fit-content;max-width:calc(100% - 2*var(--g));margin:0 auto;padding:3px 14px;border-radius:6px;background:rgba(11,17,29,.94)}
 /* the line between their two pictures. You can drag it */
 #cut{display:none;position:absolute;left:0;right:0;top:calc(var(--cut)*100% - 16px);height:32px;cursor:ns-resize;touch-action:none}.both #cut{display:block}#cut::before,#cut::after{content:"";position:absolute;background:var(--deep)}#cut::before{left:0;right:0;top:14px;height:4px}#cut::after{left:50%;top:50%;width:40px;height:6px;margin:-3px -20px;border-radius:3px;background:var(--bone)}
-.row #cut{left:calc(var(--cut)*100% - 16px);right:auto;top:0;bottom:0;width:32px;height:auto;cursor:ew-resize}.row #cut::before{left:14px;right:auto;top:0;bottom:0;width:4px;height:auto}.row #cut::after{width:6px;height:40px;margin:-20px -3px}#cut:focus-visible{outline-offset:-8px}
+.row #cut{left:calc(var(--cut)*100% - 16px);right:auto;top:0;bottom:0;width:32px;height:auto;cursor:ew-resize}.row #cut::before{left:14px;right:auto;top:0;bottom:0;width:4px;height:auto;background:linear-gradient(transparent 60px,var(--deep) 100px)}.row #cut::after{width:6px;height:40px;margin:-20px -3px}#cut:focus-visible{outline-offset:-8px}
 
 #panel{overflow:auto;padding:18px 24px 20px;display:flex;flex-direction:column;gap:16px;background:var(--night)}
 #track{width:100%;height:70px;flex:none}#math{flex:1 1 auto;display:flex;flex-direction:column;min-height:0}
@@ -137,7 +137,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
 }
 @media (max-width:640px){
   .top{flex-wrap:wrap;gap:4px 12px;padding-bottom:26px;padding-top:calc(10px + var(--st))}#score{order:3;flex:1 1 calc(100% - 160px);display:flex;align-items:baseline;gap:10px;text-align:left;white-space:nowrap}#fly{order:4;padding:0 14px}#score b{font-size:22px}.name p{font-size:12.5px}.tools span{display:none}.tools{gap:6px}
-  #stage{--edge:calc(12px + var(--sb))}.cam{width:calc(50% - var(--g) - 4px);aspect-ratio:3/2}#say{font-size:17px}#watch .far{grid-template-columns:minmax(0,1fr);height:46px;padding:4px 14px 0;font-size:12px;line-height:14px;text-align:center;flex:1}#watch .far input{height:28px}
+  #stage{--edge:calc(12px + var(--sb))}.cam{width:calc(50% - var(--g) - 4px);aspect-ratio:3/2}#say{font-size:17px}
 }
 @media (max-height:500px) and (orientation:landscape){#stage{height:100svh;min-height:300px}#stage{--edge:12px}.name p{display:none}.cam{width:min(170px,26%)}#say{font-size:16px}.top{padding-top:8px}}
 @media (min-width:641px) and (max-width:780px),(min-width:901px) and (max-width:1140px){.name p{display:none}}

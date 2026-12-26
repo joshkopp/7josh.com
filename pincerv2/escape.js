@@ -28,7 +28,7 @@ export class Escape {
   get frozen() { return this.step === 'card' || this.step === 'ready'; } // the sky holds its breath until you're in your seat
   get braking() { return this.held.has('b') || this.second !== null || !!this.pedal; }
   let() { this.held.clear(); this.thumb = this.second = null; this.pedal = false; }
-  show() { const c = document.documentElement.classList; c.toggle('fly', this.on); c.toggle('thumbs', this.on && this.touch); c.toggle('air', this.flying); const ask = this.on && (this.step === 'card' || (this.step === 'over' && this.wait <= 0)); $('card').hidden = !ask; c.toggle('ask', ask); $('fly').textContent = this.on ? 'Stop' : 'Try to escape'; this.hooks.size(); } // the page's side of it
+  show() { const c = document.documentElement.classList; c.toggle('fly', this.on); c.toggle('thumbs', this.on && this.touch); c.toggle('air', this.flying); const ask = this.on && (this.step === 'card' || (this.step === 'over' && this.wait <= 0)); $('card').hidden = !ask; c.toggle('ask', ask); $('fly').textContent = this.on ? 'Stop' : 'Get past them'; this.hooks.size(); } // the page's side of it
   to(step, wait = 0) { this.step = step; this.wait = wait; this.show(); }
   turn(on) { this.leave(); this.on = on; this.let(); this.flights = 0; this.to(on ? 'card' : ''); if (on) { scrollTo({ top: 0, behavior: 'instant' }); this.memory.load(); this.intro(); } }
   // a new flight: into red's seat, facing the landing spot

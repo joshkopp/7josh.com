@@ -19,8 +19,8 @@ export function pad(S, t, k = 1) {
   S.line([0, 25, 60, 110].map((z) => [PAD[0], PAD[1], z]), 3, GOLD, (q) => 0.5 * k * (1 - q)); S.glow([PAD[0], PAD[1], 0.6], 5, GOLD, 0.75, 0.55 * k);
 }
 export function below(S, p, c) { const z = clamp(p[2] * 0.03, 1, 2.4); S.line([p, [p[0], p[1], 0]], 1, c, (u) => 0.34 - 0.2 * u); S.line(LOOP.map(([x, y]) => [p[0] + x * z, p[1] + y * z, 0.1]), 1.2, c, 0.55); } // how high is it? A line down to the ground
-export const near = (p, eyes) => Math.min(...eyes.map((e) => len(sub(p, e)))); // how far from the nearest camera? With two big pictures there are two of them
-// newest first. eyes: where the cameras are, if a trail shouldn't run right through them
+export const near = (p, eyes) => Math.min(...(eyes[0].length ? eyes : [eyes]).map((e) => len(sub(p, e)))); // how far from the nearest camera? eyes: where it is, or a list of them, because with two big pictures there are two
+// newest first. eyes: where the camera is, or a list of them, if a trail shouldn't run right through it
 export const trail = (S, L, c, eyes) => { const n = L.length - 1, k = eyes && L.map((p) => step(3, 13, near(p, eyes))); S.line(L, (u) => 3 - 2.3 * u, c, (u) => 0.85 * (1 - u) ** 1.5 * (k ? k[Math.round(u * n)] : 1)); };
 // Dust and seeds hanging in the evening air. They stay where they are, so the faster the camera goes, the longer the streaks
 export class Dust {
@@ -41,10 +41,10 @@ export function ways(S, skin, red, look) {
 export const fan = (S, L, by, a) => { S.line(L, 1.9, INK[by], (u) => a * (by < 2 ? 0.85 : 0.7) * Math.min(1, u * 5)); S.glow(L[L.length - 1], by < 2 ? 0.9 : 0.7, INK[by], 0.3, a); };
 export const dashes = (S, L, c, a) => { for (let k = 0; k + 1 < L.length; k += 2) S.line([L[k], L[k + 1]], 2.6, c, a * (1 - (0.7 * k) / L.length)); };
 
-// A red that's been caught: a net closes around it, it switches off and comes down on its parachute. from: where the net came from, by: whose it was
+// A red that's been caught: a net closes around it, it switches off and comes down on its parachute. from: where the net came from, by: whose it was, speed: how fast that one was flying
 const SPOKES = 10, RINGS = [0.25, 0.5, 0.75, 1];
 export class Fall {
-  constructor(p, v, q, w, from = null, by = 0, big = 1) { this.big = big; this.p = p.slice(); this.v = v.slice(); this.q = q.slice(); this.w = w.slice(); this.t = this.down = 0; this.way = 6.28 * Math.random(); this.by = by; this.gap = from && sub(p, from); if (from) { this.n = unit(this.gap); this.sx = unit(cross(this.n, Math.abs(this.n[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0])); this.sy = cross(this.n, this.sx); } }
+  constructor(p, v, q, w, from = null, by = 0, big = 1, speed = v) { this.big = big; this.p = p.slice(); this.v = v.slice(); this.q = q.slice(); this.w = w.slice(); this.t = this.down = 0; this.way = 6.28 * Math.random(); this.by = by; this.gap = from && sub(p, from); if (from) { this.n = unit(this.gap); this.sx = unit(cross(this.n, Math.abs(this.n[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0])); this.sy = cross(this.n, this.sx); this.reach = clamp(len(this.gap) / (18 + Math.max(0, dot(sub(speed, v), this.n))), 0.05, 0.17); } } // reach: how long the net flies. It leaves at 18 m/s on top of how fast they're closing in
   get open() { return this.gap ? step(0.36, 0.78, this.t) : step(0.16, 0.5, this.t); }
   step(ds) {
     this.t += ds; const open = this.open, { p, v } = this; if (this.down) { this.down += ds; return; } v[2] -= 9.81 * ds; const k = 1 - Math.exp(-(0.3 + 3 * open) * ds); v[0] -= v[0] * k; v[1] -= v[1] * k; v[2] += (-6.5 - v[2]) * open * (1 - Math.exp(-4.5 * ds)); for (let i = 0; i < 3; i++) p[i] += v[i] * ds; if (p[2] < 0.16) { p[2] = 0.16; this.down = 1e-3; }
@@ -52,10 +52,13 @@ export class Fall {
     const m = mat(q), s = 0.42 * Math.exp(-0.5 * this.t) * Math.cos(2.6 * this.t), want = unit([Math.cos(this.way) * s, Math.sin(this.way) * s, 1]), up = [m[2], m[5], m[8]]; let e = cross(up, want); const n = Math.hypot(...e), h = (Math.atan2(n, dot(up, want)) * (1 - Math.exp(-ds * 7 * open))) / 2;
     if (n > 1e-6) { e = e.map((v) => (v / n) * Math.sin(h)); const w = Math.cos(h); q = [w * q[0] - e[0] * q[1] - e[1] * q[2] - e[2] * q[3], w * q[1] + e[0] * q[0] + e[1] * q[3] - e[2] * q[2], w * q[2] - e[0] * q[3] + e[1] * q[0] + e[2] * q[1], w * q[3] + e[0] * q[2] - e[1] * q[1] + e[2] * q[0]]; } this.q = q;
   }
+  // Remember where it is, at s seconds. then: how it was at s, for pictures that arrive late, or null if nobody had caught it yet
+  keep(s) { const h = (this.past = this.past || []); if (h.length && s <= h[h.length - 1].s) return; h.push({ s, p: this.p.slice(), q: this.q.slice(), t: this.t, down: this.down }); while (h.length > 2 && h[1].s < s - 0.3) h.shift(); }
+  then(s) { const k = (this.past || []).findLast((x) => x.s <= s); return k ? Object.assign(Object.create(Fall.prototype), this, k) : null; }
   crafts() { const m = mat(this.q), o = this.open, c = { p: this.p, m, c: LED[2], on: 0, shape: 1, big: this.big }; return o < 0.02 ? [c] : [c, { p: this.p, m: this.down ? m.map((x, i) => (i % 3 === 2 ? x * (0.12 + 0.88 * Math.exp(-this.down * 3)) : x)) : m, c: LED[2], on: 0, shape: 2, lift: this.down ? 0.1 : 0.95 * o, size: 0.72 * o }]; }
   // the net: it opens on the way there, then folds shut around the red
   net(S, V, least) {
-    if (!this.gap || this.down > 1.5) return; const s = grown(dot(sub(this.p, V.eye), V.F), V.f, least), u = Math.min(1, this.t / 0.13), fold = step(0.12, 0.30, this.t), { n, sx, sy, p } = this, wide = (0.12 + 0.72 * Math.sin(u * 1.57)) * s, r = 0.36 * s, c = p.map((x, i) => x - this.gap[i] * (1 - u)), tint = INK[this.by].map((x) => 0.55 + 0.45 * x), a = this.down ? 1 - this.down / 1.5 : 1;
+    if (!this.gap || this.down > 1.5) return; const s = grown(dot(sub(this.p, V.eye), V.F), V.f, least), u = Math.min(1, this.t / this.reach), fold = step(this.reach - 0.01, this.reach + 0.17, this.t), { n, sx, sy, p } = this, wide = (0.12 + 0.72 * Math.sin(u * 1.57)) * s, r = 0.36 * s, c = p.map((x, i) => x - this.gap[i] * (1 - u)), tint = INK[this.by].map((x) => 0.55 + 0.45 * x), a = this.down ? 1 - this.down / 1.5 : 1;
     const knot = (k, q) => { const A = (k * TAU) / SPOKES, ca = Math.cos(A), sa = Math.sin(A), f = 2.75 * q, x = Math.sin(f) * r, z = -Math.cos(f) * r, y = -0.22 * wide * q * q; return [0, 1, 2].map((i) => { const side = sx[i] * ca + sy[i] * sa; return (c[i] + side * wide * q + n[i] * y) * (1 - fold) + (p[i] + side * x + n[i] * z) * fold; }); };
     for (let k = 0; k < SPOKES; k++) S.line([0, ...RINGS].map((q) => knot(k, q)), 1.15, tint, 0.8 * a); for (const q of RINGS) S.line(Array.from({ length: SPOKES + 1 }, (_, k) => knot(k, q)), q === 1 ? 1.5 : 1, tint, 0.75 * a);
   }
