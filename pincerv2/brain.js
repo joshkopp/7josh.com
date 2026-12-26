@@ -41,7 +41,7 @@ export const TUNE = {
   // several reds at once: how close behind the first one the next has to be before each of us takes one (s), from how soon on a near one is watched all the time, and by both of us (s), for how much of the time it still needs
   // a camera may look away, what a look is worth at one they know, one they lost, one nobody has found, an odd dot, one only the partner sees, and the one it has to watch, how much sooner counts for more (s), how long
   // after losing one they start guessing (s), how far to trust a picture that shows nothing, how many of a lost one's changes of mind are toward the landing spot, and from how many pixels on one red thing is sure to be a red
-  gaze: 1, uFar: 0.07, uDue: 1.6, hold: 0.45, find: 0.65, dot: 0.7, dwell: 0.1, fade: 0.22, crude: 0.4, mine: 1, wSize: 0.35, alone2: 0.002,
+  wary: 10, steep: 0.42, rise: 0.4, sinkLag: 0.12, sinkFree: 6, gaze: 1, uFar: 0.07, uDue: 1.6, hold: 0.45, find: 0.65, dot: 0.7, dwell: 0.1, fade: 0.22, crude: 0.4, mine: 1, wSize: 0.35, alone2: 0.002,
   many: 1, gap: 1, eyes: 2.2, eyes2: 0.4, rest: 0.3, wKnown: 1, wLost: 1, wNew: 1, wDot: 1.5, wBoth: 0.25, wOwn: 0.6, hurry: 2.5, older: 1.2, since: 1, wrong: 0.1, close: 2.5, nigh: 12, keepOn: 6, sharp: 0.5, homing: 0.6, plain: 9,
   // where to stand on its own (m out, how much further for every meter red is beyond 40, m to the side), and how fast a red that nobody has seen moving yet is expected to come in (share of its top speed, give or take)
   solo: 10, soloK: 0.1, soloHalf: 3, fresh: 0.75, freshS: 0.45,
@@ -221,7 +221,10 @@ export class Brain {
     this.around = TUNE.around; this.last = null; this.scores = []; this.roll = null; this.rollT = 0; this.hit = null;
     this.teams = team !== false; this.always = team === 'always'; this.team = false; this.fast = false; this.fastAt = -99; // may they gang up, are they, and when a red last outflew them
     this.red = spec.guess || spec.drone; this.span = SPAN * (this.red.size || 1); this.most = 0.92 * this.red.power * GR; // what it was told to expect of a red. That's never quite right, and how wrong it is it has to find out
-    this.top = 2.2 * ENV.spd; this.climb = this.sink = 0.5 * this.top;
+    this.best = 2.2 * ENV.spd; this.climb = this.sink = 0.5 * this.best; this.watched = 0; this.could = 0; // the fastest red seen so far, and for how many pictures one has been flying about that fast
+    // How fast could it be, though? They know what kind of drone it is, so they can work out at what speed all of its thrust goes into the air. Until they've watched for long enough that's what they go by, or red takes it easy, they come
+    // out too far, and then it's gone. A person may be holding back the whole time, so there it stays like that
+    if (tell !== false && TUNE.wary) { let v = 30; while (v < 90 && authority(this.red, [v, 0, 0], [1, 0, 0]) > 1) v += 0.5; this.could = v; this.climb = this.sink = TUNE.steep * v; } this.top = Math.max(this.best, this.could);
     this.tell = tell !== false ? new Tell(spec.drone, spec.speed, 104729 * (id + 1)) : null; this.habits = habits || new Habits(); this.mateLog = []; this.move = null; this.callAt = 0; this.wasUp = null; this.spin = [0, 0, 0]; this.did = null; this.out = []; this.close = -9; this.again = []; this.toldT = -9; this.plan = person && this.tell ? new Plan(spec.speed) : null; this.notes = this.plan && id === 0 ? new Notes() : null; // plan: the long view, notes: what gets learned from afterwards, close: when it last went by what it read up close
     this.guard = new Guard(spec.drone, spec.speed); this.guardAt = 0; this.sayAt = 0; this.heldAt = -9; this.how = 'wait'; this.world = { kit: kitOf(this.red), past: (t, E, e, wait) => this.past(t, E, e, wait), top: 0, climb: 0, sink: 0, speed: spec.speed, habits: this.habits, rng: this.rng }; this.knows();
   }
@@ -250,7 +253,7 @@ export class Brain {
       this.think(); this.thinkAt = now + 0.05;
       if (this.share) out.push({ kind: 'plan', from: this.id, t: now, pos: this.nav.p.slice(), vel: this.nav.v.slice(), mode: this.mode, aim: this.aim, list: this.scores.map((q) => ({ p: q.p, v: q.v, J: q.J, label: q.label, key: q.tr.key, hid: q.hid > 0, due: q.due, pick: q.tr.key === this.key })) });
     }
-    const acc = (this.did = this.steer()); this.watch(); if (this.out.length) { if (this.share) out.push(...this.out); this.out = []; }
+    const acc = (this.did = this.tell ? this.keepUp(this.steer()) : this.steer()); this.watch(); if (this.out.length) { if (this.share) out.push(...this.out); this.out = []; }
     return { acc, look: this.look, fov: this.fov, send: out };
   }
 
@@ -368,7 +371,7 @@ export class Brain {
     { const { e, se: Q } = tr; e[0] = clamp(e[0], -0.35, 0.35); e[1] = clamp(e[1], -0.4, 0.5); Q[0] = Math.max(Q[0], 3e-4); Q[3] = Math.max(Q[3], 1e-3); } // never quite sure, and nothing absurd
     unpack(tr); tr[mine ? 'own' : 'mate'] = t; tr.from = o; tr.fromV = fr.vel; tr.hits++; if (this.tell) this.read(tr, ray, fr); tr.lastSeen = t; tr.seenAt = tr.p; tr.gap = 0; if (this.crowd) tr.last = { p: tr.p, v: tr.v, a: tr.a, C: tr.C, vv: tr.vv, t }; tr.sure = 1 / (1 + (1 - tr.sure) / tr.sure / 12);
     if (ray.col === 'blue') tr.blue++; else if (ray.col === 'red') tr.blue = Math.max(0, tr.blue - 1);
-    if (tr.hits > 4 && tr.vv < (0.3 * ENV.spd) ** 2) { tr.avg += ((tr.sp - tr.avg) * 2) / Math.min(tr.hits, 5 * fr.cam.fps); if (tr.conf) { const q = tr.sp - 2 * Math.sqrt(tr.vv); if (q > this.top) this.top = q; const e = 2 * Math.sqrt(tr.vv); if (tr.v[2] - e > this.climb) this.climb = tr.v[2] - e; if (-tr.v[2] - e > this.sink) this.sink = -tr.v[2] - e; if (this.tell) this.knows(); tr.run = tr.hits > 50 && q > TUNE.duo * this.spec.speed ? tr.run + 1 : 0; if (tr.run >= TUNE.sure) this.fastAt = t; } }
+    if (tr.hits > 4 && tr.vv < (0.3 * ENV.spd) ** 2) { tr.avg += ((tr.sp - tr.avg) * 2) / Math.min(tr.hits, 5 * fr.cam.fps); if (tr.conf) { const q = tr.sp - 2 * Math.sqrt(tr.vv); if (q > this.best) this.best = q; if (this.could && !this.person && tr.sp > 0.85 * this.best) this.watched++; const w = this.could ? Math.exp(-this.watched / (80 * TUNE.wary)) : 0; this.top = Math.max(this.best, w * this.could + (1 - w) * this.best); const e = 2 * Math.sqrt(tr.vv); if (tr.v[2] - e > this.climb) this.climb = tr.v[2] - e; if (-tr.v[2] - e > this.sink) this.sink = -tr.v[2] - e; if (this.tell) this.knows(); tr.run = tr.hits > 50 && q > TUNE.duo * this.spec.speed ? tr.run + 1 : 0; if (tr.run >= TUNE.sure) this.fastAt = t; } }
     if (((tr.hits >= 3 && tr.sure > 0.9) || (ray.px > TUNE.plain && ray.col === 'red' && tr.hits >= 2)) && !tr.conf) { if (tr.sp > 85) tr.sure = 0; else { tr.conf = true; tr.fresh = true; } } // nothing that small goes faster than that: those were three birds
   }
   // From one side, a small flat thing leaning toward you looks just like one leaning away. So it goes with one of the two and keeps score: every
@@ -970,6 +973,13 @@ export class Brain {
   }
 
   // ---- moving ----
+  // Whatever I'd like to do, the ground comes first. Lying on it, rolling over the grass? Then get up before anything else. Sinking so fast that it takes a real effort to stop in time?
+  // Then that much of the push has to go up, and the rest gets what's left. It takes a moment to lean the other way, so mind how far down I'll be by then
+  keepUp(a) {
+    const T = TUNE, { p, v } = this.nav, now = this.self.t; if (!T.rise) return a; if (this.low > 3) this.upTill = now + T.rise; if (now < (this.upTill || -9) && p[2] < 1.6) return [clamp(-2 * v[0], -20, 20), clamp(-2 * v[1], -20, 20), 45];
+    if (v[2] > -1) return a; const room = p[2] - 0.6 + v[2] * T.sinkLag, need = room > 0.05 ? (v[2] * v[2]) / (2 * room) : 90; if (need < T.sinkFree) return a;
+    const up = Math.min(65, 1.2 * need), most = 80; if (a[2] >= up) return a; const h = Math.hypot(a[0], a[1]), left = Math.sqrt(Math.max(0, most * most - (up + GR) ** 2)), k = Math.min(1, left / (h || 1)); return [a[0] * k, a[1] * k, up];
+  }
   steer() {
     const now = this.self.t, { p: pos, v } = this.nav, { speed } = this.spec, kv = 1 / TUNE.tau; if (!this.aim) return mul(v, -2);
     const push = (want) => { const dv = sub(want, v), s = this.shove(v, dv), h = Math.hypot(dv[0], dv[1]), one = dv[2] >= 0 || s.all, kh = Math.min(kv, s.h / Math.max(1e-6, one ? len(dv) : h)), kz = one ? kh : Math.min(kv, s.z / -dv[2]); return [dv[0] * kh, dv[1] * kh, dv[2] * kz]; }, tr = this.mode === 'chase' ? this.target : null;
