@@ -184,13 +184,17 @@ export class Tell {
     }
     return n;
   }
-  // me: 13 numbers. mate: { body, push } or null, as it last said over the radio. w: what's known about the red and who it can see
-  think(mind, seenAt, now, me, mate, w) {
-    const { X, Y, Z, J, best, mine, theirs, rng } = this, V = this.speed, lead = Math.max(0, Math.min(11, Math.round((now - seenAt) / STEP))); this.t = now;
+  // fly a dozen of the stories on from here
+  imagine(mind, seenAt, now, me, mate, w) {
+    const { X, Y, Z, rng } = this, V = this.speed, lead = Math.max(0, Math.min(11, Math.round((now - seenAt) / STEP))); this.t = now;
     use(this.kit); const p0 = this.push || [0, 0, 0]; path(Y, 0, me, p0[0], p0[1], p0[2], V); if (mate) { const q = mate.push || [0, 0, 0]; path(Z, 0, mate.body, q[0], q[1], q[2], V); }
     this.look(lead, now, w, Y, mate ? Z : null);
     { const A = mind.A; let u = rng() / FUTURES, s = A[21], j = 0; for (let m = 0; m < FUTURES; m++) { while (s < u + m / FUTURES && j < mind.n - 1) s += A[++j * S + 21]; for (let c = 0; c < S; c++) herd[m * S + c] = A[j * S + c]; beat[m] = Math.floor(rng() * 3); } }
     use(w.kit); futures(X, lead, w, rng); use(this.kit);
+  }
+  // me: 13 numbers. mate: { body, push } or null, as it last said over the radio. w: what's known about the red and who it can see
+  think(mind, seenAt, now, me, mate, w) {
+    this.imagine(mind, seenAt, now, me, mate, w); const { X, Y, Z, J, best, mine, theirs } = this, V = this.speed;
     // Its word is a moment old by the time it's here. So first work out what the partner will be doing by now, then fill in around that
     theirs.fill(0);
     if (mate) {

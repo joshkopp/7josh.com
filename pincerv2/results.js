@@ -1,31 +1,35 @@
-// How many get through, by how fast red may fly. Every number comes from pincerv2/race.mjs: twelve skies of five minutes each, the same reds for both
+// How many get through, by how fast red may fly. Every number comes from pincerv2/race.mjs: twelve skies of five minutes each, the same reds for both. Where nobody at all got through, the error is what one single red would have made of it
 export const RACE = {
   speed: [35, 45, 50, 55], // red's top speed, m/s. A and B do 45. 55 is all these motors have
-  old: [[1.8, 0.7, 328], [46.5, 3.3, 228], [56.3, 3.3, 222], [51.2, 3.5, 209]], // percent that landed, standard error, how many reds
-  tell: [[2.5, 0.9, 322], [5.7, 1.3, 299], [11.2, 1.8, 303], [14.1, 2.0, 291]],
-  solo: { old: 74.7, tell: 52.1 }, none: 39.5, // at 55 m/s: each on its own, and with no habits learned
+  old: [[0.3, 0.3, 333], [38.3, 3.1, 248], [42.0, 3.1, 250], [39.7, 3.1, 252]], // percent that landed, standard error, how many reds
+  tell: [[0.4, 0.4, 251], [0, 0.4, 285], [0, 0.3, 291], [0, 0.3, 299]],
+  solo: { old: 84.0, tell: 6.4 }, // at 55 m/s: each on its own
+  none: { in: 2.1, flat: 15.5 }, flat: 0.3, // with no habits learned: how many landed, and how many flew until the battery was empty. And with them
+  many: [[3, 65.4, 9.7], [6, 72.9, 27.5]], // that many reds at once: past the first one, past V2
 };
 // What their score is worth. They rate a push from 0 to 1 by how many futures it meets, and this is how often a catch really came within
-// a second of each score: 6,700 moments out of 40 minutes of chases, and 9,000 out of 192 flights by simulated people (pincerv2/learn/odds.mjs)
-const SCORE = [0, 0.08, 0.13, 0.18, 0.22, 0.27, 0.32, 0.37, 0.44, 0.55, 0.65, 0.75, 0.85, 1], CAME = [[0.011, 0.011, 0.021, 0.031, 0.091, 0.210, 0.367, 0.518, 0.575, 0.625, 0.688, 0.746, 0.746, 0.746], [0.006, 0.018, 0.050, 0.078, 0.115, 0.150, 0.205, 0.234, 0.327, 0.389, 0.469, 0.616, 0.773, 0.773]];
+// a second of each score: 5,000 moments out of an hour of chases, and 3,600 out of 360 flights by simulated people (pincerv2/learn/odds.mjs)
+const SCORE = [0, 0.08, 0.13, 0.18, 0.22, 0.27, 0.32, 0.37, 0.44, 0.55, 0.65, 0.75, 0.85, 1], CAME = [[0.014, 0.014, 0.014, 0.073, 0.141, 0.141, 0.281, 0.370, 0.487, 0.650, 0.650, 0.700, 0.818, 0.818], [0.100, 0.100, 0.140, 0.178, 0.180, 0.253, 0.290, 0.330, 0.442, 0.596, 0.708, 0.708, 0.875, 0.875]];
 export const chance = (s, person) => { const C = CAME[person ? 1 : 0]; let i = 1; while (i < SCORE.length - 1 && s > SCORE[i]) i++; const u = Math.min(1, Math.max(0, (s - SCORE[i - 1]) / (SCORE[i] - SCORE[i - 1]))); return C[i - 1] + (C[i] - C[i - 1]) * u; };
 const pc = (x) => `${x < 10 ? +x.toFixed(1) : Math.round(x)}%`;
-export const GAIN = `Out of a hundred reds at full speed, ${Math.round(RACE.old[3][0])} get past the first one and ${Math.round(RACE.tell[3][0])} get past V2.`;
+const none = (d) => (d[0] ? `${pc(d[0])} get past V2` : `not one of ${d[2]} got past V2`);
+export const GAIN = `At full speed ${pc(RACE.old[3][0])} get past the first one, and ${none(RACE.tell[3])}.`;
 export const SOLO = `When A and B don’t work together, it’s ${pc(RACE.solo.old)} for the first one and ${pc(RACE.solo.tell)} for V2.`;
-export const WEAK = `With no habits learned, ${pc(RACE.none)} of red’s own flights get through instead of ${pc(RACE.tell[3][0])}.`;
+export const MANY = `It gets hard when more of them come at once, which you can try in the settings. With three up ${pc(RACE.many[0][1])} get past the first one and ${pc(RACE.many[0][2])} past V2, with six it’s ${pc(RACE.many[1][1])} and ${pc(RACE.many[1][2])}. Two cameras can’t watch everybody. So each of them always takes the look that’s worth the most right then, and tells the other one where it’s looking.`;
+export const WEAK = `How much do red’s habits matter? Without them ${pc(RACE.none.in)} land, so the doors stay shut either way. But A and B catch it less often: ${pc(RACE.none.flat)} fly until their battery is empty, instead of ${pc(RACE.flat)}.`;
 const NS = 'http://www.w3.org/2000/svg', INK = '#eef2f4', OLD = '#8796ab';
 let hide = () => {}; document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#plot')) hide(); }); // on a phone the readout stays until you tap somewhere else
 export function plot(box, table) {
   const el = (n, a, t) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); if (t !== undefined) e.textContent = t; return e; }, { speed: S, old, tell } = RACE;
   const W = box.clientWidth, H = box.clientHeight, L = 34, R = W < 520 ? 74 : 104, T = 30, B = 46, top = 5 * Math.ceil(Math.max(...old.map((d) => d[0] + d[1])) / 5), x = (v) => L + ((v - S[0] + 2) / (S[S.length - 1] - S[0] + 2)) * (W - L - R), y = (v) => H - B - (v / top) * (H - T - B);
-  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': `How many percent of reds land, by red's top speed. At 55 meters a second it's ${old[3][0].toFixed(0)} for the first Pincer and ${tell[3][0].toFixed(0)} for V2.` });
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': `How many percent of reds land, by red's top speed. At 55 meters a second it's ${pc(old[3][0])} for the first Pincer and ${pc(tell[3][0])} for V2.` });
   for (let v = 0; v <= top; v += 5) { svg.append(el('line', { x1: L, x2: W - R + 8, y1: y(v), y2: y(v), stroke: INK, 'stroke-opacity': v ? 0.13 : 0.4 }), el('text', { x: L - 10, y: y(v) + 5, 'text-anchor': 'end' }, v)); }
   svg.append(el('text', { x: 0, y: 12 }, '% that got through')); S.forEach((v) => svg.append(el('text', { x: x(v), y: H - B + 22, 'text-anchor': 'middle' }, v))); svg.append(el('text', { x: L, y: H - 4 }, 'red’s top speed in m/s, A and B do 45'));
   const cross = el('line', { y1: T, y2: H - B, stroke: INK, 'stroke-opacity': 0.35, visibility: 'hidden' }); svg.append(cross);
   for (const [name, D, c, w] of [['first one', old, OLD, 2], ['V2', tell, INK, 3]]) {
     svg.append(el('path', { d: D.map((d, i) => `${i ? 'L' : 'M'}${x(S[i])} ${y(d[0])}`).join(''), fill: 'none', stroke: c, 'stroke-width': w, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
-    D.forEach((d, i) => svg.append(el('line', { x1: x(S[i]), x2: x(S[i]), y1: y(d[0] - d[1]), y2: y(d[0] + d[1]), stroke: c, 'stroke-width': 1.5 }), el('circle', { cx: x(S[i]), cy: y(d[0]), r: 5.5, fill: c, stroke: '#0b1220', 'stroke-width': 2 })));
-    const e = D[D.length - 1]; svg.append(el('text', { x: x(S[S.length - 1]) + 14, y: y(e[0]) + 5, class: 'big' }, name), el('text', { x: x(S[S.length - 1]) + 14, y: y(e[0]) + 23 }, `${e[0].toFixed(0)}%`));
+    D.forEach((d, i) => svg.append(el('line', { x1: x(S[i]), x2: x(S[i]), y1: y(Math.max(0, d[0] - d[1])), y2: y(d[0] + d[1]), stroke: c, 'stroke-width': 1.5 }), el('circle', { cx: x(S[i]), cy: y(d[0]), r: 5.5, fill: c, stroke: '#0b1220', 'stroke-width': 2 })));
+    const e = D[D.length - 1], Y = Math.min(y(e[0]), H - B - 22); svg.append(el('text', { x: x(S[S.length - 1]) + 14, y: Y + 5, class: 'big' }, name), el('text', { x: x(S[S.length - 1]) + 14, y: Y + 23 }, pc(e[0])));
   }
   const tip = document.createElement('div'); tip.className = 'tip'; box.replaceChildren(svg, tip);
   const row = (c, d, name) => { const p = document.createElement('div'), k = document.createElement('i'), b = document.createElement('b'); k.style.background = c; b.textContent = `${d[0].toFixed(1)}%`; p.append(k, b, name); return p; };

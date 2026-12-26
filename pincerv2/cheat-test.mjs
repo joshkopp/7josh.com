@@ -33,6 +33,7 @@ for (const [name, more] of CASES) {
     let ok = true, n = 0;
     for (; n < 120; n++) {
       step(); if (cmds(a) !== cmds(b)) { ok = false; break; }
+      if (hidden.some((i) => a.balls[i].kind !== 'red' || b.balls[i].kind !== 'red')) break; // it landed or got caught in one of the two, and that they do get told
       if (hidden.some((i) => (a.balls[i].kind === 'red' && inView(a, a.balls[i].p, 4)) || (b.balls[i].kind === 'red' && inView(b, b.balls[i].p, 4)))) break; // may be seen from here on, so it's allowed to matter
     }
     worlds++; moved += hidden.length; ticks += n; if (ok) same++; else console.log('different', name, seed, 'after', n);

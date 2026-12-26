@@ -6,8 +6,9 @@ export const SPAN = 2 * R; // m across
 // Scales that everything else is reasoned in: how long and how fast things are up here, and what counts as near.
 // At these speeds passing within 3 m counts as a tag.
 export const ENV = { len: 33, spd: 14, near: 7, acc: 1, tag: 3, brake: 3.2, agile: 1 };
-// Racing drones with nine times their weight in thrust and a slim body. `nav` is how well a drone can tell where it is, and `notice` how far off a red spots a tagger
-export const SKY = { blue: 45, red: 55, notice: 90, drone: { lag: 0.033, power: 9, tilt: 88, flip: true, quad: 0.0065, pitch: 0.0191 }, nav: { hz: 10, white: 0.35, drift: 0.9, shared: 0.7, tau: 45, vel: 0.12, delay: 0.1 } };
+// Racing drones with nine times their weight in thrust and a slim body. `nav` is how well a tagger can tell where it is: GPS with a base station
+// at the landing spot (RTK, what drone light shows fly on). In flight tests that's good to under 6 cm, https://www.ncbi.nlm.nih.gov/pmc/articles/PMC9611497/. `notice` is how far off a red spots a tagger
+export const SKY = { blue: 45, red: 55, notice: 90, drone: { lag: 0.033, power: 9, tilt: 88, flip: true, quad: 0.0065, pitch: 0.0191 }, nav: { hz: 10, white: 0.03, drift: 0.06, shared: 0.02, tau: 45, vel: 0.1, delay: 0.1 } };
 // m/s^2 a drone can count on for stopping, once it has tilted back
 export function setBrake({ tilt, power }) { ENV.brake = Math.min(20, 0.418 * 9.81 * Math.min(Math.tan((tilt * Math.PI) / 180), Math.sqrt((0.92 * power) ** 2 - 1))); ENV.acc = ENV.brake / 3.2; }
 export const TAU = Math.PI * 2, DEG = Math.PI / 180;

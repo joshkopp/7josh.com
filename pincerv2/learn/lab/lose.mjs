@@ -1,0 +1,6 @@
+// what were A and B looking at when they had lost red? node lose.mjs seed '{tune}' t0,t1 every wfile
+import fs from 'node:fs';const P=(process.env.P||'/home/claude/7josh.com/pincerv2/');const E=await import(P+'engine.js'),B=await import(P+'brain.js');Object.assign(B.TUNE,JSON.parse(process.argv[3]||'{}'));
+const k=+process.argv[2],[t0,t1]=(process.argv[4]||'0,99').split(',').map(Number),every=+(process.argv[5]||12),w=process.argv[6]?JSON.parse(fs.readFileSync(process.argv[6])):undefined;const s=new E.Sim({seed:k*97+5,...(w?{skill:w}:{})});
+while(!s.over.length&&s.t<40){s.step();if(s.tick%every||s.t<t0||s.t>t1)continue;const r=s.balls.find(b=>b.kind==='red');if(!r)continue;const L=[s.t.toFixed(2),'red',r.p.map(x=>x.toFixed(0)).join(','),'D',E.toPad(r.p).toFixed(0),'v',E.len(r.v).toFixed(0)];
+ for(const b of s.balls.slice(0,2)){const br=b.brain,tr=br.target,u=E.unit(E.sub(r.p,b.p)),off=Math.acos(E.clamp(E.dot(u,b.dir),-1,1))*57.3,f=E.focal(1280,b.fov),px=f*E.SPAN*r.size/E.dist(r.p,b.p);L.push('|',"AB"[b.id],b.p.map(x=>x.toFixed(0)).join(','),'fov',b.fov.toFixed(0),'off by',off.toFixed(0)+'°','px',px.toFixed(0),br.mode[0],br.how,'tracks',br.tracks.map(t=>`${t.conf?'C':'c'}${br.swarms.has(t.key)?'?':''}${E.dist(t.p,r.p).toFixed(0)}m/${(s.t-t.lastSeen).toFixed(1)}s`).join(' ')||'-');}
+ console.log(L.join(' '));}

@@ -1,0 +1,1 @@
+const P=(process.env.P||'/home/claude/7josh.com/pincerv2/');const E=await import(P+'engine.js');let T=0;const t0=performance.now();for(let k=0;k<24;k++){const s=new E.Sim({seed:(k+3000)*97+5});while(!s.over.length&&s.t<40)s.step();T+=s.t;}console.log('ms per simulated second',((performance.now()-t0)/T).toFixed(1));
