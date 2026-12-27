@@ -1,7 +1,7 @@
 /* you: a body, a pair of eyes, a torch and whatever is in reach */
 import * as T from '../three.js';
 import { G, U, fx, look, clamp, damp, lerp, torchFog, angDiff } from './core.js';
-import { I } from './input.js';
+import { I, buzz } from './input.js';
 import { sfx } from './audio.js';
 import { canvasTex } from './mats.js';
 import { charm, curse } from './run.js';
@@ -27,6 +27,7 @@ export class Player {
   tick(dt) {
     if (!this.freeze) { this.yaw += I.lx; this.pitch = clamp(this.pitch + I.ly, -this.maxPitch, this.maxPitch); this.swayX = damp(this.swayX, clamp(I.lx * 3, -.12, .12), 9, dt); this.swayY = damp(this.swayY, clamp(I.ly * 3, -.1, .1), 9, dt); }
     if (this.on && !this.freeze) this.walkTick(dt); else { this.speed = damp(this.speed, 0, 10, dt); this.moving = false; }
+    /* running with one thumb, your eyes come back up to where you're going */ if (this.running && I.last === 'touch' && !I.tilt && Math.abs(this.pitch) > .16 && performance.now() - (I.turnT || 0) > 900) this.pitch = damp(this.pitch, Math.sign(this.pitch) * .14, 1.5, dt);
     this.noise = Math.max(0, this.noise - dt * 1.6); this.camera(dt); this.reach(dt); this.beam(dt);
   }
   walkTick(dt) {
@@ -48,9 +49,16 @@ export class Player {
     if (!this.pl) { const n = this.lo.near ?? .34, q = .035 + n * this.lvl; U.uNear.value.set(l.color.r * q, l.color.g * q, l.color.b * q, .05); } const u = torchFog; u.uTorchP.value.copy(V); u.uTorchD.value.copy(W); const k = this.fogK * this.lvl * .11; u.uTorchC.value.set(l.color.r * k, l.color.g * k, l.color.b * k); u.uTorchK.value.set(Math.cos(l.angle), Math.cos(l.angle * .35), 0, 0);
   }
   reach(dt) {
-    let best = null, bs = -9; const c = G.cam; W.set(0, 0, -1).applyQuaternion(c.quaternion); if (!this.freeze) for (const i of this.items) { if (!i.on || (this.tied && !i.tied) || (i.can && !i.can())) continue; const ox = i.obj ? V.setFromMatrixPosition(i.obj.matrixWorld).x : i.x, oy = i.obj ? V.y : i.y, oz = i.obj ? V.z : i.z; const dx = ox - c.position.x, dy = oy - c.position.y, dz = oz - c.position.z, d = Math.hypot(dx, dy, dz); if (d > i.r + .35 || d < .001) continue; const dot = (dx * W.x + dy * W.y + dz * W.z) / d; if (dot < (d < .75 ? .35 : i.wide)) continue; const s = dot * 2.2 - d * .3 + (i.pri || 0); if (s > bs) { if (i.los && !this.L.clear(c.position.x, c.position.y, c.position.z, ox, oy, oz)) continue; bs = s; best = i; } }
-    if (best !== this.pick) { if (this.pick) this.pick.prog = 0; this.pick = best; } if (!best) { this.lock = this.lock && I.use; return; } if (!I.use) this.lock = false;
-    if (best.hold) { if (I.use && !this.lock) { best.prog += dt / best.hold * this.quick; best.during?.(best.prog, dt); if (best.prog >= 1) { best.prog = 0; this.lock = true; best.use(best); } } else best.prog = Math.max(0, best.prog - dt * 2.5); } else if (I.used) { I.used = false; best.use(best); }
+    let best = null, bs = -9, use = I.use, used = I.used; const c = G.cam, tch = I.last === 'touch', tap = tch && I.hit.has('tap') && I.tap, tp = tap || (tch && I.press); let tb = null, ts = 1e9; W.set(0, 0, -1).applyQuaternion(c.quaternion); let aim = false; if (this.near) this.near.length = 0;
+    if (!this.freeze) for (const i of this.items) {
+      if (!i.on || (this.tied && !i.tied)) continue; aim = true; if (i.can && !i.can()) continue; const ox = i.obj ? V.setFromMatrixPosition(i.obj.matrixWorld).x : i.x, oy = i.obj ? V.y : i.y, oz = i.obj ? V.z : i.z; const dx = ox - c.position.x, dy = oy - c.position.y, dz = oz - c.position.z, d = Math.hypot(dx, dy, dz); if (d > i.r + (tp ? .75 : .35) || d < .001) continue; const dot = (dx * W.x + dy * W.y + dz * W.z) / d;
+      /* on glass you put your finger on the thing itself. big things take a bigger finger, but the nearest one wins */
+      if (tp && dot > .1) { V.set(ox, oy, oz).project(c); const h = innerHeight / 2, q = Math.hypot((V.x - tp[0]) * innerWidth / 2, (V.y - tp[1]) * h), far = clamp(.5 * h / (d * Math.tan(c.fov * Math.PI / 360)), 62, 170); if (q < far && q < ts && !(i.los && !this.L.clear(c.position.x, c.position.y, c.position.z, ox, oy, oz))) { ts = q; tb = i; } }
+      if (d > i.r + .35) continue; if (this.near && tch && dot > .2) this.near.push(i); /* a thumb doesn't aim as well as a mouse */ const w = tch ? i.wide - (1 - i.wide) * 1.1 : i.wide; if (dot < (d < .75 ? .35 : w)) continue; const s = dot * 2.2 - d * .3 + (i.pri || 0); if (s > bs) { if (i.los && !this.L.clear(c.position.x, c.position.y, c.position.z, ox, oy, oz)) continue; bs = s; best = i; }
+    }
+    /* with things about, a tap has to be on one of them. with none, it's the button */ I.aim = aim; if (tb) { best = tb; if (!tap) { use = I.grip = true; if (I.pressed && !tb.hold) used = true; } else if (tb.hold) this.onShort?.(); else if (!I.tapHeld) used = true; }
+    if (best !== this.pick) { if (this.pick) this.pick.prog = 0; this.pick = best; } if (!best) { this.lock = this.lock && use; return; } if (!use) this.lock = false;
+    if (best.hold) { if (use && !this.lock) { best.prog += dt / best.hold * this.quick; best.during?.(best.prog, dt); if (best.prog >= 1) { best.prog = 0; this.lock = true; buzz(18); best.use(best); } } else { best.prog = Math.max(0, best.prog - dt * 2.5); } } else if (used) { I.used = false; buzz(10); best.use(best); }
   }
   facing(x, z) { return Math.abs(angDiff(this.yaw + Math.PI, Math.atan2(x - this.x, z - this.z))); }
   /* is a point on screen and not behind a wall */

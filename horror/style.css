@@ -12,6 +12,7 @@ input{-webkit-user-select:text;user-select:text}
 /* ---- on top of a game ---- */
 #ui{position:fixed;inset:0;pointer-events:none;z-index:2}
 #ui.off{display:none}
+.phone .hud{text-shadow:0 1px 2px #000,0 0 4px rgba(0,0,0,.9),0 0 14px rgba(0,0,0,.7)}.phone .hint,.phone .say,.phone .toast{text-wrap:balance}
 .hud{position:absolute;inset:0;text-shadow:0 1px 2px rgba(0,0,0,.9),0 0 14px rgba(0,0,0,.6)}
 .dot{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.500px;border-radius:50%;background:rgba(244,232,204,.6);transition:transform .16s,background .16s,box-shadow .16s}
 .dot.hot{transform:scale(2.100);background:transparent;box-shadow:0 0 0 1px var(--sel)}
@@ -38,16 +39,29 @@ input{-webkit-user-select:text;user-select:text}
 @keyframes toast{from{opacity:0;transform:translateY(10px)}}
 .grab{position:fixed;z-index:3;left:50%;top:62%;transform:translateX(-50%);margin:0;padding:9px 18px;font-size:21px;font-weight:700;color:var(--ink);background:var(--sel);pointer-events:none}
 /* touch */
-.stick{position:absolute;left:0;top:0;width:124px;height:124px;border-radius:50%;background:radial-gradient(circle,rgba(244,232,204,.04) 55%,rgba(244,232,204,.13));box-shadow:inset 0 0 0 1.500px rgba(244,232,204,.3);opacity:0;transition:opacity .15s}
-.stick.on{opacity:1}.stick.fast{box-shadow:inset 0 0 0 2.500px var(--flame)}
-.stick i{position:absolute;left:37px;top:37px;width:50px;height:50px;border-radius:50%;background:rgba(244,232,204,.4)}
+.stick{position:absolute;left:0;top:0;width:calc(120px*var(--k,1));height:calc(120px*var(--k,1));border-radius:50%;background:radial-gradient(circle,rgba(244,232,204,.04) 55%,rgba(244,232,204,.13));box-shadow:inset 0 0 0 1.5px rgba(244,232,204,.36),0 0 4px rgba(0,0,0,.4);opacity:0;transition:opacity .15s;will-change:transform}
+.stick.on{opacity:1}.stick.fast{box-shadow:inset 0 0 0 2.5px var(--flame)}
+.stick i{position:absolute;left:50%;top:50%;width:calc(50px*var(--k,1));height:calc(50px*var(--k,1));margin:calc(-25px*var(--k,1));border-radius:50%;background:rgba(244,232,204,.42)}
+/* the little runner over the ring: get your thumb up there and you can take it off */
+.stick b{position:absolute;left:50%;top:-58px;width:42px;height:42px;margin-left:-21px;border-radius:50%;display:grid;place-items:center;color:var(--sel);box-shadow:inset 0 0 0 1.5px rgba(244,232,204,.4);opacity:0;transition:opacity .15s}.stick b svg{width:24px;height:24px}
+.stick.fast b{opacity:.75}.stick.arm b,.stick.auto b{opacity:1;background:var(--flame);color:var(--ink);box-shadow:none}.stick.auto{opacity:.9}.stick.auto b{top:50%;margin-top:-21px}.stick.auto i{opacity:0}
 .pads{display:none}
-.touch .pad-fps .pads,.touch .pad-cur .pads{display:block}
-.pad{position:absolute;pointer-events:auto;display:grid;place-items:center;width:60px;height:60px;border-radius:50%;color:var(--sel);background:rgba(20,15,12,.42);box-shadow:inset 0 0 0 1.500px rgba(244,232,204,.42);touch-action:none}
-.pad svg{width:29px;height:29px}.pad.on{background:rgba(244,232,204,.82);color:var(--ink)}.pad.dim{opacity:.35}
-.pad.big{width:82px;height:82px}.pad.big svg{width:38px;height:38px}
+.touch .pad-fps .pads,.touch .pad-cur .pads{display:block}.touch .nodot .pads,.nodot .stick{display:none}
+.pad{position:absolute;pointer-events:auto;display:grid;place-items:center;width:60px;height:60px;border-radius:50%;color:var(--sel);background:rgba(20,15,12,.46);box-shadow:inset 0 0 0 1.5px rgba(244,232,204,.46);touch-action:none;transition:opacity .2s}
+.pad{align-content:center;justify-items:center;gap:1px}.pad svg{width:calc(27px*var(--k,1));height:calc(27px*var(--k,1))}.pad em{font:650 calc(12px*var(--k,1))/1 var(--t);font-style:normal;text-shadow:none;white-space:nowrap}.pad em:empty{display:none}.pad.on{background:rgba(244,232,204,.82);color:var(--ink)}.pad.dim{opacity:.35}
+.pad.big{width:82px;height:82px}.pad.big svg{width:calc(38px*var(--k,1));height:calc(38px*var(--k,1))}.pad.big.idle:not(.on){opacity:.5}
+.pad.big s{position:absolute;inset:-6px;border-radius:50%;background:conic-gradient(var(--flame) calc(var(--u,0)*1turn),transparent 0);-webkit-mask:radial-gradient(closest-side,transparent calc(100% - 6px),#000 calc(100% - 5px));mask:radial-gradient(closest-side,transparent calc(100% - 6px),#000 calc(100% - 5px))}
 .pad.p0{right:calc(26px + var(--sr));bottom:calc(30px + var(--sb))}.pad.p1{right:calc(122px + var(--sr));bottom:calc(26px + var(--sb))}.pad.p2{right:calc(108px + var(--sr));bottom:calc(98px + var(--sb))}.pad.p3{right:calc(36px + var(--sr));bottom:calc(126px + var(--sb))}.pad.p4{right:calc(112px + var(--sr));bottom:calc(172px + var(--sb))}.pad.p5{right:calc(36px + var(--sr));bottom:calc(200px + var(--sb))}
-.touch .mets{bottom:auto;top:calc(76px + var(--st))}.touch .say{bottom:calc(6vh + var(--sb));width:min(560px,46vw);font-size:20px}@media (max-width:520px){.touch .say{left:calc(16px + var(--sl));bottom:calc(30px + var(--sb));transform:none;width:calc(100vw - 214px);text-align:left}}
+.dz{position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:50%;background:rgba(244,232,204,.5);box-shadow:0 0 0 1.5px rgba(10,7,5,.45);will-change:transform}
+/* in a car the ring's a wheel */
+.drive .stick::before,.drive .stick::after{content:"";position:absolute;top:50%;width:9px;height:9px;margin-top:-5px;border:solid rgba(244,232,204,.75);border-width:2.5px 0 0 2.5px}.drive .stick::before{left:10%;transform:rotate(-45deg)}.drive .stick::after{right:10%;transform:rotate(135deg)}
+/* six ways to stand */
+.poses{position:absolute;left:50%;bottom:calc(20px + var(--sb));transform:translateX(-50%);display:flex;gap:5px;pointer-events:auto}.poses button{display:grid;place-items:center;width:50px;height:58px;border-radius:4px;color:var(--sel);background:rgba(20,15,12,.6);touch-action:none}.poses svg{width:38px;height:38px}.poses .on{background:var(--sel);color:var(--ink)}
+/* on glass the words go on the thing. you can press either */
+.ring{position:absolute;left:-20px;top:-20px;width:40px;height:40px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--sel),0 0 0 1px rgba(0,0,0,.35)}
+.ring::after{content:"";position:absolute;inset:-6px;border-radius:50%;background:conic-gradient(var(--flame) calc(var(--u,0)*1turn),transparent 0);-webkit-mask:radial-gradient(closest-side,transparent calc(100% - 6px),#000 calc(100% - 5px));mask:radial-gradient(closest-side,transparent calc(100% - 6px),#000 calc(100% - 5px))}
+.touch .act{font-size:18px;padding:6px 13px 7px;border-radius:4px;background:rgba(14,10,8,.62)}.act.pin{left:0;top:0;transform:none}.act.pin,.ring{will-change:transform}.act.pin:not(.bar) s{display:none}.titled .act.pin{translate:none}
+.touch .mets{bottom:auto;top:calc(76px + var(--st))}.touch .say{bottom:calc(6vh + var(--sb));width:min(560px,46vw);font-size:20px}
 .pausebtn{position:fixed;z-index:3;right:calc(16px + var(--sr));top:calc(14px + var(--st));width:44px;height:44px;display:none;place-items:center;border-radius:50%;background:rgba(20,15,12,.4);pointer-events:auto}
 .touch .pausebtn.on{display:grid}.pausebtn::before{content:"";width:12px;height:15px;border:solid var(--sel);border-width:0 4px}
 /* paper you pick up */
@@ -89,7 +103,7 @@ input{-webkit-user-select:text;user-select:text}
 .chatbox .mv{background:var(--ink);color:var(--paper);box-shadow:inset 0 0 0 1.500px rgba(236,220,185,.4)}
 .touch .tally{right:calc(212px + var(--sr))!important}
 .ecg{position:absolute;left:calc(20px + var(--sl));bottom:calc(18px + var(--sb));display:flex;align-items:center;gap:10px}.ecg canvas{width:170px;height:46px}.ecg b{font:400 38px var(--gf);min-width:2.2ch;line-height:1}
-.pad10{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.pad10 button{font:700 30px var(--t);padding:14px 0;border:0;border-radius:4px;background:#2b3a3a;color:#e6f0e4;cursor:pointer;touch-action:manipulation}.pad10 button:active{background:#46605c}.pad10 output{grid-column:1/-1;font:700 40px var(--t);letter-spacing:.35em;text-align:center;background:#10201a;color:#7dffb0;border-radius:4px;padding:8px 0 8px .35em;min-height:1.2em}
+.pad10{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;min-width:min(240px,62vw)}.pad10 button{font:700 30px var(--t);padding:14px 0;border:0;border-radius:4px;background:#2b3a3a;color:#e6f0e4;cursor:pointer;touch-action:manipulation}.pad10 button:active{background:#46605c}.pad10 output{grid-column:1/-1;font:700 40px var(--t);letter-spacing:.35em;text-align:center;background:#10201a;color:#7dffb0;border-radius:4px;padding:8px 0 8px .35em;min-height:1.2em}
 .tools{position:absolute;left:50%;bottom:calc(18px + var(--sb));transform:translateX(-50%);display:flex;gap:8px;pointer-events:auto}
 .tools button{position:relative;min-width:128px;text-align:left;border:0;border-radius:4px;background:rgba(20,16,12,.82);color:var(--paper);padding:10px 14px 11px;cursor:pointer;touch-action:manipulation}
 .tools b{display:block;font:400 26px/1.05 var(--gf)}.tools span{font:500 15px/1.2 var(--t);opacity:.8}.tools i{position:absolute;right:10px;top:9px;font:700 16px var(--t);font-style:normal;color:var(--head)}
@@ -210,3 +224,83 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:34px;heigh
 @media (max-width:700px){.exq p{font-size:20px}.touch .exq{top:calc(66px + var(--st));width:92vw}}
 /* on the endless night the bots take the other side, so there's nobody to choose */
 :has(>.nights input[value="6"]:checked)>fieldset.pickrow{display:none}
+
+/* ---- phones, either way up. tall is thumbs at the bottom and words at the top. .side is thumbs at the edges and words in the middle ---- */
+.phone{--tr:calc(14px + var(--sr));--tl:calc(14px + var(--sl))}
+.phone .pausebtn{right:calc(8px + var(--sr));top:calc(6px + var(--st))}
+.phone .talkbar{right:calc(54px + var(--sr));top:calc(6px + var(--st));gap:0}.phone .chatbtn{width:42px;height:44px;padding:9px 8px}
+.phone .goal{left:var(--tl);top:calc(12px + var(--st));max-width:calc(100vw - 86px - var(--sl) - var(--sr));font-size:16px;line-height:1.22}
+.phone .hud:has(.talkbar) .goal{max-width:calc(100vw - 206px - var(--sl) - var(--sr))}
+.phone .mets{left:calc(20px + var(--sl));top:calc(76px + var(--st));gap:8px}
+.phone .met{gap:3px;font-size:14px}.phone .met s{width:116px;height:5px}
+.phone .hint{top:calc(25% + var(--st)*.6);width:min(430px,88vw);font-size:17px;line-height:1.4}
+/* a dark strip behind each line, so it reads on snow and on tiles */
+.phone .say span,.phone .hint span{padding:2px 8px 4px;border-radius:3px;background:rgba(10,7,5,.46);-webkit-box-decoration-break:clone;box-decoration-break:clone}.phone .hint span{background:rgba(10,7,5,.34)}
+.phone .toasts{top:max(35%,calc(226px + var(--st)));width:90vw}.phone .toast{font-size:19px;line-height:1.2}
+.phone .say{left:50%;bottom:calc(192px*var(--k,1) + var(--sb));transform:translateX(-50%);width:90vw;text-align:center;font-size:18px;line-height:1.42}.phone .say b{font-size:15px;line-height:1.2}
+.phone .shop{right:var(--tr)!important;top:calc(58px + var(--st))!important;max-width:46vw;font-size:14px;line-height:1.3}
+.phone .tally{right:var(--tr)!important;top:calc(56px + var(--st));bottom:auto;font-size:15px}.phone .tally b{font-size:22px}
+.phone .ecg{left:var(--tl);top:calc(66px + var(--st));bottom:auto;gap:7px}.phone .ecg canvas{width:112px;height:31px}.phone .ecg b{font-size:27px}.phone .hud:has(.ecg) .mets{top:calc(106px + var(--st))}
+.phone .night{top:39%;width:88vw}.phone .night b{font-size:17px}.phone .night h2{font-size:clamp(36px,12vw,56px)}.phone .night p{font-size:18px}
+.phone #ui:has(.titled) .pads,.phone #ui.pad-fps:has(.titled) .stick:not(.on){opacity:.25}
+.phone .found{display:none}
+.phone .chat{left:var(--tl);bottom:calc(208px*var(--k,1) + var(--sb));max-width:74vw;font-size:15px}.phone .chat p:nth-last-child(n+4){display:none}.phone:not(.side) .hud:has(.say.on) .chat{bottom:calc(262px*var(--k,1) + var(--sb))}
+.phone .chatbox{top:calc(56px + var(--st));bottom:auto;width:calc(100vw - 20px - var(--sl) - var(--sr))}.phone .chatbox div{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-bottom:6px}.phone .chatbox button{flex:none;min-height:42px;font-size:16px}
+.phone .stick{width:calc(100px*var(--k,1));height:calc(100px*var(--k,1))}.phone .stick i{width:calc(42px*var(--k,1));height:calc(42px*var(--k,1));margin:calc(-21px*var(--k,1))}
+.phone .pad-fps:not(.seat) .stick:not(.on):not(.auto){opacity:.5}
+.phone .sheet{padding:24px 22px;font-size:18px;max-height:calc(100vh - 170px - var(--st) - var(--sb));max-height:calc(100dvh - 170px - var(--st) - var(--sb))}.phone .paper{padding:calc(12px + var(--st)) calc(12px + var(--sr)) calc(12px + var(--sb)) calc(12px + var(--sl))}
+.phone .grab{display:none}
+.phone .poses{bottom:calc(180px*var(--k,1) + var(--sb))}.phone .hud:has(.poses) .say{bottom:calc(252px*var(--k,1) + var(--sb))}
+/* the thumbs' places, the first time */
+.coach{position:absolute;inset:0;z-index:1;pointer-events:none;font-size:17px;font-weight:650;line-height:1.24;text-shadow:0 1px 2px #000,0 0 12px rgba(0,0,0,.8);transition:opacity .5s}.coach.out{opacity:0}
+.coach p{position:absolute;margin:0;width:44vw;max-width:210px;transition:opacity .4s}.coach p.ok{opacity:.25}.hud:has(.say.on) .coach,.titled .coach{opacity:0}.coach .cl{left:var(--tl);bottom:calc(136px*var(--k,1) + var(--sb))}.coach .cr{right:var(--tr);bottom:calc(172px*var(--k,1) + var(--sb));text-align:right}
+.lefty .coach .cl{left:auto;right:var(--tr);text-align:right}.lefty .coach .cr{right:auto;left:var(--tl);text-align:left}
+.phone .peekui{bottom:calc(34px + var(--sb))}.phone:not(.side) .nodot .say{bottom:calc(96px + var(--sb))}.phone .hud:has(.coach) .shop{opacity:0}
+.phone:not(.side) .hud:has(.tally) .shop{top:calc(88px + var(--st))!important}.phone.side .hud:has(.shop) .tally{right:auto!important;left:58%;top:calc(9px + var(--st));transform:translateX(-50%)}.phone:not(.side) .hud:has(.shop) .hint{top:calc(31% + var(--st)*.5)}.phone:not(.side) .hud:has(.shop) .toasts{top:42%}
+/* the exam: answers under one thumb, everything else under the other */
+.phone .exq{left:12px;top:calc(50px + var(--st));width:calc(100vw - 24px);transform:none}.phone .exq p{margin:0;font-size:20px;line-height:1.18}.phone .exq p span{font-size:14px;margin-top:2px}
+.phone .exq div{position:fixed;left:var(--tl);bottom:calc(20px + var(--sb));width:calc(100vw - 190px - var(--sl) - var(--sr));display:grid;justify-content:stretch;gap:6px}.phone .exq button{min-height:44px;padding:4px 10px 5px;font-size:17px;line-height:1.1;text-align:left}.phone .exq button:not(.on){background:rgba(14,20,16,.86)}.phone .lefty .exq div{left:auto;right:var(--tr)}
+.phone .hud:has(.exq) .mets{top:calc(126px + var(--st))}.phone .hud:has(.exq) .hint{top:calc(150px + var(--st))}.phone .hud:has(.exq) .say{bottom:calc(232px + var(--sb))}
+/* spelling things out with the dead */
+.phone .spell{top:calc(54px + var(--st))}.phone .spell p{font-size:17px}.phone .spell div{font-size:38px}.phone .spell .alt{font-size:22px}.phone .hud:has(.spell) .mets{top:calc(136px + var(--st))}.phone .hud:has(.spell) .hint{top:calc(168px + var(--st))}
+.phone:not(.side) .hud:has(.spell .alt) .mets{top:calc(166px + var(--st))}.phone:not(.side) .hud:has(.spell .alt) .hint{top:calc(194px + var(--st))}.phone:not(.side) .hud:has(.spell .alt) .toasts{top:max(38%,calc(252px + var(--st)))}
+.phone .hud:has(.spell) .say,.phone .hud:has(.tools) .say{bottom:calc(84px + var(--sb))}
+/* being the house */
+.phone .tools{bottom:calc(10px + var(--sb));gap:4px;width:calc(100vw - 16px - var(--sl) - var(--sr));justify-content:center}.phone .tools button{position:static;flex:1 1 0;max-width:104px;min-height:52px;padding:7px 2px 6px;text-align:center}.phone .tools b{font-size:20px}.phone .tools i{position:static;display:block;font-size:14px;line-height:1.1}.phone .tools span{display:none}.phone .tools .on span{display:block;position:absolute;left:0;right:0;bottom:calc(100% + 5px);color:var(--sel);font-size:16px;font-weight:600;text-shadow:0 1px 2px #000,0 0 6px #000;opacity:1}
+.phone:not(.side) .hud:has(.tools) .chat{bottom:calc(150px + var(--sb))}.phone:not(.side) .hud:has(.tools) .hint{top:calc(88px + var(--st))}
+/* on its side */
+.phone.side .goal{max-width:36vw}.phone.side .hud:has(.talkbar) .goal{max-width:min(36vw,calc(50vw - 60px))}
+.phone.side .mets{top:calc(60px + var(--st))}.phone.side .ecg{top:calc(54px + var(--st))}.phone.side .hud:has(.ecg) .mets{top:calc(92px + var(--st))}
+.phone.side .hint{top:calc(56px + var(--st));width:min(400px,calc(100vw - 326px - var(--sl) - var(--sr)));font-size:16px;line-height:1.36}
+.phone.side .toasts{top:max(33%,calc(108px + var(--st)));width:calc(100vw - 340px - var(--sl) - var(--sr))}
+.phone.side .say{bottom:calc(8px + var(--sb)*.6);width:calc(100vw - 326px*var(--k,1) - var(--sl) - var(--sr));font-size:17px;line-height:1.38}
+.phone.side .night{top:46%;width:calc(100vw - 350px - var(--sl) - var(--sr))}.phone.side .night b{font-size:16px}.phone.side .night h2{margin:0 0 5px;font-size:clamp(30px,5.6vw,48px)}.phone.side .night p{font-size:16px;line-height:1.24}
+.phone.side .chat{bottom:calc(118px*var(--k,1) + var(--sb));max-width:29vw;font-size:14px;line-height:1.24}.phone.side .chat p:nth-last-child(n+3){display:none}.phone.side .hud:has(.tools) .chat{left:auto;right:var(--tr);bottom:auto;top:calc(56px + var(--st));max-width:22vw;text-align:right}.phone.side .chatbox{top:calc(8px + var(--st));width:min(520px,calc(100vw - 20px - var(--sl) - var(--sr)));z-index:8}
+.phone.side .shop{top:calc(52px + var(--st))!important;max-width:30vw;font-size:13.5px;line-height:1.26}.phone.side .tally{top:calc(50px + var(--st))}
+.phone.side .poses{bottom:calc(9px + var(--sb));gap:3px}.phone.side .poses button{width:43px;height:48px}.phone.side .poses svg{width:34px;height:34px}.phone.side .hud:has(.poses) .say{bottom:calc(66px + var(--sb))}
+.phone.side .paper{grid-auto-flow:column;align-items:center;gap:14px}.phone.side .sheet{max-height:calc(100vh - 24px - var(--sb));max-height:calc(100dvh - 24px - var(--sb));max-width:min(520px,68vw);padding:16px 22px;font-size:16px;line-height:1.32}.phone.side .sheet ol{columns:2 200px;column-gap:28px}.phone.side .sheet li{margin-bottom:5px;break-inside:avoid}.phone.side .sheet h3{font-size:22px;margin-bottom:5px}.phone.side .pad10{gap:6px}.phone.side .pad10 button{padding:8px 0;font-size:27px}.phone.side .pad10 output{font-size:32px;padding:4px 0 4px .35em}.phone.side .vote .sheet{width:66vw}.phone.side .votes button{padding:10px 8px;font-size:20px}
+.phone.side .coach p{width:25vw}.phone.side .coach .cl{bottom:calc(122px*var(--k,1) + var(--sb))}.phone.side .coach .cr{bottom:calc(172px*var(--k,1) + var(--sb))}
+/* */
+.phone.side .peekui{left:auto;right:var(--tr);bottom:calc(16px + var(--sb));transform:none}.phone.side .lefty .peekui{right:auto;left:var(--tl)}
+.phone.side .exq{left:calc(165px + var(--sl));top:calc(8px + var(--st));width:calc(100vw - 330px - var(--sl) - var(--sr))}.phone.side .exq p{font-size:18px}.phone.side .exq div{width:min(230px,27vw);bottom:calc(10px + var(--sb))}.phone.side .exq button{min-height:38px;font-size:16px}
+.phone.side .hud:has(.exq) .mets{top:calc(50px + var(--st))}.phone.side .hud:has(.exq) .hint{top:calc(78px + var(--st))}.phone.side .hud:has(.exq) .say{bottom:calc(9px + var(--sb))}
+.phone.side .spell{top:calc(8px + var(--st))}.phone.side .spell p{font-size:16px}.phone.side .spell div{font-size:34px}.phone.side .hud:has(.spell) .mets{top:calc(60px + var(--st))}.phone.side .hud:has(.spell) .hint{top:calc(82px + var(--st))}.phone.side .hud:has(.spell .alt) .hint{top:calc(116px + var(--st))}.phone.side .hud:has(.spell) .goal{max-width:26vw}.phone.side .hud:has(.spell) .say{bottom:calc(9px + var(--sb));width:min(560px,70vw)}
+.phone.side .tools{left:var(--tl);top:calc(82px + var(--st));bottom:auto;width:104px;transform:none;flex-direction:column;gap:3px}.phone.side .tools button{display:flex;align-items:center;justify-content:space-between;flex:none;max-width:none;min-height:43px;padding:3px 9px}.phone.side .tools b{font-size:19px}.phone.side .tools .on span{position:fixed;left:50%;right:auto;bottom:calc(9px + var(--sb));width:max-content;transform:translateX(-50%)}
+.phone.side .hud:has(.tools) .say{bottom:calc(36px + var(--sb));width:62vw}
+.phone.side .hud:has(.spell) .toasts,.phone.side .hud:has(.exq) .toasts{top:47%}
+/* the table */
+.phone .corner{top:calc(2px + var(--st))}.phone .corner.l{left:calc(8px + var(--sl))}.phone .corner.r{right:calc(4px + var(--sr));gap:0}.phone .corner button{padding:0 9px;font-size:16px}.phone .corner svg{height:32px}
+.phone .corner.l::before{content:"";position:fixed;z-index:-1;left:0;right:0;top:0;height:calc(66px + var(--st));background:linear-gradient(rgba(11,9,7,.94) calc(26px + var(--st)),transparent);pointer-events:none}
+/* slips: whatever you came to press is always at the bottom of the screen */
+.phone .slip{font-size:17px}.phone .slip .hook{font-size:19px;margin-bottom:10px}.phone .slip .ntl{font-size:17px;min-height:0}
+.phone .strike{position:sticky;bottom:0;z-index:3;height:calc(62px + var(--sb));padding-bottom:var(--sb);font-size:20px}.phone .strike .mt{margin-top:calc(-5px - var(--sb)/2)}
+.phone .slip>.act2:last-child:not(.strike+.act2){position:sticky;bottom:0;z-index:3;margin:0 -24px;padding:6px 10px calc(6px + var(--sb));background:var(--pp);box-shadow:0 -1.5px 0 color-mix(in srgb,var(--pi) 22%,transparent)}
+.phone:not(.side) .over:not(.mid){padding-top:34vh;padding-top:34dvh}.phone .over.mid{padding-bottom:0}.phone .over.mid .slip{margin-bottom:12px}.phone .strike+.act2{padding-bottom:calc(8px + var(--sb))}.phone .over:not(.mid) .slip{padding-bottom:0}
+.phone.side .over{padding:calc(8px + var(--st)) calc(10px + var(--sr)) 0 calc(10px + var(--sl))}
+.phone.side .slip{width:min(470px,56vw);padding:14px 22px 0;font-size:16px}.phone.side .mid .slip{width:min(560px,100%)}.phone.side .slip h2{font-size:34px;margin-bottom:6px}.phone.side .slip h2.t{font-size:26px}.phone.side .slip .hook{font-size:18px}
+.phone.side .strike{width:calc(100% + 44px);margin:6px -22px 0;height:calc(54px + var(--sb)*.5);padding-bottom:calc(var(--sb)*.5)}.phone.side .slip>.act2:last-child:not(.strike+.act2){margin:0 -22px;padding:2px 8px calc(2px + var(--sb)*.5)}.phone.side .code{margin:2px -22px 10px}.phone.side .code .sticks{height:60px}
+.phone.side .mid .awards{grid-template-columns:1fr 1fr;gap:8px 20px}.phone.side .sets{grid-template-columns:1fr 1fr;gap:8px 28px;align-items:center}.phone.side .sets>fieldset,.phone.side .sets>p{grid-column:1/-1}
+.phone.side .nt{height:66px}.phone.side .nt i{height:42px}.phone.side .nt.long i{height:56px}
+/* a line for iPhones, once */
+.homebar{position:fixed;z-index:3;left:50%;bottom:calc(12px + var(--sb));transform:translateX(-50%);display:flex;align-items:center;gap:12px;width:min(460px,calc(100vw - 20px - var(--sl) - var(--sr)));padding:10px 10px 10px 16px;background:var(--paper);color:var(--ink);font-size:16px;font-weight:600;line-height:1.24}.homebar button{flex:none;min-height:42px;padding:0 14px;background:var(--ink);color:var(--paper);font-weight:700}.homebar svg{width:17px;height:17px;vertical-align:-2px}
+.away .homebar{display:none}

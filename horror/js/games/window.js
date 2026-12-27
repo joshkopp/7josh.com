@@ -1,6 +1,7 @@
 /* 9. Window Shopping. don't blink, except you have to */
 import * as T from '../three.js';
 import { Coop, G, U, fx, I, A, clamp, damp, lerp, mulberry } from '../engine/coop.js';
+import { padAs } from '../engine/input.js';
 import { Smooth } from '../engine/net.js';
 import { mat, flat, bulb } from '../engine/mats.js';
 import { loose } from '../engine/build.js';
@@ -33,7 +34,7 @@ export default class extends Coop {
   ];
   static long = { items: 1e9, sp: .92, eyes: 1, kids: 2, flick: 0, show: 1, close: 0 };
   look = { exposure: 1.5, contrast: 1.1, sat: 1, lift: [.01, .004, .014], gain: [1.04, 1, .96], fog: [.02, 1.4, .6, 0], fogColor: [.010, .008, .014], amb: [.014, .013, .02], vol: .4, bloom: .65, vig: .65, fov: 72 };
-  pads = ['use', 'run', { id: 'jump', icon: 'eye', label: 'Blink' }, 'light']; warm = ['step_tile', 'step_carpet', 'pickup', 'good', 'thud', 'creak', 'shutter', 'L_hum', 'L_room', 'step_wood', 'music', 'bad', 'latch'];
+  pads = ['use', 'run', { id: 'jump', icon: 'eye', label: 'Blink', cap: 'Blink' }, 'light']; warm = ['step_tile', 'step_carpet', 'pickup', 'good', 'thud', 'creak', 'shutter', 'L_hum', 'L_room', 'step_wood', 'music', 'bad', 'latch'];
   async build(step) {
     const L = this.level({ surf: 'tile', r: mulberry(7) }), mb = mat('marble', { c: ['#d8cfc4', '#7a6e66', '#4a2c34'], p: [4, 1, .16], s: 2.4 }), cp = mat('carpet', { c: ['#4a2438', '#6a3a4a'], p: [8, 2], s: 2, wear: .4 }), pk = mat('plaster', { c: ['#d8b4a8', '#8a6a64'], p: [.8], s: 3, wear: .1 }), gn = mat('plaster', { c: ['#8aa898', '#4a6a5e'], p: [.8], s: 3, wear: .1 }), ce = mat('ceil', { c: ['#b8b0a4', '#6a645a'], p: [3], s: 2.4, wear: .25 }), tr = S.painted('#e4dccb'), wd = mat('planks', { c: ['#8a6236', '#4a3018', '#a08050'], p: [9, 2, .3], s: 2.2, wear: .3 }), con = mat('concrete', { c: ['#6a6660', '#4a4844'], s: 3 }); this.mt = { mb, cp, tr, wd }; await step(.12);
     L.plan({ h: 3.5, t: .24, trim: tr, door: S.painted('#c9bfae'), map: `
@@ -108,7 +109,7 @@ SSSSSCCCCCCCCCCCCCKKKKKKKKKK`, rooms: { A: { floor: mb, wall: pk, ceil: ce, base
   isDoll(d) { return Object.values(this.S.d).some(q => q.k === d.n); }
   keepAt(m, o) { const l = this.dolls.filter(d => !d.on && !d.item && !d.kid && !d.inv && !this.isDoll(d)), far = l.filter(d => this.prey().every(q => q === m || Math.hypot(q.x - d.x, q.z - d.z) > 6) && Math.hypot(d.x - m.x, d.z - m.z) > 8), d = pick(far.length ? far : l); this.kd = d ? d.n : -1; return d ? [d.x, d.z, .025, d.yaw] : [m.x, m.z, 0, m.yaw]; }
   onDown(m) { if (this.S.d[m.i]) this.S.d[m.i].k = this.kd; const n = +(this.lastBy ?? -1); const d = this.dolls[n]; if (d) this.shoo(d, 9, 7); }
-  heldView(dt, d, h) { const P = this.P, y = d.r + Math.PI; P.eye = 1.62; P.lift = 0; P.yaw = y + clamp(angDiff(y, P.yaw), -1.05, 1.05); P.pitch = clamp(P.pitch, -.45, .35); fx.blink = 0; this.bd = 0; this.eyeT = 1; { const l = this.spareL, a = P.yaw + Math.PI; l.distance = 11; l.color.set('#a8b4d8'); l.intensity = 2.4; l.position.set(d.x + Math.sin(a) * .5, 1.9, d.z + Math.cos(a) * .5); } this.goal(`You\u2019re on display. Whatever you look at still can\u2019t move. ${G.touch ? 'Tap the torch' : 'F'} to mumble`); if (I.hit.has('light') && !((this.yt || 0) > G.t)) { this.yt = G.t + 2.2; this.act('mumble'); } }
+  heldView(dt, d, h) { const P = this.P, y = d.r + Math.PI; P.eye = 1.62; P.lift = 0; P.yaw = y + clamp(angDiff(y, P.yaw), -1.05, 1.05); P.pitch = clamp(P.pitch, -.45, .35); fx.blink = 0; this.bd = 0; this.eyeT = 1; { const l = this.spareL, a = P.yaw + Math.PI; l.distance = 11; l.color.set('#a8b4d8'); l.intensity = 2.4; l.position.set(d.x + Math.sin(a) * .5, 1.9, d.z + Math.cos(a) * .5); } this.goal(`You\u2019re on display. Whatever you look at still can\u2019t move. ${G.touch ? 'You can mumble' : 'F to mumble'}`); padAs('light', 'horn', 'Mumble'); if (I.hit.has('light') && !((this.yt || 0) > G.t)) { this.yt = G.t + 2.2; this.act('mumble'); } }
   do_mumble(i) { if (this.S.d[i]) this.ev('mumble', i, Math.floor(Math.random() * 4)); } ev_mumble(i, k) { const m = this.mates[i]; if (m.me) { this.hud.toast('Mmf'); return; } voice(['Mmf! Mm, mm!', 'Mmm. Mmmmm!', 'Nnn! Mm nn!', 'Mm? Mmm, mm!'][k], { pitch: 112 + i * 31, v: .9, x: m.x, y: 1.5, z: m.z, form: .9 }); }
   onFreed() { this.P.eye = 1.6; this.eyeT = 1; this.spareL.intensity = 0; this.spareL.distance = 4; this.goalNow(); } goalNow() { this.goal(this.S.up > .72 ? 'Go' : !this.endless && this.S.n >= this.need ? 'Raise the shutter at the front' : this.endless ? 'Take everything on the list. It keeps growing' : 'Finish the list'); }
   hearing(m) { const h = super.hearing(m); if (this.S.d[m.i] && !m.out) h.lp = 750; return h; }

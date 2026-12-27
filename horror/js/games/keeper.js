@@ -27,7 +27,7 @@ export default class extends Coop {
   ];
   static long = { len: 1e9, men: [3, 9], ship: 99, fog: 0, fast: 0, pair: 0, blow: 0, tall: 0 };
   look = { exposure: 1.45, contrast: 1.1, sat: .95, lift: [.002, .008, .016], gain: [1.03, 1, .95], fog: [.0062, 1.35, .4, 0], fogColor: [.007, .012, .017], amb: [.014, .018, .024], vol: .25, bloom: .8, vig: .6, fov: 68, grain: .04 };
-  pads = ['use', 'run', { id: 'jump', icon: 'horn', label: 'Foghorn' }]; warm = ['step_metal', 'foghorn', 'thunder', 'groan', 'splash', 'slam', 'knock', 'strike', 'glass', 'good', 'pickup', 'L_sea', 'L_wind', 'L_rain', 'L_mach', 'ring', 'step_water', 'bell'];
+  pads = ['use', 'run', { id: 'jump', icon: 'horn', label: 'Foghorn', cap: 'Horn' }]; warm = ['step_metal', 'foghorn', 'thunder', 'groan', 'splash', 'slam', 'knock', 'strike', 'glass', 'good', 'pickup', 'L_sea', 'L_wind', 'L_rain', 'L_mach', 'ring', 'step_water', 'bell'];
   async build(step) {
     const L = this.level({ surf: 'metal', r: mulberry(4) }), st = mat('stone', { c: ['#8a8c86', '#5a5e5c', '#3a3e3c'], p: [6, 8], s: 3, wear: .5 }), wh = mat('plaster', { c: ['#c8c4b4', '#6a7470'], s: 3, wear: .8 }), ir = S.iron(), br = S.brass(), tr = mat('tread', { c: ['#4a4e52', '#7a7e82'], p: [8], s: 1, wear: .6, metal: .5 }), dk = S.walnut(); L.floors.push({ x0: -4, x1: 4, z0: -4, z1: 4, y: 0, h: 17 }); await step(.12);
     this.sky = sky({ top: [.006, .010, .018], low: [.018, .026, .036], dir: [.3, .16, .9], disc: [.02, .025, .03], glow: [.0, .0, .0], cloud: 1, stars: .1 }); this.water = sea({ size: 420, seg: 130, warp: 2.1, amp: .75, deep: '#050b10', shallow: '#17404a', sky: '#1c2a38', y: -1.2, moonC: [.05, .06, .07] });

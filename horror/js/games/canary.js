@@ -1,7 +1,7 @@
 /* 4. Canary. trust the bird */
 import * as T from '../three.js';
 import { Coop, G, U, fx, I, A, clamp, damp, lerp, mulberry } from '../engine/coop.js';
-import { pads } from '../engine/input.js';
+import { pads, thumb } from '../engine/input.js';
 import { mat, flat, bulb, canvasTex } from '../engine/mats.js';
 import { loose } from '../engine/build.js';
 import { K, S, fist, sign, text } from '../engine/kit.js';
@@ -41,7 +41,7 @@ export default class extends Coop {
   ];
   static long = { need: 99, sp: .94, damp: 0, quake: 0, sings: 0, lost: 0 };
   look = { exposure: 2.1, contrast: 1.1, sat: .95, lift: [.004, .004, .012], gain: [1.05, 1, .92], fog: [.026, 1.5, .5, 0], fogColor: [.006, .006, .008], amb: [.012, .011, .013], vol: .26, bloom: .7, vig: .75, fov: 72 };
-  pads = ['use', 'run', { id: 'light', icon: 'light', label: 'Lamp' }]; warm = ['step_dirt', 'chirp', 'flap', 'growl', 'groan', 'drip', 'pickup', 'good', 'boom', 'bubbles', 'L_wind', 'L_room', 'L_train', 'L_mach', 'thud', 'breath', 'slam', 'step_leaf', 'latch', 'shriek'];
+  pads = ['use', 'run', { id: 'light', icon: 'lamp', label: 'Lamp', cap: 'Lamp' }]; warm = ['step_dirt', 'chirp', 'flap', 'growl', 'groan', 'drip', 'pickup', 'good', 'boom', 'bubbles', 'L_wind', 'L_room', 'L_train', 'L_mach', 'thud', 'breath', 'slam', 'step_leaf', 'latch', 'shriek'];
   async build(step) {
     const L = this.level({ surf: 'dirt', r: mulberry(8) }), cv = this.cave = new Cave({ segs: SG, rooms: RM, seed: 11, amp: .55, uv: .5 }); const rk = mat('rock', { c: ['#8a7664', '#4a3e35', '#a88c6c'], p: [5, .35, 0], s: 3.1, size: 1024, seed: 3, grime: .5, tri: 1 }), fl = mat('ground', { c: ['#5a4a3a', '#33281e', '#7a6a58'], p: [16, .8], s: 2.8, size: 1024, wear: .2, tri: 1 }); await step(.12); cv.build(rk, { floor: fl }); await step(.38);
     const [x0, z0, x1, z1] = cv.box; L.floors.push({ x0, z0, x1, z1, y: 0, surf: 'dirt', h: 5 }); L.clear = (ax, ay, az, bx, by, bz) => cv.clear(ax, az, bx, bz); this.dress(L); this.light(L); await step(.5);
@@ -115,7 +115,7 @@ export default class extends Coop {
   /* everybody who's standing by it gets in. only whoever's holding her can see which way she's looking, and everybody's leaning counts */
   do_cart(i) { const S = this.S; if (S.ride || S.wreck) return; S.ride = 1; const m = this.mates[i]; this.ev('allin', i); this.after(this.lone ? 0 : 6, () => { const l = this.prey().filter(q => q === m || Math.hypot(q.x - 63.4, q.z - 35) < 4.5).map(q => q.i); if (!l.length) { S.ride = 0; return; } this.off(99); this.rc = { x: 0, y: 0, z: 0, yaw: 0, sp: 1.5, fork: 0, wrong: -1, w0: 0, lean: 0, l }; this.npcs.cart.ctl = this.rc; this.ev('ride', l); }); }
   ev_allin(i) { if (!this.lone) { this.hud.toast(i === this.me ? 'Waiting for the others to get in' : `${this.mates[i].name} is getting in the cart`); this.at('L_train', { x: 63.4, y: .5, z: 35 }, { v: .2 }); } }
-  ev_ride(l) { this.P.drop(this.ci); this.rd = l; if (!l.includes(this.me)) { this.away2 = true; return; } const P = this.P; this.riding = { seat: l.indexOf(this.me) }; P.on = false; P.off = 0; this.hud.goal(''); this.hint(this.S.bird === this.me && !this.lone ? 'She looks the safe way. Tell everybody which way to lean' : this.lone ? G.touch ? 'Lean with your left thumb. She looks the safe way' : 'Lean with A and D. She looks the safe way' : `Everybody lean the same way. ${this.holder?.name || 'Nobody'} can see which`, 7); this.trS = A.sfx('L_train', { loop: true, v: .2 }); P.lit = true; pads([]); }
+  ev_ride(l) { this.P.drop(this.ci); this.rd = l; if (!l.includes(this.me)) { this.away2 = true; return; } const P = this.P; this.riding = { seat: l.indexOf(this.me) }; I.steer = true; P.on = false; P.off = 0; this.hud.goal(''); this.hint(this.S.bird === this.me && !this.lone ? 'She looks the safe way. Tell everybody which way to lean' : this.lone ? G.touch ? `Lean with your ${thumb(1)} thumb. She looks the safe way` : 'Lean with A and D. She looks the safe way' : `Everybody lean the same way. ${this.holder?.name || 'Nobody'} can see which`, 7); this.trS = A.sfx('L_train', { loop: true, v: .2 }); P.lit = true; pads([]); }
   forks() { return this.forkU ||= FORK.map(([i]) => { let b = 0, bd = 1e9; for (let k = 0; k <= 400; k++) { const v = this.path.getPointAt(k / 400), d = Math.hypot(v.x - RIDE[i][0], v.z - RIDE[i][1]); if (d < bd) { bd = d; b = k / 400 * this.pathL; } } return b; }); }
   /* the host pushes it along */
   cartTick(dt) {
@@ -127,7 +127,7 @@ export default class extends Coop {
   /* it comes off the rails. nobody's dead, but somebody's under it and it's a long walk from here */
   ev_spill(l, x, z) { if (!l.includes(this.me)) return; this.getout(); const P = this.P, a = this.me * 1.7; G.shake = 2; fx.flash = .5; this.sfx('slam', { v: 1, ui: true }); this.sfx('boom', { v: .7, ui: true }); P.x = x + Math.cos(a); P.z = z + Math.sin(a); this.cave.keep(P, .3); P.lit = false; this.cart.rotation.z = 1.4; this.say('It\u2019s come off the rails. You\u2019ll have to walk from here.', 4); this.after(.5, () => this.goalNow()); }
   ev_down2(l) { this.cart.position.set(19, 0, 83); if (!l.includes(this.me)) return; this.getout(); this.sfx('slam', { v: .7, ui: true }); G.shake = .8; const P = this.P; P.x = 20 + (this.me % 2) * .9; P.z = 84.2 + (this.me >> 1) * .8; this.goalNow(); }
-  getout() { const P = this.P; this.riding = null; P.on = true; P.eye = 1.6; P.roll = 0; P.y = 0; this.trS?.stop(.5); pads(this.pads); fx.flash = 0; }
+  getout() { const P = this.P; this.riding = null; I.steer = false; P.on = true; P.eye = 1.6; P.roll = 0; P.y = 0; this.trS?.stop(.5); pads(this.pads); fx.flash = 0; }
   rideTick(dt) {
     const n = this.npcs.cart, r = this.riding, on = !!this.rd && (this.S.ride || r); if (!on) return; const [fork, wrong, w0, lean] = n.ex.length ? n.ex : [0, -1, 0, 0], L = this.pathL; let p, q; if (wrong >= 0) { const [i, w] = FORK[wrong], a = RIDE[i], l = Math.hypot(w[0] - a[0], w[1] - a[1]), t = clamp((n.x - w0) / l, 0, 1); p = new T.Vector3(lerp(a[0], w[0], t), 0, lerp(a[1], w[1], t)); q = new T.Vector3(w[0] - a[0], 0, w[1] - a[1]).normalize(); } else { const u = clamp(n.x / L); p = this.path.getPointAt(u); q = this.path.getTangentAt(u); }
     const yaw = Math.atan2(-q.x, -q.z), P = this.P; this.ry2 = this.ry2 == null ? yaw : this.ry2 + angDiff(this.ry2, yaw) * Math.min(1, dt * 6); const tilt = angDiff(this.ry2, yaw) * -.35 - (lean || 0) * .06; this.cart.position.set(p.x, Math.abs(Math.sin(n.x * 2.2)) * .012, p.z); this.cart.rotation.set(0, this.ry2 + Math.PI, -tilt); if (!r) return;

@@ -1,6 +1,7 @@
 /* 8. Whiteout. hold the rope */
 import * as T from '../three.js';
 import { Coop, crew, TINT, G, U, fx, I, A, clamp, damp, lerp, mulberry } from '../engine/coop.js';
+import { padAs } from '../engine/input.js';
 import { mat, flat, bulb } from '../engine/mats.js';
 import { loose, Level } from '../engine/build.js';
 import { K, S, sign, text } from '../engine/kit.js';
@@ -83,7 +84,7 @@ export default class extends Coop {
   allGone() { return { text: 'They found all of you in April, standing in a line, holding a rope.', tip: 'If you can\u2019t find somebody, stop walking and listen for them. And if two people are calling, only one of them is your friend.', more: this.endless ? this.tally() : {} }; }
   /* it walks you out into the white and leaves you there */
   keepAt(m, o) { if (o.cold) return [m.x, m.z, 0, m.yaw]; for (let i = 0; i < 40; i++) { const r = this.ropes[Math.floor(Math.random() * this.ropes.length)], [x0, z0, a] = this.at2(r, .2 + Math.random() * .6), q = Math.random() < .5 ? 1 : -1, d = 7 + Math.random() * 4, p = { x: x0 + Math.cos(a) * d * q, z: z0 - Math.sin(a) * d * q }; if (this.inside(p.x, p.z) || Object.values(HUT).some(h => Math.hypot(h[0] - p.x, h[1] - p.z) < 5.5) || Math.hypot(p.x - m.x, p.z - m.z) < 12) continue; this.L.resolve(p, .4, 0, 2); return [p.x, p.z, 0, Math.random() * 6.28]; } return [m.x, m.z, 0, m.yaw]; }
-  onHeld() { this.on = null; } heldView(dt, d, h) { const P = this.P; P.lift = 0; this.goal(`You\u2019re frozen stiff. ${G.touch ? 'Tap the torch' : 'F'} to shout`); if (I.hit.has('light') && !((this.yt = this.yt || 0) > G.t)) { this.yt = G.t + 2.6; this.act('yell'); } }
+  onHeld() { this.on = null; } heldView(dt, d, h) { const P = this.P; P.lift = 0; this.goal(`You\u2019re frozen stiff. ${G.touch ? 'You can still shout' : 'F to shout'}`); padAs('light', 'horn', 'Shout'); if (I.hit.has('light') && !((this.yt = this.yt || 0) > G.t)) { this.yt = G.t + 2.6; this.act('yell'); } }
   do_yell(i) { if (this.S.d[i]) { this.ev('yell', i, Math.floor(Math.random() * 5)); this.yelled = i; } } ev_yell(i, k) { const m = this.mates[i], l = ['Over here!', 'I can\u2019t move!', 'Follow my voice!', 'Don\u2019t leave me out here!', 'Is that you?'][k]; if (m.me) { this.hud.toast('You shout'); return; } const d = Math.hypot(m.x - this.P.x, m.z - this.P.z); voice(l, { pitch: 112 + i * 31, v: clamp(1.45 - d / 46), x: m.x, y: 1.5, z: m.z, form: 1.04 }); if (d < 26) this.say(l, 2, m.name); }
   onFreed() { this.warmth = Math.max(this.warmth, .5); this.hud.toast('Get indoors'); this.goalNow(); } onDown(m) { this.crew?.forEach((c, k) => { if (c.w === m.i && this.S.c[k] === 1) { this.S.c[k] = 0; c.w = -1; } }); }
   goalNow() { this.goal(this.endless ? this.runGoal() : this.crew ? this.crewGoal() : this.cfg.st === 3 && this.stage >= 3 ? 'Everybody in, shut the door and get into bed' : JOBS[this.stage]); }

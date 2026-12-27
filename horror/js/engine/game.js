@@ -4,7 +4,7 @@ import { G, U, fx, setLook, resetFx, wipe, clamp, damp, lerp, mulberry } from '.
 import { Level } from './build.js';
 import { Player } from './fp.js';
 import { Puppet } from './people.js';
-import { I, poll, endPoll, mode, pads } from './input.js';
+import { I, poll, endPoll, mode, pads, padAs, seat, drive, thumb, icon } from './input.js';
 import { Hud } from './ui.js';
 import * as A from './audio.js';
 import { blank, clearTextures, flat } from './mats.js';
@@ -18,7 +18,7 @@ export class Game {
   /* games fill these in */
   async build() { } update() { } late() { }
   level(o) { return this.L = new Level({ r: mulberry(5), ...o }); }
-  player(o) { this.P = new Player(this.L, o); if (this.L.doors.length && !o?.nodoors) for (const d of this.L.doors) if (!d.noUse) this.P.door(d, o?.doors || {}); return this.P; }
+  player(o) { this.P = new Player(this.L, o); this.P.onShort = () => this.hint('Hold your finger on it', 2.2); if (this.L.doors.length && !o?.nodoors) for (const d of this.L.doors) if (!d.noUse) this.P.door(d, o?.doors || {}); return this.P; }
   cast(spec, o = {}) { const p = new Puppet(spec, o); G.scene.add(p.g); this.puppets.push(p); if (this.rules?.heads) for (const k of ['head', 'neck']) p.b[k].scale.setScalar(k === 'head' ? 1.75 : 1.12); return p; }
   uncast(p) { const i = this.puppets.indexOf(p); if (i >= 0) this.puppets.splice(i, 1); p.dispose(); }
   after(t, fn) { const k = { t, fn }; this.timers.push(k); return k; } every(t, fn) { const k = { t, fn, e: t }; this.timers.push(k); return k; } cancel(k) { const i = this.timers.indexOf(k); if (i >= 0) this.timers.splice(i, 1); }
@@ -43,7 +43,7 @@ export class Game {
   fear(v, dt) { this.dread = damp(this.dread, clamp(v), v > this.dread ? 3.5 : .9, dt); }
   tick(dt) {
     poll(); if (!this.over) this.time += dt; for (let i = this.timers.length - 1; i >= 0; i--) { const k = this.timers[i]; if (!k) continue; k.t -= dt; if (k.t <= 0) { if (k.e) k.t += k.e; else this.timers.splice(i, 1); k.fn(); } }
-    this.L?.tick(dt); this.L?.vol?.tick(dt); if (this.P) { this.P.tick(dt); } if (!this.over || this.keepGoing) this.update(dt); for (const p of this.puppets) if (p.g.visible) p.tick(dt); this.late(dt); if (this.P && !this.noPrompt) this.hud.prompt(this.over ? null : this.P.pick); if (this.stray.length) this.strayTick(); if (charm('neck') && this.P) { const d = this.over ? null : this.danger(); this.hud.neck(d ? Math.atan2(d.x - G.cam.position.x, d.z - G.cam.position.z) - G.cam.rotation.y - Math.PI : 0, d ? d.k : 0); } fx.dread = this.dread; A.tension(this.over ? 0 : this.dread); this.hud.tick(dt); A.tickAudio(dt); endPoll();
+    this.L?.tick(dt); this.L?.vol?.tick(dt); if (this.P) { this.P.tick(dt); } if (!this.over || this.keepGoing) this.update(dt); for (const p of this.puppets) if (p.g.visible) p.tick(dt); this.late(dt); if (this.P && !this.noPrompt) this.hud.prompt(this.over ? null : this.P.pick || this.handy?.()); if (this.P?.near) this.hud.dots(this.over || I.last !== 'touch' || this.noPrompt ? [] : this.P.near, this.P.pick); if (this.stray.length) this.strayTick(); if (charm('neck') && this.P) { const d = this.over ? null : this.danger(); this.hud.neck(d ? Math.atan2(d.x - G.cam.position.x, d.z - G.cam.position.z) - G.cam.rotation.y - Math.PI : 0, d ? d.k : 0); } fx.dread = this.dread; A.tension(this.over ? 0 : this.dread); this.hud.tick(dt); A.tickAudio(dt); endPoll();
   }
   win(o = {}) { if (this.over) return; this.over = 'win'; this.P && (this.P.freeze = true); this.sh.end(true, { time: this.time, ...o }); }
   /* caught. if there is a puppet it gets right in your face first */
@@ -64,4 +64,4 @@ export class Game {
 const T0 = Game.prototype.tick; Game.prototype.tick = function (dt) { T0.call(this, dt); if (this.over === 'lose') { this.lunge?.(dt); this.scareLight ? this.scareLight(dt) : fx.flash = Math.max(0, fx.flash - dt * 2.4); } };
 let GL = null; const glint = () => GL ||= (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), d = g.createRadialGradient(32, 32, 0, 32, 32, 32); d.addColorStop(0, 'rgba(255,255,255,1)'); d.addColorStop(.18, 'rgba(255,255,255,.5)'); d.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = d; g.fillRect(0, 0, 64, 64); g.fillStyle = 'rgba(255,255,255,.8)'; g.fillRect(31, 4, 2, 56); g.fillRect(4, 31, 56, 2); return new T.CanvasTexture(c); })();
 export { charm, curse, run };
-export { G, U, fx, I, A, T, mode, pads, clamp, damp, lerp, mulberry };
+export { G, U, fx, I, A, T, mode, pads, padAs, seat, drive, thumb, icon, clamp, damp, lerp, mulberry };

@@ -3,6 +3,7 @@
 import * as T from '../three.js';
 import { MP, G, fx, I, A, clamp, damp, lerp, angDiff } from './mp.js';
 import { V } from './voice.js';
+import { padAs } from './input.js';
 
 export class Coop extends MP {
   /* how many times somebody can be fetched back, how long they last, how long it takes, and how they look while they wait */
@@ -41,7 +42,7 @@ export class Coop extends MP {
     /* it still gets right in your face. then it puts you somewhere */
     const P = this.P, p = o.by && this.npcs[o.by]?.pup; A.sfx('sting', { v: .9, ui: true }); if (o.sound !== null) A.sfx(o.sound || 'shriek', { v: .65, ui: true }); G.shake = 1.5; fx.flash = .25; P.freeze = true; this.wr = 0; this.lt0 = P.lit; if (p) { this.hug = p; this.keep = { fps: p.fps, jaw: p.a.jaw, anim: p.anim }; } this.face({ ...o, by: p }); this.hd = { t: 0, last, o }; this.onHeld?.(o);
   }
-  ev_up(k, i) { const m = this.mates[k]; m.sos = false; this.at('good', m, { v: .5, ref: 5 }); if (!m.me) { this.hud.toast(i === k ? `${m.name} got loose` : `${this.mates[i].me ? 'You\u2019ve' : this.mates[i].name + ' has'} got ${m.name} back`); return; } this.letgo(); const P = this.P, a = this.mates[i]; P.tied = P.hidden = false; P.on = true; P.freeze = false; P.lit = this.lt0 ?? true; if (i !== k) { const d = Math.hypot(a.x - P.x, a.z - P.z) || 1; P.x += (a.x - P.x) / d * .5; P.z += (a.z - P.z) / d * .5; P.y = a.y; } this.hd = null; this.hud.meter('held', null); this.say(i === k ? 'You got loose.' : `${a.name} got you back.`, 2.4); this.onFreed?.(); }
+  ev_up(k, i) { const m = this.mates[k]; m.sos = false; this.at('good', m, { v: .5, ref: 5 }); if (!m.me) { this.hud.toast(i === k ? `${m.name} got loose` : `${this.mates[i].me ? 'You\u2019ve' : this.mates[i].name + ' has'} got ${m.name} back`); return; } this.letgo(); padAs('light'); const P = this.P, a = this.mates[i]; P.tied = P.hidden = false; P.on = true; P.freeze = false; P.lit = this.lt0 ?? true; if (i !== k) { const d = Math.hypot(a.x - P.x, a.z - P.z) || 1; P.x += (a.x - P.x) / d * .5; P.z += (a.z - P.z) / d * .5; P.y = a.y; } this.hd = null; this.hud.meter('held', null); this.say(i === k ? 'You got loose.' : `${a.name} got you back.`, 2.4); this.onFreed?.(); }
   ev_lost(i) { const m = this.mates[i]; m.sos = false; m.out = true; if (m.me) { this.say('Nobody came.', 3); this.hud.meter('held', null); } else this.hud.toast(`Too late for ${m.name}`); this.sfx('groan', { v: .6, ui: true }); }
   letgo() { const p = this.hug, k = this.keep; this.hug = this.keep = null; if (!p || !k) return; p.fps = k.fps; p.a.jaw = k.jaw || 0; p.a.k = 0; p.snap = false; p.anim = k.anim; this.lunge = this.scareLight = null; fx.flash = 0; if (this.spareL) this.spareL.intensity = 0; }
   /* one for each friend, wherever they've been left */

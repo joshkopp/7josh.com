@@ -18,7 +18,7 @@ export const U = {
 export const G = {
   T, U, r: null, canvas: null, scene: new T.Scene(), cam: new T.PerspectiveCamera(70, 1, .06, 260),
   t: 0, real: 0, dt: 0, frame: 0, game: null, paused: false, manual: false, W: 1, H: 1, q: 2, scale: 1, ms: 16,
-  shake: 0, touch: false, onFrame: [], stats: { calls: 0, tris: 0 }
+  shake: 0, touch: false, phone: false, onFrame: [], onSize: [], stats: { calls: 0, tris: 0 }
 };
 
 const LOOK = {
@@ -138,12 +138,13 @@ export function init(canvas) {
 }
 let maxPx = 0;
 export function resize() {
-  const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2);
+  /* a phone, going by the screen and not the window, because a keyboard can halve the window */ const w = innerWidth, h = innerHeight; G.phone = G.touch && Math.min(screen.width || w, screen.height || h) < 540; { const c = document.documentElement.classList; c.toggle('phone', G.phone); c.toggle('side', w > h); if (G.phone) document.body.classList.add('touch'); }
+  const dpr = Math.min(devicePixelRatio || 1, 2);
   maxPx = [0.9e6, 1.75e6, 2.7e6][G.q];
   const full = w * h * dpr * dpr, k = Math.min(1, Math.sqrt(maxPx / full));
   G.W = Math.round(w * dpr * k); G.H = Math.round(h * dpr * k);
   G.r.setSize(G.W, G.H, false); G.canvas.style.width = w + 'px'; G.canvas.style.height = h + 'px';
-  G.cam.aspect = w / h; G.cam.updateProjectionMatrix(); targets();
+  G.cam.aspect = w / h; G.cam.updateProjectionMatrix(); targets(); for (const f of G.onSize) f();
 }
 export function setQuality(q) { G.q = q; G.auto = false; G.scale = 1; resize(); }
 
@@ -197,7 +198,7 @@ export function step(dt) {
   for (const f of G.onFrame) f(dt);
   if (G.game && !G.paused) G.game.tick(dt);
 }
-let last = 0, acc = 0, n = 0, cool = 3, bad = 0, top = 1, upAt = -1e9;
+let last = 0, acc = 0, n = 0, cool = 3, bad = 0, top = 1, upAt = -1e9, cap = false, low = false, from = 1;
 G.auto = true;
 /* remember what this machine can manage, so the picture isn't resized over and over */
 const keepScale = () => { try { localStorage.setItem('match20.scale', JSON.stringify([G.q, +G.scale.toFixed(2), +top.toFixed(2)])); } catch (e) { } };
@@ -211,8 +212,9 @@ export function loop(now) {
   /* keep it smooth: trade resolution before frames */
   if (raw < 200) { acc += raw; n++; }
   if (n >= 45) {
-    G.ms = acc / n; acc = n = 0; cool--;
+    G.ms = acc / n; acc = n = 0; cool--; const thirty = G.ms > 31.4 && G.ms < 35.6; if (cap && G.ms < 26) cap = false;
     if (G.auto && cool <= 0) {
+      /* a phone saving its battery draws thirty a second whatever it's given. if a much smaller picture made no difference, have the big one back */ if (thirty && !cap && G.scale <= .62) { cap = true; low = false; G.scale = from; targets(); cool = 6; keepScale(); return; } if (cap && G.ms < 37) return; if (G.ms <= 21) low = false; else if (!low) { low = true; from = G.scale; }
       if (G.ms > 21 && G.scale > .5) { if (G.frame - upAt < 1500) top = Math.max(.5, G.scale - .1); G.scale = Math.max(.5, G.scale - (G.ms > 30 ? .2 : .1)); targets(); cool = 3; keepScale(); }
       else if (G.ms > 26 && G.scale <= .5 && G.q > 0) { G.q--; G.scale = .8; top = 1; resize(); cool = 5; keepScale(); }
       else if (G.ms < 17.4 && G.scale + .1 <= top + .01) { G.scale = Math.min(1, G.scale + .1); upAt = G.frame; targets(); cool = 12; keepScale(); }

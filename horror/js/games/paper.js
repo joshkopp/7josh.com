@@ -25,7 +25,7 @@ export default class extends MP {
   ];
   static long = { staff: ['neck', 'pair', 'unseen', 'tack'], n: 9, pass: 6, time: 95, looks: 3, per: 3, liar: 1, pet: 1, lamps: 1, light: [['#ffdca0', .3], ['#6a88c8', .5], ['#ffc880', .9]] };
   look = { exposure: 1.4, contrast: 1.12, sat: .98, lift: [.004, .012, .012], gain: [1.03, 1.02, .92], fog: [.03, 1.4, .6, 0], fogColor: [.010, .014, .014], amb: [.014, .017, .017], vol: .4, bloom: .65, vig: .7, fov: 68 };
-  pads = ['use', { id: 'jump', icon: 'paper', label: 'Hold up paper' }, { id: 'run', icon: 'eye', label: 'Lean in' }, { id: 'crouch', label: 'Get on the floor' }]; warm = ['chalk', 'creak', 'bell', 'L_hum', 'click', 'paper', 'thud', 'sting', 'clock', 'groan', 'good', 'bad', 'stamp', 'breath', 'whisper', 'knock', 'latch', 'growl', 'swing'];
+  still = true; pads = ['use', { id: 'jump', icon: 'paper', label: 'Hold up your paper', cap: 'Paper' }, { id: 'run', icon: 'eye', label: 'Lean in', cap: 'Lean in' }, { id: 'crouch', label: 'Get on the floor', cap: 'Floor' }]; warm = ['chalk', 'creak', 'bell', 'L_hum', 'click', 'paper', 'thud', 'sting', 'clock', 'groan', 'good', 'bad', 'stamp', 'breath', 'whisper', 'knock', 'latch', 'growl', 'swing'];
   phrases = ['Hold it up', 'What\u2019s 4?', 'Behind you', 'That\u2019s wrong'];
   async build(step) {
     const c = this.cfg; if (c.fog) { this.look.fog = c.fog; this.look.fogColor = c.fc; } this.hard = this.endless ? .7 : (this.night - 1) / 4; this.brisk = lerp(1, 1.22, this.hard) * this.pace;
