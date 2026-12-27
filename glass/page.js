@@ -1,7 +1,7 @@
 // The page around the glass: links, the "used by" count, sound on or off, leaving.
-import { play } from './demos.js?v=4';
-import { play as playSpacion } from './demo-spacion.js?v=4';
-import * as sound from './sound.js?v=4';
+import { play } from './demos.js?v=5';
+import { play as playSpacion } from './demo-spacion.js?v=5';
+import * as sound from './sound.js?v=5';
 const d = document, html = d.documentElement, $ = id => d.getElementById(id);
 
 /* WhatsApp number is stored reversed so bots skip it */
@@ -42,7 +42,7 @@ let on = false; const demos = () => { if (on) return; on = true; const still = m
 if (html.classList.contains('gl')) {
   const dry = e => { if (e) console.error(e); html.classList.remove('gl', 'shut', 'closed'); html.classList.add('flat'); demos(); };
   let up = false; const late = setTimeout(() => { if (!up) dry(); }, 15000); addEventListener('glassopen', demos);
-  import('./app.js?v=4').then(m => m.start()).then(app => {
+  import('./app.js?v=5').then(m => m.start()).then(app => {
     up = true; clearTimeout(late); if (!html.classList.contains('gl')) return; window.glass7 = app; app.go();
 
     /* leaving: the glass you clicked breaks, then you're there */

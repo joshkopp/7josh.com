@@ -1,6 +1,6 @@
 // What's made of glass on each screen, and how it comes apart: always into exactly n pieces, so that one piece is one person.
-import { SHEET, SPREAD, K, LETTERS } from './letters.js?v=4';
-import { crack, whole, middle } from './crack.js?v=4';
+import { SHEET, SPREAD, K, LETTERS } from './letters.js?v=5';
+import { crack, whole, middle } from './crack.js?v=5';
 
 /* ---------- shapes ---------- */
 const ROOM = 4;                                                                                // px around a slab, for its soft edge

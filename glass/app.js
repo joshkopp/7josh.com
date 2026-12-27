@@ -1,8 +1,8 @@
 // Everything that moves: the pane you break, and the pieces that make up every screen after that. The number of pieces is the number of people.
-import { Stage } from './stage.js?v=4';
-import { Pane } from './pane.js?v=4';
-import { write, slab, wide, read, shatter, order } from './shapes.js?v=4';
-import * as sound from './sound.js?v=4';
+import { Stage } from './stage.js?v=5';
+import { Pane } from './pane.js?v=5';
+import { write, slab, wide, read, shatter, order } from './shapes.js?v=5';
+import * as sound from './sound.js?v=5';
 
 const d = document, html = d.documentElement, $ = id => d.getElementById(id), clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), mix = (a, b, t) => a + (b - a) * t, step = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const soft = t => t * t * (3 - 2 * t);
@@ -34,7 +34,14 @@ export async function start() {
   const attr = (b, list, stride) => { gl.bindBuffer(gl.ARRAY_BUFFER, b); for (const [i, c, o] of list) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, c, gl.FLOAT, false, stride, o); gl.vertexAttribDivisor(i, 1); } };
   function pair(k) { const j = Math.min(k + 1, LAST); cut(k); cut(j); if (!vao[k]) { vao[k] = gl.createVertexArray(); gl.bindVertexArray(vao[k]); attr(buf[k], [[0, 4, 0], [1, 2, 16]], 24); attr(buf[j], [[2, 4, 0], [3, 2, 16]], 24); attr(luck, [[4, 4, 0]], 16); gl.bindVertexArray(null); } return vao[k]; }
   function build() { // anew, for this many people and this size of screen
-    n = count(); T = []; vao.forEach(v => gl.deleteVertexArray(v)); vao = []; const r = dice(5), L = new Float32Array(n * 4).map(() => r()); gl.bindBuffer(gl.ARRAY_BUFFER, luck = luck || gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, L, gl.STATIC_DRAW); cut(clamp(Math.round(pos), 0, LAST)); let k = 0; const more = () => { if (k > LAST) return; if (sheet) cut(k++); setTimeout(more, 30); }; clearTimeout(build.t); build.t = setTimeout(more, 60);
+    n = count(); T = []; vao.forEach(v => gl.deleteVertexArray(v)); vao = []; const r = dice(5), L = new Float32Array(n * 4).map(() => r()); gl.bindBuffer(gl.ARRAY_BUFFER, luck = luck || gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, L, gl.STATIC_DRAW); cut(clamp(Math.round(pos), 0, LAST)); let k = 0; const more = () => { if (k > LAST) return rehearse(); if (sheet) cut(k++); setTimeout(more, 30); }; clearTimeout(build.t); build.t = setTimeout(more, 60);
+  }
+
+  // a graphics chip only gets a program ready the first time something is drawn with it, and that takes a moment. So everything is drawn once while the pane is still up. Nobody sees it, the next frame paints over it
+  let ready_ = false; function rehearse() {
+    if (ready_ || !sheet) return; ready_ = true; const a = S.shape(0, items[0], sheet), draw = (P, v, count) => { const u = S.use(P); S.bind(5, a.m.t, u.uMapA || u.uMapB); if (u.uMapA && u.uMapB) S.bind(6, a.m.t, u.uMapB); if (u.uRegion) gl.uniform4f(u.uRegion, 0, 0, W, H); if (u.uF) gl.uniform1f(u.uF, .4); if (u.uHover) gl.uniform4f(u.uHover, 0, 0, 1, 0); if (v) { gl.bindVertexArray(v); gl.drawArraysInstanced(gl.TRIANGLES, 0, 3, count); } else S.fill(); };
+    const w = gl.createVertexArray(); gl.bindVertexArray(w); attr(luck, [[0, 4, 0], [1, 2, 0], [2, 4, 0], [3, 2, 0], [4, 4, 0], [5, 4, 0], [6, 4, 0]], 16); gl.bindVertexArray(null); const v = pair(0);
+    S.begin(a, null, [1, 0]); S.blend(true); gl.enable(gl.DEPTH_TEST); draw(S.p.solid); draw(S.p.bits, v, 40); draw(S.p.fly, w, 1); gl.bindVertexArray(null); gl.deleteVertexArray(w);
   }
 
   /* ---------- where you are ---------- */
@@ -89,7 +96,7 @@ export async function start() {
       for (const [k, v] of [['uFlash', S.flash], ['uClear', p], ['uThick', Math.max(8, R * .024)], ['uRim', Math.max(12, R * .030)], ['uCorner', pane.r], ['uAsk', pane.hits.length ? -9 : mix(-.5, 1.8, w / 1.5)], ['uAlpha', alpha]]) gl.uniform1f(u[k], v); gl.uniform3f(u.uShake, kick * R * .016 * kickDir[0] * Math.cos(f * .9), kick * R * .016 * kickDir[1] * Math.cos(f * .9 + .5), 1 + kick * .012 - press[2] * .004); pane.draw(u, 5); };
     if (mode === 'pane' || mode === 'burst') { S.begin(null, null, [0, 0]); S.blend(false); slabs(1); S.end(.40); return; }
     if (!sheet) { S.begin(null, null, [0, 0]); S.end(); return; }
-    if (mode === 'fly') { const b = S.shape(0, items[0], sheet); S.begin(null, b, [0, step(.7, 1, flyF)]); S.blend(true); if (mt < .34) { slabs(1 - step(.04, .34, mt)); gl.clearBufferfv(gl.DEPTH, 0, [1]); } gl.enable(gl.DEPTH_TEST); const u = S.use(S.p.fly); gl.uniform1f(u.uIn, step(-.02, .16, mt)); S.bind(5, b.m.t, u.uMapB); body(u, 0, 0); sweepU(u); G(u); gl.uniform1f(u.uF, flyF); gl.bindVertexArray(fly); gl.drawArraysInstanced(gl.TRIANGLES, 0, 3, n); S.end(.62); return; }
+    if (mode === 'fly') { const b = S.shape(0, items[0], sheet); S.begin(null, b, [0, step(.7, 1, flyF)]); S.blend(true); if (mt < .34) { slabs(1 - step(.04, .34, mt)); gl.clearBufferfv(gl.DEPTH, 0, [1]); } gl.enable(gl.DEPTH_TEST); const u = S.use(S.p.fly); gl.uniform1f(u.uIn, step(-.02, .16, mt)); S.bind(5, b.m.t, u.uMapB); body(u, 0, 0); sweepU(u); G(u); gl.uniform1f(u.uF, flyF); gl.bindVertexArray(fly); gl.drawArraysInstanced(gl.TRIANGLES, 0, 3, n); S.end(mix(.40, .62, step(0, .6, mt))); return; }
     if (mode === 'mend') { const M = PANE + 1, f = clamp(mt / MEND), a = S.shape(app.from, items[app.from], sheet, M), b = S.shape(M, items[M], sheet, app.from); S.begin(a, b, [1 - step(.02, .30, f), 0]); S.blend(true); gl.enable(gl.DEPTH_TEST); const u = S.use(S.p.bits); S.bind(5, a.m.t, u.uMapA); S.bind(6, b.m.t, u.uMapB); body(u, app.from, 0); sweepU(u); G(u); gl.uniform1f(u.uF, f); gl.uniform4fv(u['uTap[0]'], new Float32Array(24)); gl.uniform4f(u.uHover, 0, 0, 1, 0); gl.bindVertexArray(vao[M]); gl.drawArraysInstanced(gl.TRIANGLES, 0, 3, n); gl.bindVertexArray(null); S.end(.45); return; }
     const k = Math.min(LAST, Math.floor(pos)), f = pos - k, live = taps.some(t => t && t.t < 1.6), up = hover.k > .012, A = S.shape(k, items[k], sheet, f > 0 ? k + 1 : k), B = f > 0 ? S.shape(k + 1, items[k + 1], sheet, k) : null; S.glow[3] = Math.max(S.glow[3], 0); S.begin(A, B, [1 - step(.02, .30, f), step(.72, 1, f)]); S.blend(true); gl.enable(gl.DEPTH_TEST);
     if (f === 0 && !live && !up) { const u = S.use(S.p.solid); S.bind(5, A.m.t, u.uMapA); body(u, k, k); sweepU(u); gl.uniform4f(u.uRegion, 0, 0, W, H); S.fill(); }
@@ -135,7 +142,7 @@ export async function start() {
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); cancelAnimationFrame(raf); raf = 0; }); cv.addEventListener('webglcontextrestored', () => location.reload());
 
   sound.load(); await d.fonts.load('40px "Edu SA Hand"', "hey, i'm josh"); app.s = $('num').textContent; layout(); was = [html.clientWidth, cv.clientHeight, main.clientHeight, devicePixelRatio].join();
-  const img = new Image(); img.src = '/glass/letters.webp?v=4'; const got = img.decode().then(() => { read(img); sheet = gl.createTexture(); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, sheet); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(k => gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE)); build(); });
+  const img = new Image(); img.src = '/glass/letters.webp?v=5'; const got = img.decode().then(() => { read(img); sheet = gl.createTexture(); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, sheet); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(k => gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE)); build(); });
   if (mode === 'open') { await got; const i = secs.findIndex(s => '#' + s.id === location.hash); if (i > 0) scrollTo(0, i * unit()); pos = goal(); app.k = Math.round(pos); html.classList.remove('closed'); veil = 1; setTimeout(() => dispatchEvent(new Event('glassopen'))); }
   return Object.assign(app, { go() { run(); }, to: go, tap, hit, leave, back() { taps.length = 0; calm = 0; shown = ''; }, again, advance, paint, layout, ready: got, get S() { return S; }, get pane() { return pane; }, state: () => ({ mode, pos, k: here(), n, pieces: T.map(t => t && t.length / 6), mt, W, H, h0, hits: pane.hits.length, quality, items: items.map(q => q.length) }), put(p) { pos = p; shown = ''; screens(); scrollTo(0, p * unit()); }, set(o) { if ('mode' in o) mode = o.mode; if ('flyF' in o) flyF = o.flyF; if ('sweep' in o) sweep = o.sweep; if ('hover' in o) Object.assign(hover, o.hover); } });
 }

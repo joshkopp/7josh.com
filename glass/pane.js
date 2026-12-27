@@ -1,5 +1,5 @@
 // The pane between you and the page. Four hits: it cracks, it cracks more, pieces drop out, it goes.
-import { crack, whole, area, middle, crumble } from './crack.js?v=4';
+import { crack, whole, area, middle, crumble } from './crack.js?v=5';
 
 const mul = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]], unit = q => { const l = Math.hypot(...q) || 1; return q.map(v => v / l); };
 export const spin = (q, w, dt) => { const a = Math.hypot(...w) * dt; if (a < 1e-7) return q; const s = Math.sin(a / 2) / (a / dt); return unit(mul([w[0] * s, w[1] * s, w[2] * s, Math.cos(a / 2)], q)); };

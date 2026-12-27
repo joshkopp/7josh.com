@@ -1,9 +1,9 @@
 // Sound. One small file holds all of it (bake/sounds.py makes it), and nothing plays the same way twice. A browser only allows sound after a tap, and here that's the first hit.
-import { SOUNDS } from './sounds.js?v=4';
+import { SOUNDS } from './sounds.js?v=5';
 let ac = null, out = null, buf = null, late = 0, yes = true, run = null, asked = null; try { yes = localStorage.getItem('sound7') !== 'off'; } catch { /* private window */ }
 
 /* mp3 decoders each add a little silence of their own in front. The first crack is loud from its first moment, so that's how to tell how much */
-export const load = () => asked ||= fetch('/glass/glass.mp3?v=4').then(r => r.arrayBuffer()).then(b => new OfflineAudioContext(2, 1, 44100).decodeAudioData(b)).then(b => { const x = b.getChannelData(0); let i = 0; while (i < b.sampleRate * .3 && Math.abs(x[i]) < .08) i++; late = Math.max(0, i / b.sampleRate - SOUNDS.crack0[0]); buf = b; }).catch(() => {});
+export const load = () => asked ||= fetch('/glass/glass.mp3?v=5').then(r => r.arrayBuffer()).then(b => new OfflineAudioContext(2, 1, 44100).decodeAudioData(b)).then(b => { const x = b.getChannelData(0); let i = 0; while (i < b.sampleRate * .3 && Math.abs(x[i]) < .08) i++; late = Math.max(0, i / b.sampleRate - SOUNDS.crack0[0]); buf = b; }).catch(() => {});
 export function warm() { load(); if (ac || !yes) return; const A = window.AudioContext || window.webkitAudioContext; if (!A) return; ac = new A({ latencyHint: 'interactive' }); out = ac.createGain(); out.gain.value = .85; const c = ac.createDynamicsCompressor(); c.threshold.value = -9; c.knee.value = 8; c.ratio.value = 7; c.attack.value = .002; c.release.value = .16; out.connect(c).connect(ac.destination); }
 export function wake() { warm(); if (ac && ac.state !== 'running' && yes) ac.resume().catch(() => {}); }
 export const hush = () => { if (ac?.state === 'running') ac.suspend().catch(() => {}); };
