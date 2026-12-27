@@ -2,32 +2,32 @@
 
 All my links in one place: [7josh.com](https://7josh.com).
 
-The logo is a 7 with a dot, which makes it a j. On the home page that dot is a drop of water, and drops run through everything:
+The logo is a 7 with a dot, which makes it a j. The home page is made of glass:
 
-1. "hey, i'm josh" writes itself in wet ink, light runs over it, and a drop falls in as the dot of the j. "josh" is always as wide as the screen lets it. Under it a big drop gets heavy, lets a small one go and springs back, so everybody knows to scroll. Tapping it does the scrolling.
-2. Scroll and the drop on the j hits the page as ink and bursts into one drop for every person in the "used by" count. They gather into the number itself, and it's exactly that many. Every few seconds light runs through them, and touching the number sends a ring through it. The count is live: when somebody new opens the page, everybody else sees a drop fall in and the number go up.
-3. What I'm currently working on, **Pincer V2**, runs inside a big drop, and clicking anywhere on it opens it. The demo isn't made up: it plays back a real chase from `pincerv2/engine.js`, drawn by the same code. The other thing I'm working on, **Spacion**, is under it in a drop of its own, playing back a stretch of its real engine. Below them is a link to all my projects on [joshkoppanalil.com](https://joshkoppanalil.com/allproj/).
-4. Every link has its icon in a drop, and the last drop dots the i in the signature.
+1. You arrive in front of a pane with the logo cut into it. Four hits break it, with a tap, a click, a key or the wheel. The cracks run out from where you hit it, short ones join them up like in real glass, and they stop where they meet an older one. By the third hit pieces fall out. After the fourth it bursts, time stops, and the pieces fly together and spell "hey, i'm josh".
+2. There are exactly as many pieces as people in the "used by" count, one for everybody. Scroll and the same pieces become the number itself, then a slab with **Pincer V2**, one with **Spacion**, and at the end the links. The count is live: when somebody new opens the page, everybody else sees it go up and gets a piece more.
+3. The two slabs have the real thing running in them: Pincer V2 plays back a chase from `pincerv2/engine.js`, drawn by the same code, and Spacion a stretch of its real engine. Clicking anywhere on a slab opens it.
+4. Tap any glass and the pieces around it jump out and fall back in, and every letter has its own note. "break it again" at the end puts the pane back up.
 
-The loose drops all over the page burst when you tap them, and everything soft leans a little when the page starts or stops moving.
+The pane only shows when you arrive or reload. Coming back from one of the pages, or with a link like [7josh.com/#links](https://7josh.com/#links), you're straight in.
 
-Every colour is one of the logo's three (navy `#0a0f19`, ice `#a9c6d8`, foam `#e6e9e9`) or a shade between them, except where light goes through water: there it comes apart into a rainbow (`hue` in `shaders.js`). The handwriting is Edu SA Hand, the plain text is Familjen Grotesk, Pincer V2 uses B612, which was made for cockpit screens, and Martian Mono is there for the other pages. All are SIL Open Font License and self-hosted in `/fonts`. The link icons are Bootstrap Icons (MIT License).
+Every colour is one of the logo's three (ink, ice `#a9c6d8`, foam `#e6e9e9`) or a shade between them, except where light goes through glass: there it comes apart a little, like in a prism. The handwriting is Edu SA Hand, the plain text is Familjen Grotesk, Pincer V2 uses B612, which was made for cockpit screens, and Martian Mono is there for the other pages. All are SIL Open Font License and self-hosted in `/fonts`. The link icons are Bootstrap Icons (MIT License). The knock in the sound of a hit is from Kenney's Impact Sounds (CC0).
 
-Plain HTML, CSS and JavaScript with no build step and no libraries, hosted on GitHub Pages. In `drops/`:
+Plain HTML, CSS and JavaScript with no build step and no libraries, hosted on GitHub Pages. In `glass/`:
 
-- `shaders.js` draws the page and the drops. Each drop is a lens that bends the page under it, with the light going in on one side and out on the other.
-- `app.js` runs the scenes: the drop with a job, the crowd, and the few on the page that sometimes get heavy and run.
-- `ink-words.js` writes the words letter by letter, each word into its own small picture in the page.
-- `pack.js` fits everybody into the number. No drop overlaps another and none sticks out over the edge: big ones go in first, each touching the edge or a neighbour, then smaller and smaller ones fill the gaps until everyone has a place. It runs in a worker.
+- `light.js` is the studio. Glass only shows what's around it, so this is a dark wall with a band of light, lamps behind the glass on both sides, one above and a window in front. The same file bends light on its way through, each colour a bit differently.
+- `shaders.js` draws the wall, the glass whole, the glass in pieces, the pane, and the glow around whatever is very bright. `stage.js` runs those passes.
+- `crack.js` works out the cracks. `pane.js` is the pane: 3D pieces with a thickness and a weight, each hit dents it a bit more.
+- `shapes.js` knows what's made of glass on each screen and cuts it into exactly as many pieces as there are people, a few big ones and a lot of small ones. It keeps every screen's pieces in the same order, so they can trade places without crossing over.
+- `app.js` runs it. The page scrolls behind five screens that stay where they are, and how far it has scrolled says where every piece is. So it's normal scrolling, but nothing can slide against anything else. A piece turns over on its way, and it changes from one shape to the next at the moment you see it edge on.
+- `sound.js` plays `glass.mp3`. `bake/sounds.py` makes it out of thousands of little ringing pieces, thrown together at the same times as in the picture. The speaker at the top turns it off, and it remembers that.
+- `page.js` is the page around it: links, the "used by" count, leaving. The count is GoatCounter's visitors, accounts and YouTube subscribers, asked for again every minute. GoatCounter's total can be four hours old, so whoever walks in while the page is open is counted on top until it has caught up. That goes over a Supabase Realtime channel where everybody is just a random number.
 - `demos.js` plays the demo from the recording in `demo-data.js` (made by `bake/pincer.mjs`), only while it's on screen. `demo-spacion.js` does the same for Spacion (`bake/spacion.mjs`).
-- `page.js` is the page around it: links, the "used by" count, moving around. The count is GoatCounter's visitors, accounts and YouTube subscribers, asked for again every minute. GoatCounter's total can be four hours old, so whoever walks in while the page is open is counted on top until it has caught up. That goes over a Supabase Realtime channel where everybody is just a random number.
-- `bake/ink.py` works out how each letter is written. It finds the middle line, walks it like a pen would and saves when each bit of ink appears and how thick it stands there, which is what lets it shine (`ink.webp`, `ink.js`). It takes the letters it needs from `index.html`, so after changing a handwritten word, run it again.
+- `bake/letters.py` turns the letters and digits into glass rods (`letters.webp`, `letters.js`): for every pixel, which way the surface leans and how far it is from the edge.
 
-`page.js`, the scripts it loads and `ink.webp` have a `?v=` behind their name. Change one of them and count it up everywhere, or browsers keep the old one for a while.
+The scripts, `letters.webp` and `glass.mp3` have a `?v=` behind their name. Change one of them and count it up everywhere, or browsers keep the old one for a while.
 
-The opening scenes are timed moves, not tied to how far you've scrolled. One push starts a scene, the page travels with it, and it always plays to the end. Everyone's path is a formula of time worked out on the GPU, so it's smooth at any refresh rate. Below the project, scrolling is left alone. The handwriting and the drops sit in the page itself, so nothing slides against anything else when you scroll.
-
-It lowers its own resolution to stay smooth (not on a phone that's only saving power) and stops when the tab is hidden. With reduced motion or data saver on, or without WebGL2 or JavaScript, the same page shows as a still.
+It lowers its own resolution to stay smooth (not on a phone that's only saving power) and stops when the tab is hidden. With reduced motion or data saver on, or without WebGL2 or JavaScript, the same page shows as a still, with glass made of CSS.
 
 ## Dot Runner
 

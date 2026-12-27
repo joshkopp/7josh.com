@@ -1,4 +1,4 @@
-// The little film inside the big drop: a chase that really happened (see demo-data.js), drawn the way /pincerv2/ draws it live.
+// The little film inside the glass: a chase that really happened (see demo-data.js), drawn the way /pincerv2/ draws it live.
 import { CHASE } from './demo-data.js';
 
 const { hz, slow, frames, s: CAUGHT, said, by } = CHASE, END = (frames - 1) / hz, raw = b => Uint8Array.from(atob(b), c => c.charCodeAt(0)).buffer, P = new Int16Array(raw(CHASE.poses)), M = new Int8Array(raw(CHASE.minds)), EACH = 1 + 44 * 4;

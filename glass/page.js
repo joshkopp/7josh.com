@@ -1,7 +1,8 @@
-// The page around the drops: links, the "used by" count, moving around.
-import { play } from './demos.js?v=3';
-import { play as playSpacion } from './demo-spacion.js?v=3';
-const d = document, html = d.documentElement, $ = id => d.getElementById(id), fine = matchMedia('(pointer: fine)').matches;
+// The page around the glass: links, the "used by" count, sound on or off, leaving.
+import { play } from './demos.js?v=4';
+import { play as playSpacion } from './demo-spacion.js?v=4';
+import * as sound from './sound.js?v=4';
+const d = document, html = d.documentElement, $ = id => d.getElementById(id);
 
 /* WhatsApp number is stored reversed so bots skip it */
 d.querySelectorAll('a[data-n]').forEach(a => { a.href = 'https://wa.me/' + [...a.dataset.n].reverse().join(''); });
@@ -32,23 +33,23 @@ d.querySelectorAll('a[data-n]').forEach(a => { a.href = 'https://wa.me/' + [...a
   join(); d.addEventListener('visibilitychange', () => { clearTimeout(bye); if (d.hidden) bye = setTimeout(() => ws?.close(), 3e4); else { join(); ask(); } });
 }
 
-{ const still = matchMedia('(prefers-reduced-motion: reduce)').matches; play(still); playSpacion(still); }
+/* the two demos start once there's something to see */
+let on = false; const demos = () => { if (on) return; on = true; const still = matchMedia('(prefers-reduced-motion: reduce)').matches; play(still); playSpacion(still); };
+
+/* sound: on unless you turned it off here before. It never starts by itself, a browser only allows it after a tap */
+{ const b = $('snd'), show = () => b.setAttribute('aria-pressed', String(sound.on())); show(); b.addEventListener('click', () => { sound.turn(!sound.on()); show(); }); }
 
 if (html.classList.contains('gl')) {
-  const dry = e => { if (e) console.error(e); html.classList.remove('gl'); html.classList.add('flat'); };
-  let up = false; const late = setTimeout(() => { if (!up) dry(); }, 15000);
-  import('./app.js?v=3').then(m => m.start()).then(app => {
-    up = true; clearTimeout(late); if (!html.classList.contains('gl')) return; window.drops7 = app; app.go();
+  const dry = e => { if (e) console.error(e); html.classList.remove('gl', 'shut', 'closed'); html.classList.add('flat'); demos(); };
+  let up = false; const late = setTimeout(() => { if (!up) dry(); }, 15000); addEventListener('glassopen', demos);
+  import('./app.js?v=4').then(m => m.start()).then(app => {
+    up = true; clearTimeout(late); if (!html.classList.contains('gl')) return; window.glass7 = app; app.go();
 
-    d.querySelector('.logo').addEventListener('click', e => { e.preventDefault(); app.toTop(); });
-    d.querySelectorAll('.cue').forEach(a => a.addEventListener('click', e => { e.preventDefault(); app.step(1); }));
-    const eye = new IntersectionObserver(l => l.forEach(e => { if (e.isIntersecting) { e.target.classList.add('seen'); eye.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' }); d.querySelectorAll('.links li,.more').forEach(e => eye.observe(e));
-
-    /* leaving: the drop you clicked spreads over the page */
+    /* leaving: the glass you clicked breaks, then you're there */
     d.addEventListener('click', e => {
       const a = e.target.closest?.('a[href]'); if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || !/^http/.test(a.href) || a.getAttribute('href')[0] === '#') return;
-      e.preventDefault(); html.style.setProperty('--ox', (e.clientX || innerWidth / 2) + 'px'); html.style.setProperty('--oy', (e.clientY || innerHeight / 2) + 'px'); html.classList.add('leave'); setTimeout(() => { location.href = a.href; }, 540);
+      e.preventDefault(); const r = a.getBoundingClientRect(); app.leave(e.clientX || r.left + r.width / 2, e.clientY || r.top + r.height / 2); html.classList.add('leave'); setTimeout(() => { location.href = a.href; }, 430);
     });
-    addEventListener('pageshow', () => html.classList.remove('leave'));
+    d.querySelector('.again').addEventListener('click', () => app.again()); addEventListener('pageshow', () => { html.classList.remove('leave'); app.back(); });
   }).catch(dry);
-}
+} else demos();

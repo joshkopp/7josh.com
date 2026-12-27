@@ -5,19 +5,26 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Not here | 7josh</title>
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#e6e9e9">
+<meta name="theme-color" content="#04060b">
+<meta name="color-scheme" content="dark">
 <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
 <style>
 @font-face{font-family:"Edu SA Hand";src:url("/fonts/edu-sa-hand.woff2") format("woff2");font-weight:400;font-display:block}
 @font-face{font-family:"Familjen Grotesk";src:url("/fonts/familjen-grotesk.woff2") format("woff2");font-weight:400 700;font-display:swap}
 html,body{height:100%;margin:0}
-body{display:grid;align-content:center;padding:0 8vw;box-sizing:border-box;background:#e6e9e9 url("/drops/still.webp?v=2") 50% 50%/cover;color:#0a0f19;font:400 19px/1.5 "Familjen Grotesk",system-ui,sans-serif}
+body{display:grid;align-content:center;padding:0 8vw;box-sizing:border-box;overflow:hidden;background:radial-gradient(90vw 60vh at 62% 50%,#16242f,transparent 70%),#04060b;color:#e6e9e9;font:400 19px/1.5 "Familjen Grotesk",system-ui,sans-serif}
+/* somebody has already been here with a hammer */
+body::before{content:"";position:fixed;inset:max(9px,2.4vmin);border-radius:10vmin;pointer-events:none;box-shadow:inset 0 0 0 1px rgba(190,225,245,.42),inset 2px 2px 3px rgba(255,255,255,.28),inset 0 0 60px rgba(70,130,165,.16)}
+.crack{position:fixed;left:68%;top:38%;width:150vmin;height:150vmin;transform:translate(-50%,-50%);pointer-events:none}
+main{position:relative}
+@media (max-aspect-ratio:9/10){.crack{left:70%;top:21%}}
 h1{margin:0;font:400 clamp(60px,11vw,170px)/1.2 "Edu SA Hand","Segoe Print",sans-serif}
 p{margin:.8em 0 1.2em;max-width:24em}
 a{color:inherit;text-underline-offset:.3em;text-decoration-thickness:1px}
 </style>
 </head>
 <body>
+<svg class="crack" viewBox="-400 -400 800 800" aria-hidden="true"><defs><radialGradient id="g" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="400"><stop stop-color="#fff"/><stop offset=".25" stop-color="#cfe6f2" stop-opacity=".85"/><stop offset="1" stop-color="#7fa3ba" stop-opacity="0"/></radialGradient></defs><g fill="none" stroke="url(#g)" stroke-linecap="round"><path stroke-width="1.7" opacity="1" d="M4 7L2 11M14 22L4 24M29 48L8 51M69 113L22 130M-4 9L0 0M-11 24L-4 9M4 24L-11 24M-2 24L4 24M8 51L-3 51M-3 51L-2 24M-24 51L-11 24M-11 24L-2 24M-3 51L-24 51M-27 400L-3 51M-187 400L-24 51M-6 5L0 0M-17 14L-6 5M-59 48L-17 14M-24 51L-59 48M-400 326L-59 48M-7 2L0 0M-29 7L-7 2M-17 14L-40 33M-40 33L-59 48M-61 30L-22 11M-62 15L-29 7M-101 50L-61 30M-59 48L-97 79M-105 26L-62 15M-205 101L-101 50M-97 79L-187 152M-221 55L-105 26M-400 197L-205 101M-187 152L-400 326M-400 98L-221 55M-7 2L-7 -2M-29 7L-23 -8M-62 15L-56 -20M-62 15L-221 55M-237 -15L-59 -4M-59 -4L-62 15M-56 -20L-59 -4M-400 -25L-237 -15M-56 -20L-39 -31M-47 -26L-56 -20M-39 -31L-47 -26M-7 -6L-3 -8M-23 -18L-10 -29M-39 -31L-20 -57M-125 -97L-51 -141M-89 -118L-125 -97M-51 -141L-89 -118M-3 -8L0 -10M-20 -57L0 -70M-13 -61L-20 -57M0 -70L-13 -61M6 -8L0 0M16 -23L6 -8M44 -61L16 -23M130 -181L44 -61M288 -400L130 -181M6 -4L0 0M20 -19L6 -6M24 -16L6 -4M45 -43L20 -19M46 -31L24 -16M130 -181L184 -176M184 -176L45 -43M251 -170L46 -31M184 -176L251 -170M400 -383L184 -176M400 -271L251 -170M9 0L0 0M28 1L9 0M72 3L28 1M46 -31L129 -88M132 -48L54 -20M136 5L72 3M400 -145L132 -48M129 -88L400 -271M400 14L136 5M9 0L8 3M28 1L22 10M28 1L136 5M136 5L292 11M292 11L263 116M292 11L400 14M8 3L4 7M6 5L8 3M22 10L18 16M4 7L6 5M18 16L14 22M46 20L38 34M38 34L29 48"/><path stroke-width="1.1" opacity="0.7" d="M2 11L0 0M4 24L2 11M8 51L4 24M22 130L8 51M67 400L22 130M2 11L-4 9M8 51L47 284M47 284L67 400M-17 14L-29 7M-59 48L-61 30M-22 11L-17 14M-61 30L-62 15M-29 7L-22 11M-97 79L-101 50M-101 50L-105 26M-7 -2L0 0M-23 -8L-7 -2M-56 -20L-23 -8M-221 55L-237 -15M-237 -15L-256 -94M-256 -94L-56 -20M-400 -147L-256 -94M-7 -2L-7 -6M-23 -8L-23 -18M-56 -20L-101 -37M-111 -62L-47 -26M-101 -37L-400 -147M-400 -223L-111 -62M0 -10L0 0M-10 -29L0 -26M0 -26L0 -10M0 -70L0 -26M-87 -400L-13 -61M2 -400L0 -70M0 -10L6 -8M0 -26L16 -23M0 -70L44 -61M0 -70L1 -236M1 -236L130 -181M1 -236L2 -400M6 -8L6 -4M6 -6L6 -8M6 -4L6 -6M44 -61L45 -43M45 -43L46 -31M24 -16L28 1M129 -88L132 -48M132 -48L136 5M8 3L0 0M22 10L8 3M134 59L22 10M136 5L134 59M263 116L134 59M400 176L263 116M22 10L46 20M46 20L400 176"/><path stroke-width="0.7" opacity="0.45" d="M0 0L4 7M4 7L14 22M14 22L29 48M29 48L69 113M69 113L246 400M-4 9L-6 5M-11 24L-17 14M-6 5L-7 2M-187 152L-205 101M-205 101L-221 55M-7 -6L0 0M-23 -18L-7 -6M-39 -31L-23 -18M-101 -37L-111 -62M-111 -62L-125 -97M-125 -97L-39 -31M-400 -312L-125 -97M-3 -8L0 0M-10 -29L-3 -8M-20 -57L-10 -29M-51 -141L-20 -57M-303 -400L-89 -118M-144 -400L-51 -141M-144 -400L-144 -400M-20 -57L-144 -400M16 -23L16 -23M16 -23L20 -19M20 -19L24 -16M44 -61L44 -61M6 -4L9 0M46 -31L72 3M54 -20L46 -31M129 -88L129 -88M136 5L136 5M72 3L54 -20M18 16L6 5M38 34L18 16M400 353L38 34M246 400L29 48"/></g></svg>
 <main>
   <h1>not here</h1>
   <p>This page doesn't exist. The link might be old, or the address has a typo.</p>

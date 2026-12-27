@@ -1,4 +1,4 @@
-// Records a chase from pincerv2/engine.js for the drop on the home page. Run: node drops/bake/pincer.mjs   writes ../demo-data.js
+// Records a chase from pincerv2/engine.js for the slab of glass on the home page. Run: node glass/bake/pincer.mjs   writes ../demo-data.js
 import fs from 'node:fs';
 import * as E from '../../pincerv2/engine.js';
 const SEED = +process.argv[2] || 39, BEFORE = 6.4, HZ = 40, SLOW = 10, AFTER = 2.6, clamp = (x, m) => Math.max(-m, Math.min(m, Math.round(x))); // the last BEFORE seconds of the first red, up to the catch

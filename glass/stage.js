@@ -1,0 +1,46 @@
+// The canvas, and what a frame goes through: the wall, the glass in front of it, and then the glow around whatever is very bright.
+import { makeSky } from './light.js?v=4';
+import * as S from './shaders.js?v=4';
+
+export function program(gl, vs, fs, at = ['a']) {
+  const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h); } at.forEach((n, i) => gl.bindAttribLocation(p, i, n)); gl.linkProgram(p);
+  return { p, get u() { if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('shader: ' + gl.getProgramInfoLog(p) + gl.getAttachedShaders(p).map(h => gl.getShaderInfoLog(h)).join('')); const u = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const n = gl.getActiveUniform(p, i).name; u[n] = gl.getUniformLocation(p, n); } Object.defineProperty(this, 'u', { value: u }); return u; } };       // looked at when it's first used, so the browser can build all of them at once
+}
+const MIPS = 5;
+
+export class Stage {
+  constructor(cv) {
+    const gl = this.gl = cv.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' }); this.cv = cv; if (!gl) throw new Error('no WebGL2'); if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) throw new Error('no half float targets');
+    const P = (v, f, at) => program(gl, v, f, at); this.p = { wall: P(S.WALL_V, S.WALL_F), back: P(S.WALL_V, S.BACK_F), map: P(S.MAP_V, S.MAP_F), soft: P(S.WALL_V, S.SOFT_F), down: P(S.WALL_V, S.DOWN_F), up: P(S.WALL_V, S.UP_F), last: P(S.WALL_V, S.LAST_F), solid: P(S.SOLID_V, S.SOLID_F), bits: P(S.BITS_V, S.BITS_F, ['a0', 'a1', 'b0', 'b1', 'aLuck']), fly: P(S.FLY_V, S.FLY_F, ['a0', 'a1', 'b0', 'b1', 'aLuck', 'aFrom', 'aTurn']), pane: P(S.PANE_V, S.PANE_F, ['aPos', 'aEdge', 'aOut']) };
+    this.quad = gl.createVertexArray(); gl.bindVertexArray(this.quad); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.bindVertexArray(null);
+    this.sky = makeSky(gl); this.W = this.H = 0; this.clock = 0; this.lean = [0, 0]; this.on = 1; this.glow = [0, 0, 1, 0]; this.flash = 0; this.fade = 1; this.up = 0; this.old = [];
+  }
+  tex(w, h, f, type, filter) { const gl = this.gl, t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, f, w, h); [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach(k => gl.texParameteri(gl.TEXTURE_2D, k, filter || gl.LINEAR)); [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(k => gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE)); return t; }
+  target(w, h, f, depth) { const gl = this.gl, t = this.tex(w, h, f), b = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, b); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); let r = null; if (depth) { r = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, r); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, r); } const T = { t, b, r, w, h }; this.old.push(T); return T; }
+  size(W, H, dpr) {
+    const gl = this.gl, w = Math.round(W * dpr), h = Math.round(H * dpr); if (w === this.w && h === this.h && W === this.W) return; for (const T of this.old) { gl.deleteFramebuffer(T.b); if (T.t) gl.deleteTexture(T.t); if (T.r) gl.deleteRenderbuffer(T.r); if (T.r2) gl.deleteRenderbuffer(T.r2); } this.old = []; Object.assign(this, { W, H, dpr, w, h }); this.cv.width = w; this.cv.height = h;
+    // everything is drawn at half its brightness in 10 bits, so twice as bright as white still fits and the dark parts stay smooth
+    const F = gl.RGB10_A2, most = gl.getInternalformatParameter(gl.RENDERBUFFER, F, gl.SAMPLES), n = Math.min(4, most?.[0] || 0), b = gl.createFramebuffer(), r = gl.createRenderbuffer(), r2 = gl.createRenderbuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, b); gl.bindRenderbuffer(gl.RENDERBUFFER, r); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, n, F, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, r); gl.bindRenderbuffer(gl.RENDERBUFFER, r2); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, n, gl.DEPTH_COMPONENT24, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, r2); this.old.push({ b, r, r2 }); this.main = b; if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) throw new Error('no framebuffer');
+    this.flat = this.target(w, h, F); this.wallT = this.target(Math.max(8, w >> 2), Math.max(8, h >> 2), gl.RGBA16F); this.mips = []; for (let i = 1; i <= MIPS; i++) this.mips.push([this.target(Math.max(2, w >> i), Math.max(2, h >> i), F), this.target(Math.max(2, w >> i), Math.max(2, h >> i), F)]);
+    const mk = () => { const s = 6; return { m: this.target(w, h, gl.RGBA16F, true), s1: this.target(Math.ceil(W / s), Math.ceil(H / s), gl.RGBA8), s2: this.target(Math.ceil(W / s), Math.ceil(H / s), gl.RGBA8), id: null }; }; this.maps = [mk(), mk()];
+  }
+  bind(i, t, u, kind) { const gl = this.gl; gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(kind || gl.TEXTURE_2D, t); if (u) gl.uniform1i(u, i); }
+  use(p) { const gl = this.gl, u = p.u; gl.useProgram(p.p); if (u.uView) gl.uniform4f(u.uView, this.W, this.H, Math.max(this.W, this.H) * 1.15, this.clock); if (u.uLean) gl.uniform2f(u.uLean, this.lean[0], this.lean[1]); if (u.uLit) gl.uniform1f(u.uLit, this.on); if (u.uSky) this.bind(0, this.sky, u.uSky, gl.TEXTURE_CUBE_MAP); if (u.uWall) this.bind(1, this.wallT.t, u.uWall); if (u.uDpr) gl.uniform1f(u.uDpr, this.dpr); return u; }
+  fill() { const gl = this.gl; gl.bindVertexArray(this.quad); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+  into(T) { const gl = this.gl; gl.bindFramebuffer(gl.FRAMEBUFFER, T ? T.b : null); gl.viewport(0, 0, T ? T.w : this.w, T ? T.h : this.h); }
+
+  /* the shapes of one screen. Kept until another screen needs the room */
+  shape(id, items, sheet, keep) { const gl = this.gl; let M = this.maps.find(m => m.id === id); if (M) return M; M = this.maps.find(m => m.id === null) || this.maps.find(m => m.id !== keep); M.id = id; this.into(M.m); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.depthFunc(gl.LESS); gl.clearBufferfv(gl.COLOR, 0, [0, 0, -1000, 1]); gl.clearBufferfv(gl.DEPTH, 0, [1]);
+    const u = this.use(this.p.map); this.bind(2, sheet, u.uSheet); gl.uniform2f(u.uSize, this.W, this.H); for (const q of items) { gl.uniform1i(u.uKind, q.kind); gl.uniform4f(u.uAt, ...q.at); gl.uniform4f(u.uUv, ...(q.uv || [0, 0, 1, 1])); gl.uniform4f(u.uBox, ...q.box, 0); this.fill(); }
+    gl.disable(gl.DEPTH_TEST); const v = this.use(this.p.soft), R = Math.min(this.W, this.H) * .0052; for (const [T, from, d, f] of [[M.s1, M.m.t, [R / this.W, 0], 1], [M.s2, M.s1.t, [0, R / this.H], 0]]) { this.into(T); this.bind(2, from, v.uT); gl.uniform2f(v.uStep, ...d); gl.uniform1f(v.uFirst, f); this.fill(); } return M; }
+  forget() { this.maps.forEach(m => { m.id = null; }); }
+
+  /* a, b: the maps that count   there: how whole each one is, for its shadow */
+  begin(a, b, there) { const gl = this.gl; gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); this.into(this.wallT); let u = this.use(this.p.wall); this.bind(2, (a || this.maps[0]).s2.t, u.uSoftA); this.bind(3, (b || this.maps[1]).s2.t, u.uSoftB); gl.uniform2f(u.uThere, a ? there[0] : 0, b ? there[1] : 0); gl.uniform4f(u.uGlow, ...this.glow); gl.uniform1f(u.uFlash, this.flash); gl.uniform1f(u.uUp, this.up); this.fill();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.main); gl.viewport(0, 0, this.w, this.h); gl.depthMask(true); gl.clearBufferfv(gl.DEPTH, 0, [1]); this.use(this.p.back); this.fill(); }
+  blend(on) { const gl = this.gl; if (on) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); } else gl.disable(gl.BLEND); }
+  end(glow = .55) { const gl = this.gl; gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.main); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, this.flat.b); gl.blitFramebuffer(0, 0, this.w, this.h, 0, 0, this.w, this.h, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT]);
+    let u = this.use(this.p.down), from = this.flat; this.mips.forEach(([T], i) => { this.into(T); this.bind(2, from.t, u.uT); gl.uniform2f(u.uPx, 1 / from.w, 1 / from.h); gl.uniform1f(u.uFirst, i ? 0 : 1); this.fill(); from = T; });
+    u = this.use(this.p.up); gl.uniform1f(u.uK, 1); for (let i = MIPS - 1; i > 0; i--) { const T = this.mips[i - 1][0]; this.into(T); this.bind(2, this.mips[i][0].t, u.uT); gl.uniform2f(u.uPx, 1 / this.mips[i][0].w, 1 / this.mips[i][0].h); gl.uniform1f(u.uK, .85); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); this.fill(); } gl.disable(gl.BLEND);
+    this.into(null); u = this.use(this.p.last); this.bind(2, this.flat.t, u.uT); this.bind(3, this.mips[0][0].t, u.uB); gl.uniform1f(u.uGlowK, glow); gl.uniform1f(u.uFade, this.fade); this.fill(); }
+}
