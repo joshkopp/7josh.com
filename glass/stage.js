@@ -1,6 +1,6 @@
 // The canvas, and what a frame goes through: the wall, the glass in front of it, and then the glow around whatever is very bright.
-import { makeSky } from './light.js?v=6';
-import * as S from './shaders.js?v=6';
+import { makeSky } from './light.js?v=7';
+import * as S from './shaders.js?v=7';
 
 export function program(gl, vs, fs, at = ['a']) {
   const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h); } at.forEach((n, i) => gl.bindAttribLocation(p, i, n)); gl.linkProgram(p);

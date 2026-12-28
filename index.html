@@ -31,17 +31,17 @@ var r=document.referrer,e=(performance.getEntriesByType("navigation")[0]||{}).ty
 </script>
 <link rel="preload" href="/fonts/gabarito.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/glass/letters.webp?v=6" as="image" type="image/webp">
-<link rel="modulepreload" href="/glass/app.js?v=6">
-<link rel="modulepreload" href="/glass/stage.js?v=6">
-<link rel="modulepreload" href="/glass/light.js?v=6">
-<link rel="modulepreload" href="/glass/shaders.js?v=6">
-<link rel="modulepreload" href="/glass/shapes.js?v=6">
-<link rel="modulepreload" href="/glass/crack.js?v=6">
-<link rel="modulepreload" href="/glass/letters.js?v=6">
-<link rel="modulepreload" href="/glass/pane.js?v=6">
-<link rel="modulepreload" href="/glass/marbles.js?v=6">
-<link rel="modulepreload" href="/glass/sound.js?v=6">
+<link rel="preload" href="/glass/letters.webp?v=7" as="image" type="image/webp">
+<link rel="modulepreload" href="/glass/app.js?v=7">
+<link rel="modulepreload" href="/glass/stage.js?v=7">
+<link rel="modulepreload" href="/glass/light.js?v=7">
+<link rel="modulepreload" href="/glass/shaders.js?v=7">
+<link rel="modulepreload" href="/glass/shapes.js?v=7">
+<link rel="modulepreload" href="/glass/crack.js?v=7">
+<link rel="modulepreload" href="/glass/letters.js?v=7">
+<link rel="modulepreload" href="/glass/pane.js?v=7">
+<link rel="modulepreload" href="/glass/marbles.js?v=7">
+<link rel="modulepreload" href="/glass/sound.js?v=7">
 <style>
 @font-face{font-family:Gabarito;src:url("/fonts/gabarito.woff2") format("woff2");font-weight:400 900;font-display:block}
 @font-face{font-family:Figtree;src:url("/fonts/figtree.woff2") format("woff2");font-weight:300 900;font-display:swap}
@@ -62,7 +62,9 @@ a{color:inherit;text-decoration:none}h1,h2,h3,p,ul{margin:0;padding:0;font-weigh
 .gl #stage{display:block;position:absolute;inset:0;overflow:hidden;overflow:clip;overflow-anchor:none;pointer-events:none}#glass{position:absolute;left:0;top:0;width:100%;height:calc(var(--L) + 2*var(--M,150px));opacity:0;transition:opacity .7s;will-change:transform}.lit #glass{opacity:1}
 /* the one place where scrolling is taken over: from the start to the number, and back. On the start screen the page doesn't scroll, one push takes you all the way.
    Once you're past it, it sits above the top of the page, where you can't get to by accident, and everything from the number on is an ordinary page */
-.hold,.hold body{overflow:hidden;touch-action:pinch-zoom}.past #hi{position:absolute;left:0;right:0;top:calc(var(--L)*-1)}.shut,.shut body{touch-action:none}
+.hold,.hold body{overflow:hidden}.past #hi{position:absolute;left:0;right:0;top:calc(var(--L)*-1)}
+/* a finger on the words scrolls, it doesn't select them */
+@media (pointer:coarse){.gl main{-webkit-user-select:none;user-select:none}}
 .shut #tap{display:block;position:fixed;inset:0;z-index:20;cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#tap input{position:absolute;opacity:0;pointer-events:none}
 /* until the first frame is there: just the outline of the pane */
 .shut:not(.lit) body::before{content:"";position:fixed;inset:max(9px,2.4vmin);border-radius:10vmin;box-shadow:inset 0 0 0 1px rgba(200,222,234,.30),inset 0 0 46px rgba(120,150,170,.10)}
@@ -187,6 +189,6 @@ main{position:relative}
     </section>
   </div>
 </main>
-<script type="module" src="/glass/page.js?v=6" onerror="document.documentElement.className='flat'"></script>
+<script type="module" src="/glass/page.js?v=7" onerror="document.documentElement.className='flat'"></script>
 </body>
 </html>

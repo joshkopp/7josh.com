@@ -1,4 +1,4 @@
-import { HEAD, LIGHT } from './light.js?v=6';
+import { HEAD, LIGHT } from './light.js?v=7';
 const FULL = HEAD + `in vec2 a; out vec2 uv; void main(){ uv = a * .5 + .5; gl_Position = vec4(a, 0., 1.); }`;
 
 /* ---------- the wall behind everything. It's soft all over, so it's drawn small. y runs down in this one, like on the page ---------- */

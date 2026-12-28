@@ -29,7 +29,7 @@ export class Marbles {
 }
 
 /* little bits of glass that fly off, fall and are gone */
-import { spin } from './pane.js?v=6';
+import { spin } from './pane.js?v=7';
 export class Crumbs {
   constructor(gl, max = 260) { this.gl = gl; this.max = max; this.L = []; this.d = new Float32Array(max * 12); this.b = gl.createBuffer(); this.vao = gl.createVertexArray(); gl.bindVertexArray(this.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.b); gl.bufferData(gl.ARRAY_BUFFER, this.d.byteLength, gl.DYNAMIC_DRAW); [0, 1, 2].forEach(i => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 4, gl.FLOAT, false, 48, i * 16); gl.vertexAttribDivisor(i, 1); }); gl.bindVertexArray(null); }
   /* n of them from one spot, size px across, with so much of a kick */

@@ -1,10 +1,10 @@
 // Everything that moves. You break the pane, and the name is what's left of it. Scroll on and the name falls to pieces and fills up the number, one piece for every person.
 // That one step is forced and plays to its end. From there on it's an ordinary page, with glass in it.
-import { Stage } from './stage.js?v=6';
-import { Pane } from './pane.js?v=6';
-import { Marbles, Crumbs } from './marbles.js?v=6';
-import { write, wide, read, mask, shatter, pour } from './shapes.js?v=6';
-import * as sound from './sound.js?v=6';
+import { Stage } from './stage.js?v=7';
+import { Pane } from './pane.js?v=7';
+import { Marbles, Crumbs } from './marbles.js?v=7';
+import { write, wide, read, mask, shatter, pour } from './shapes.js?v=7';
+import * as sound from './sound.js?v=7';
 
 const d = document, html = d.documentElement, $ = id => d.getElementById(id), clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), mix = (a, b, t) => a + (b - a) * t, step = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, soft = t => t * t * (3 - 2 * t);
 const dice = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -50,11 +50,11 @@ export async function start() {
   let known = false; function rehearse() { if (known || !sheet) return; known = true; S.cam = at(); const a = S.shape('name', name, sheet), b = S.shape('num', digits, sheet); S.begin({ a, b }); S.blend(true); S.depth(true); word(a, 0, 100, 0, 0); shards(.5, 0, 12); slab(slabs[0]); marble(balls.B[0], 0); crumbs.burst(0, 0, 1, 5, 1); crumbs.L[0].t = .001; S.use(S.p.crumb); crumbs.draw(); glassPane('in', 1, 0); }
 
   /* ---------- the one forced step ---------- */
-  const rest = d.querySelector('.rest'); let glide = null, q = 0, going = 0, way = 0, until = 0, pushed = 0, below = 0;                            // q: seconds into the fall from the name to the number
+  const rest = d.querySelector('.rest'); let glide = null, q = 0, going = 0, way = 0, until = 0, pushed = 0, below = 0, mine = null, coast = 0, coastY = 0;                            // q: seconds into the fall from the name to the number
   const slide = (y0, y1, T, then) => { glide = { y0, y1, t: 0, T, then }; };
   function onward() { if (zone !== 'start' || mode !== 'open') return; zone = 'moving'; way = 1; until = clock + 1.6; slide(0, H, 1.15, null); hi.classList.add('gone'); }
-  function arrive() { glide = null; zone = 'rest'; lift = H; html.classList.add('past'); html.classList.remove('hold'); scrollTo(0, 0); const f = d.activeElement; if (f && rest.contains(f)) f.scrollIntoView({ block: 'center' }); }       // where you were isn't there any more, so nothing you see moves
-  function home() { if (zone !== 'rest' || mode !== 'open') return; if (scrollY > 2) { slide(scrollY, 0, .5 + Math.min(.6, scrollY / 4000), home); return; } zone = 'moving'; way = -1; lift = 0; html.classList.add('hold'); html.classList.remove('past'); scrollTo(0, H); slide(H, 0, 1.15, () => { zone = 'start'; way = 0; }); hi.classList.remove('gone'); }
+  function arrive() { glide = null; zone = 'rest'; lift = H; html.classList.add('past'); html.classList.remove('hold'); scrollTo(0, 0); if (!mine) latch(false); const f = d.activeElement; if (f && rest.contains(f)) f.scrollIntoView({ block: 'center' }); }       // where you were isn't there any more, so nothing you see moves
+  function home() { if (zone !== 'rest' || mode !== 'open') return; if (scrollY > 2) { slide(scrollY, 0, .5 + Math.min(.6, scrollY / 4000), home); return; } zone = 'moving'; way = -1; lift = 0; latch(true); html.classList.add('hold'); html.classList.remove('past'); scrollTo(0, H); slide(H, 0, 1.15, () => { zone = 'start'; way = 0; }); hi.classList.remove('gone'); }
   let watch = () => { const io = new IntersectionObserver(l => l.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -3% 0px' }); d.querySelectorAll('#now > .say').forEach(e => io.observe(e)); };
   function flow(dt) { const want = zone === 'rest' || way > 0 ? 1 : 0; if (!P) return; if (want && q < done) { if (going !== 1 && q < fuse - .2) sound.pour(q); going = 1; const was = q; q = Math.min(done, q + dt); if (was < fuse && q >= fuse) { sound.melt(.55); buzz([8, 40, 14]); } if (was < fuse + .55 && q >= fuse + .55) sound.whole(1); } else if (!want && q > 0) { if (going !== -1) { q = Math.min(q, fuse + UPWARD * 1.2); sound.rise(); } going = -1; q = Math.max(0, q - dt * 2.5); if (!q) sound.whole(2); } else going = 0; people.classList.toggle('there', q > fuse - .15); if (watch && (q > fuse + .6 || scrollY > H * .2)) { watch(); watch = null; } }
 
@@ -84,6 +84,7 @@ export async function start() {
     if (mode === 'cut') { if (mt >= HEAT) { if (!warmth) sound.melt(1); warmth += dt; } if (warmth > ACROSS * 1.15 && html.classList.contains('closed')) { html.classList.remove('closed'); hi.classList.add('there'); sound.whole(0); buzz([10, 30, 18]); } if (warmth > ACROSS * 2.3 && mt > 2.6) opened(); } else if (mode === 'open') warmth = Math.min(99, warmth + dt);
     if (mode === 'slide') { if (mt >= .42 && mt - dt < .42) { kick = 1.1; kickDir = [.15, 1]; S.flash = .05; sound.thunk(); buzz([30, 20, 14]); } if (mt > .95) { mode = 'pane'; mt = 0; calm = 0; warmth = 0; d.body.append(tapper); html.classList.add('shut'); } }
     if (glide) { glide.t += dt; const t = clamp(glide.t / glide.T), then = glide.then; scrollTo(0, mix(glide.y0, glide.y1, soft(t))); if (t >= 1 && then) { glide = null; then(); } else if (t >= 1 && way > 0) { if (performance.now() - pushed > 130 || clock > until) { way = 0; arrive(); } } }       // it waits for the push that got you here to run out
+    if (coast) { coastY += coast * dt; scrollTo(0, coastY); coast *= Math.exp(-dt / .33); if (Math.abs(coast) < 20 || coastY <= 0 || coastY > d.body.offsetHeight - innerHeight || zone !== 'rest') coast = 0; }
     const y = at(); speed += ((y - camWas) / Math.max(dt, .004) - speed) * (1 - Math.exp(-dt * 12)); camWas = y; if (scrollY > 0) below = performance.now(); if (mode === 'open') { flow(dt); if (back && zone === 'start' && !q) shut(); if (calm > 7 && sweep < 0) { sweep = 0; calm = 0; } } if (sweep >= 0) { sweep += dt / 1.5; if (sweep > 1) sweep = -1; }
     if (mode === 'open') { const [, ty, th] = app.table; if (!balls.down && inView(y)) balls.drop(y - ty); if (balls.down && zone === 'rest' && Math.abs(speed) > 900 && balls.awake === false && y + h0 > ty) { const v = clamp(speed * .10, -260, 260); for (const b of balls.B) balls.nudge(b, (rnd() - .5) * 60, -Math.abs(v) * (.5 + rnd() * .5)); } } balls.step(dt); crumbs.step(dt); for (const t of taps) t.t += dt; for (const s of slabs) if (s.touch) { s.touch[2] += dt; if (s.touch[2] > 1.4) s.touch = null; }
   }
@@ -139,12 +140,20 @@ export async function start() {
     addEventListener('pointermove', e => { const [x, y] = on(e), t = performance.now(); if (hold && e.pointerId === hold.id) { moved = Math.max(moved, Math.hypot(x - hold.x, y - hold.y)); if (!balls.held && moved > 6) balls.grab(hold.b, x, y); balls.drag(x, y); } else if (e.pointerType === 'mouse' && last && balls.down && mode === 'open') { const b = balls.at(x, y), dt = Math.max(8, t - last[2]); if (b) { const vx = clamp((x - last[0]) / dt * 1000, -900, 900), vy = clamp((y - last[1]) / dt * 1000, -900, 900); if (Math.abs(vx) > 60) balls.nudge(b, vx * .05, Math.min(0, vy * .05)); } } last = [x, y, t]; }, { passive: true });
     const off = e => { if (hold && e.pointerId === hold.id) { balls.let(); hold = null; setTimeout(() => { moved = 0; }, 40); } }; addEventListener('pointerup', off, { passive: true }); addEventListener('pointercancel', off, { passive: true }); }
 
+  /* while the start or the step to the number has the page, a finger can't scroll it. That's done here and not with touch-action, because Safari can go on using the old value for words that were just moving.
+     mine: a finger that came down before the page was free. The browser won't scroll for that one any more, so from the moment it's free we do, and let it coast at the end.
+     Not for the one whose push started the step (spent): that ends at the number */
+  const still = e => { if (e.touches.length > 1 || (zone === 'rest' && !mine)) return; if (e.cancelable) e.preventDefault(); if (!mine) return; const y = e.touches[0].clientY, dt = Math.max(1, e.timeStamp - mine.t); if (zone === 'rest' && !mine.spent) { const by = mine.y - y; scrollTo(0, Math.max(0, scrollY + by)); mine.v += (by / dt * 1000 - mine.v) * .5; } mine.y = y; mine.t = e.timeStamp; };
+  function latch(on) { if (on) addEventListener('touchmove', still, { passive: false }); else removeEventListener('touchmove', still); }
+  if (!html.classList.contains('past')) latch(true);
+
   /* a push: with a finger, the wheel or a key. Down on the start takes you to the number, up at the top of the page takes you back. Nothing else is touched */
   const middleish = () => [W * (.3 + .4 * rnd()), h0 * (.28 + .4 * rnd())]; let rolled = 0;
-  addEventListener('wheel', e => { const now = performance.now(), gap = now - pushed; pushed = now; if (e.ctrlKey || !e.deltaY) return; if (mode === 'pane') { if (mt < .4) return; rolled += Math.abs(e.deltaY) * (e.deltaMode === 1 ? 30 : 1); if (rolled > 90 && now - lastAt > 340) { rolled = 0; hit(...(seenAt || middleish())); } return; }
+  addEventListener('wheel', e => { coast = 0; const now = performance.now(), gap = now - pushed; pushed = now; if (e.ctrlKey || !e.deltaY) return; if (mode === 'pane') { if (mt < .4) return; rolled += Math.abs(e.deltaY) * (e.deltaMode === 1 ? 30 : 1); if (rolled > 90 && now - lastAt > 340) { rolled = 0; hit(...(seenAt || middleish())); } return; }
     if (zone === 'start' && e.deltaY > 0 && gap > 60) onward(); else if (zone === 'rest' && scrollY <= 0 && e.deltaY < 0 && gap > 130 && now - below > 260) home(); }, { passive: true });
-  let finger = null; addEventListener('touchstart', e => { finger = e.touches.length === 1 ? { y: e.touches[0].clientY, x: e.touches[0].clientX, top: scrollY <= 0 } : null; }, { passive: true });
-  addEventListener('touchmove', e => { if (!finger || mode !== 'open' || e.touches.length > 1) return; const dy = e.touches[0].clientY - finger.y, dx = Math.abs(e.touches[0].clientX - finger.x); if (Math.abs(dy) < 16 || dx > Math.abs(dy)) return; if (zone === 'start' && dy < 0) { finger = null; onward(); } else if (zone === 'rest' && finger.top && scrollY <= 0 && dy > 34) { finger = null; home(); } else if (dy < 0) finger.top = false; }, { passive: true });
+  let finger = null; addEventListener('touchstart', e => { const f = e.touches[0]; coast = 0; finger = e.touches.length === 1 ? { y: f.clientY, x: f.clientX, top: scrollY <= 0 } : null; mine = finger && zone !== 'rest' ? { y: f.clientY, t: e.timeStamp, v: 0 } : null; }, { passive: true });
+  for (const t of ['touchend', 'touchcancel']) addEventListener(t, e => { if (e.touches.length) return; if (mine && zone === 'rest') { if (t === 'touchend' && e.timeStamp - mine.t < 90 && Math.abs(mine.v) > 60) { coast = clamp(mine.v, -4000, 4000); coastY = scrollY; } } mine = null; if (zone === 'rest') latch(false); }, { passive: true });
+  addEventListener('touchmove', e => { if (!finger || mode !== 'open' || e.touches.length > 1) return; const dy = e.touches[0].clientY - finger.y, dx = Math.abs(e.touches[0].clientX - finger.x); if (Math.abs(dy) < 16 || dx > Math.abs(dy)) return; if (zone === 'start' && dy < 0) { finger = null; if (mine) mine.spent = true; onward(); } else if (zone === 'rest' && finger.top && scrollY <= 0 && dy > 34) { finger = null; home(); } else if (dy < 0) finger.top = false; }, { passive: true });
   addEventListener('keydown', e => {
     if (e.metaKey || e.ctrlKey || e.altKey) return; if (mode === 'pane') { if (e.repeat || e.key === 'Tab' || e.key === 'Shift' || e.key === 'Escape') return; e.preventDefault(); sound.wake(); hit(...middleish()); return; }
     const by = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1, ' ': e.shiftKey ? -1 : 1 }[e.key]; if (!by || (e.key === ' ' && e.target.closest?.('a,button'))) return; if (zone !== 'rest') { e.preventDefault(); if (by > 0) onward(); } else if (by < 0 && scrollY <= 0) { e.preventDefault(); home(); }
@@ -155,7 +164,7 @@ export async function start() {
   /* ---------- keeping it going ---------- */
   let raf = 0, last = 0, slow = .016, frames = 0, before = 0, fixed = false, odd = false; const sharp = k => { quality = k; frames = 0; sharpen(); };
   const loop = now => { raf = requestAnimationFrame(loop); const dt = last ? (now - last) / 1000 : 0; if (!dt && last) return; if (app.hold) { last = now; return; }
-    const busy = mode !== 'open' || glide || going || balls.awake || crumbs.L.length || sweep >= 0 || scrollY !== camAt || calm < 4; odd = !odd; if (!busy && odd) return; last = now; if (!dt) return; advance(Math.min(.1, dt)); paint(); if (fixed || dt > .5 || !busy) return; slow += (dt - slow) * .06; if (++frames < 50) return;
+    const busy = mode !== 'open' || glide || coast || going || balls.awake || crumbs.L.length || sweep >= 0 || scrollY !== camAt || calm < 4; odd = !odd; if (!busy && odd) return; last = now; if (!dt) return; advance(Math.min(.1, dt)); paint(); if (fixed || dt > .5 || !busy) return; slow += (dt - slow) * .06; if (++frames < 50) return;
     // too much for this machine? A little less sharp then. If that didn't make it any faster it wasn't the drawing that held it up (a phone saving power stops at 30 a second), so back to sharp
     if (before && slow > before * .88) { fixed = true; sharp(quality / .8); } else if (slow > .0245 && quality > .5) { before = slow; sharp(quality * .8); } else { before = 0; frames = 0; } };
   const run_ = () => { if (!raf && !d.hidden) { last = 0; raf = requestAnimationFrame(loop); } }; d.addEventListener('visibilitychange', () => { if (d.hidden) { cancelAnimationFrame(raf); raf = 0; sound.hush(); } else { run_(); if (sound.on()) sound.back(); } });
@@ -165,7 +174,7 @@ export async function start() {
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); cancelAnimationFrame(raf); raf = 0; }); cv.addEventListener('webglcontextrestored', () => location.reload());
 
   sound.load(); await Promise.all(['800 40px Gabarito', '700 40px Gabarito'].map(f => d.fonts.load(f, "hey, i'm josh"))); app.s = num.textContent; if (html.classList.contains('past')) { zone = 'rest'; lift = all.offsetHeight; } layout(); was = shape(); if (mode === 'pane') scrollTo(0, 0);
-  const img = new Image(); img.src = '/glass/letters.webp?v=6'; const got = img.decode().then(() => { read(img); sheet = upload(null, img); letters = pane.letters = mask(name, 2); build(); if (early) hit(...early); });
+  const img = new Image(); img.src = '/glass/letters.webp?v=7'; const got = img.decode().then(() => { read(img); sheet = upload(null, img); letters = pane.letters = mask(name, 2); build(); if (early) hit(...early); });
   if (mode === 'open') { await got; html.classList.remove('closed'); hi.classList.add('there'); if (zone === 'rest') { q = done; if (location.hash) d.getElementById(location.hash.slice(1))?.scrollIntoView(); } if (inView(at())) balls.settle(); setTimeout(() => dispatchEvent(new Event('glassopen'))); }
   return Object.assign(app, { go: run_, onward, home, tap, hit, leave, again, advance, paint, layout, balls, crumbs, pane, S, ready: got, back() { taps.length = 0; calm = 0; }, state: () => ({ mode, mt: +mt.toFixed(2), q: +q.toFixed(3), fuse: +fuse.toFixed(2), done: +done.toFixed(2), warmth: +warmth.toFixed(2), n, pieces: P && P.n, W, H, h0, zone, y: scrollY, hits: pane.hits.length, quality, balls: balls.B.filter(b => b.on).length, awake: balls.awake }), set(o) { if ('q' in o) q = o.q === 'done' ? done : o.q; if ('mode' in o) mode = o.mode; if ('warmth' in o) warmth = o.warmth; if ('sweep' in o) sweep = o.sweep; if ('lean' in o) Object.assign(lean, o.lean); } });
 }

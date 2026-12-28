@@ -1,6 +1,6 @@
 // The words that are made of glass: where every letter goes, what its outline is, and how it comes apart into exactly n pieces, so that one piece is one person.
-import { SHEET, SPREAD, K, LETTERS } from './letters.js?v=6';
-import { crack, whole, middle } from './crack.js?v=6';
+import { SHEET, SPREAD, K, LETTERS } from './letters.js?v=7';
+import { crack, whole, middle } from './crack.js?v=7';
 
 const GAP = -.012;                                                                              // letters sit a little closer than in running text. In em
 export const letter = (ch, x, y, e) => { const L = LETTERS[ch], [u, v, w, h] = L.box, s = e / K; return { kind: 0, at: [x - L.ox * e, y - L.oy * e, w * s, h * s], uv: [u / SHEET[0], v / SHEET[1], w / SHEET[0], h / SHEET[1]], box: [SPREAD * e, .1 * e, 0], px: [u, v], s, lines: L.line.map(l => { const o = []; for (let i = 0; i < l.length; i += 2) o.push([x + l[i] / 1000 * e, y + l[i + 1] / 1000 * e]); return o; }) }; };
