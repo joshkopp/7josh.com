@@ -2,28 +2,30 @@
 
 All my links in one place: [7josh.com](https://7josh.com).
 
-The logo is a 7 with a dot, which makes it a j. The home page is made of glass:
+The logo is a 7 with a dot, which makes it a j. The home page is made of glass, and nothing in it turns into something else by magic:
 
-1. You arrive in front of a pane with the logo cut into it. Four hits break it, with a tap, a click, a key or the wheel. The cracks run out from where you hit it, short ones join them up like in real glass, and they stop where they meet an older one. By the third hit pieces fall out. After the fourth it bursts, time stops, and the pieces fly together and spell "hey, i'm josh".
-2. There are exactly as many pieces as people in the "used by" count, one for everybody. Scroll and the same pieces become the number itself, then a slab with **Pincer V2**, one with **Spacion**, and at the end the links. The count is live: when somebody new opens the page, everybody else sees it go up and gets a piece more.
-3. The two slabs have the real thing running in them: Pincer V2 plays back a chase from `pincerv2/engine.js`, drawn by the same code, and Spacion a stretch of its real engine. Clicking anywhere on a slab opens it.
-4. Tap any glass and the pieces around it jump out and fall back in, and every letter has its own note. "break it again" at the end puts the pane back up.
+1. You arrive in front of a pane that says "go on, break it". Four hits do, with a tap, a click, a key or the wheel. The cracks run out from where you hit it, short ones join them up like in real glass, and they stop where they meet an older one. The last crack runs around every letter of "hey, i'm josh". So when the pane lets go and falls down, the letters are what's left of it, still flat and full of cracks. Then heat goes over them: the glass glows, the cracks close, the edges go round, and it cools down clear.
+2. Scroll down and the name breaks into exactly as many pieces as there are people in the count, one for everybody. They fall, fill up the number from the bottom and get melted together. This one step is the only place where scrolling is taken over, and it always plays to its end. The count is live: when somebody new opens the page, everybody else sees the number melt again with one piece more in it.
+3. After that it's an ordinary page. **Pincer V2** and **Spacion** are two slabs of glass with the real thing running in them: Pincer V2 plays back a chase from `pincerv2/engine.js`, drawn by the same code, and Spacion a stretch of its real engine. Clicking anywhere on a slab opens it.
+4. The contacts are five heavy glass marbles that drop onto a table and pile up. You can push them, throw them or pick them up, and a tap opens one. Like any glass ball they turn what's behind them upside down, and that's what the big "say hi" is for.
+5. Tap a letter and it cracks open around your finger and melts shut again. Every letter has its own note. "put the glass back" at the end puts the pane back up.
 
 The pane only shows when you arrive or reload. Coming back from one of the pages, or with a link like [7josh.com/#links](https://7josh.com/#links), you're straight in.
 
-Every colour is one of the logo's three (ink, ice `#a9c6d8`, foam `#e6e9e9`) or a shade between them, except where light goes through glass: there it comes apart a little, like in a prism. The handwriting is Edu SA Hand, the plain text is Familjen Grotesk, Pincer V2 uses B612, which was made for cockpit screens, and Martian Mono is there for the other pages. All are SIL Open Font License and self-hosted in `/fonts`. The link icons are Bootstrap Icons (MIT License). The knock in the sound of a hit is from Kenney's Impact Sounds (CC0).
+Every colour is one of the logo's three (ink, ice `#a9c6d8`, foam `#e6e9e9`) or a shade between them, with two exceptions: light that goes through glass comes apart a little, like in a prism, and hot glass is orange. The big letters are Gabarito and the text is Figtree. Pincer V2 uses B612, which was made for cockpit screens, and Familjen Grotesk and Martian Mono are there for the other pages. All are SIL Open Font License and self-hosted in `/fonts`. The link icons are Bootstrap Icons (MIT License). The knock in the sound of a hit is from Kenney's Impact Sounds (CC0).
 
 Plain HTML, CSS and JavaScript with no build step and no libraries, hosted on GitHub Pages. In `glass/`:
 
-- `light.js` is the studio. Glass only shows what's around it, so this is a dark wall with a band of light, lamps behind the glass on both sides, one above and a window in front. The same file bends light on its way through, each colour a bit differently.
-- `shaders.js` draws the wall, the glass whole, the glass in pieces, the pane, and the glow around whatever is very bright. `stage.js` runs those passes.
-- `crack.js` works out the cracks. `pane.js` is the pane: 3D pieces with a thickness and a weight, each hit dents it a bit more.
-- `shapes.js` knows what's made of glass on each screen and cuts it into exactly as many pieces as there are people, a few big ones and a lot of small ones. It keeps every screen's pieces in the same order, so they can trade places without crossing over.
-- `app.js` runs it. The page scrolls behind five screens that stay where they are, and how far it has scrolled says where every piece is. So it's normal scrolling, but nothing can slide against anything else. A piece turns over on its way, and it changes from one shape to the next at the moment you see it edge on.
-- `sound.js` plays `glass.mp3`. `bake/sounds.py` makes it out of thousands of little ringing pieces, thrown together at the same times as in the picture. The speaker at the top turns it off, and it remembers that.
-- `page.js` is the page around it: links, the "used by" count, leaving. The count is GoatCounter's visitors, accounts and YouTube subscribers, asked for again every minute. GoatCounter's total can be four hours old, so whoever walks in while the page is open is counted on top until it has caught up. That goes over a Supabase Realtime channel where everybody is just a random number.
+- `light.js` is the studio. Glass only shows what's around it, so this is a dark wall with a band of light, lamps behind the glass on both sides, one above and a window in front. The same file bends light on its way through, each colour a bit differently, and knows how glass glows at which heat.
+- `shaders.js` draws the wall, the letters, the pieces, the slabs, the marbles, the pane, and the glow around whatever is very bright. `stage.js` runs those passes.
+- `crack.js` works out the cracks. `pane.js` is the pane: 3D pieces with a thickness and a weight, each hit dents it a bit more. A piece that's half letter gets cut in two along the outline, and only the outer half falls.
+- `shapes.js` breaks a word into exactly as many pieces as there are people, a few big ones and a lot of small ones, and gives every piece its way from the name to the number: when it lets go, how it falls, and when it lands, the lowest ones first.
+- `marbles.js` is the table: five balls that fall, bump, roll and come to rest. The text inside always finds its way back up.
+- `app.js` runs it. All the glass stands where its text stands on the page. The canvas is a bit taller than the screen and scrolls along with the page, so the two can't slide against each other. For the one forced step the page is locked and moved from one end to the other, and then the start is lifted out above the top, where you can't scroll to by accident.
+- `sound.js` plays `glass.mp3`. `bake/sounds.py` makes it out of thousands of little ringing pieces, thrown together at the same times as in the picture. The button at the top turns it off, and it remembers that.
+- `page.js` is the page around it: links, the count, leaving. The count is GoatCounter's visitors, accounts and YouTube subscribers, asked for again every minute. GoatCounter's total can be four hours old, so whoever walks in while the page is open is counted on top until it has caught up. That goes over a Supabase Realtime channel where everybody is just a random number.
 - `demos.js` plays the demo from the recording in `demo-data.js` (made by `bake/pincer.mjs`), only while it's on screen. `demo-spacion.js` does the same for Spacion (`bake/spacion.mjs`).
-- `bake/letters.py` turns the letters and digits into glass rods (`letters.webp`, `letters.js`): for every pixel, which way the surface leans and how far it is from the edge.
+- `bake/letters.py` turns the letters and digits into rounded glass (`letters.webp`, `letters.js`): for every pixel, which way the surface leans and how far it is from the edge, and the outline for the last crack.
 
 The scripts, `letters.webp` and `glass.mp3` have a `?v=` behind their name. Change one of them and count it up everywhere, or browsers keep the old one for a while.
 

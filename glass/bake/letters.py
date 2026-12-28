@@ -2,10 +2,11 @@
 python3 letters.py   writes ../letters.webp and ../letters.js
 
 R, G = which way the surface leans, left-right and up-down (.5 is flat)   B = distance to the edge (.5 on the edge, more inside)
+letters.js also has every outline as a string of points, because the letters get cut out of a pane
 
 A stroke is a solid round rod. To get there water is poured on the letter: the edge holds it down, everything else pushes up.
 On a straight stroke that is exactly a half circle, and where strokes meet it runs together without a seam.
-The font is Edu SA Hand (SIL Open Font License) at weight 620.
+The font is Gabarito (SIL Open Font License) at weight 800.
 """
 import os, io, json, sys
 import numpy as np, cairocffi as cairo, cv2
@@ -18,9 +19,9 @@ from scipy.sparse.linalg import spsolve
 from PIL import Image
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
-SPREAD, K, SS, FAT = .12, 208, 4, .024          # reach of the distance field in em, pixels per em, how much finer it's worked out, and how much thicker than the font (in em)
+SPREAD, K, SS, FAT = .14, 200, 3, .004          # reach of the distance field in em, pixels per em, how much finer it's worked out, and how much thicker than the font (in em)
 TEXT = "hey,i'mjosh0123456789"
-f = TTFont('../../fonts/edu-sa-hand.woff2'); GS, UPM, CMAP = f.getGlyphSet(), f['head'].unitsPerEm, f.getBestCmap()
+f = TTFont('../../fonts/gabarito.woff2'); GS, UPM, CMAP = f.getGlyphSet(location={'wght': 800}), f['head'].unitsPerEm, f.getBestCmap()
 
 def contours(name):
     pen = DecomposingRecordingPen(GS); GS[name].draw(pen); out, cur = [], []
@@ -48,12 +49,17 @@ def swell(mask):
 atlas, meta = [], {}
 for ch in dict.fromkeys(TEXT):
     name = CMAP[ord(ch)]; cs = contours(name); m = meta[ch] = {'adv': round(GS[name].width / UPM, 4)}
-    if ch == 'j':                                # its dot is a marble of its own
+    if ch in 'ij':                               # its dot is a marble of its own
         hiy = max(cbox(c)[0][1] for c in cs); dot = [c for c in cs if cbox(c)[0][1] == hiy]; cs = [c for c in cs if c not in dot]; a, b = cbox(dot[0]); c = (a + b) / 2 / UPM; m['dot'] = [round(float(c[0]), 4), round(float(c[1]), 4), round(float((b - a).min() / UPM / 2) + FAT, 4)]
     boxes = [cbox(c) for c in cs]; lo = np.min([b[0] for b in boxes], 0) / UPM; hi = np.max([b[1] for b in boxes], 0) / UPM; pad = SPREAD + FAT + .01
     W, H = int((hi[0] - lo[0] + 2 * pad) * K) + 1, int((hi[1] - lo[1] + 2 * pad) * K) + 1; ox, oy = (pad - lo[0]) * K, (hi[1] + pad) * K
     fine = raster(cs, K * SS, ox * SS, oy * SS, W * SS, H * SS) > .5; fine = edt(~fine) <= FAT * K * SS; down = lambda a: cv2.resize(a.astype(np.float32), (W, H), interpolation=cv2.INTER_AREA)
     u = cv2.GaussianBlur(swell(fine), (0, 0), .8 * SS); gy, gx = np.gradient(u); gx, gy = -gx / 2, -gy / 2; L = np.sqrt(np.maximum(u, 0) + gx * gx + gy * gy) + 1e-6; sd = np.where(fine, edt(fine) - .5, .5 - edt(~fine))
+    # the outline, thinned out to as few points as it can do with, in thousandths of an em from the letter's origin, y down
+    lines, _ = cv2.findContours(cv2.copyMakeBorder(fine.astype(np.uint8), 2, 2, 2, 2, cv2.BORDER_CONSTANT), cv2.RETR_CCOMP, cv2.CHAIN_APPROX_NONE); m['line'] = []
+    for l in lines:
+        q = l[:, 0].astype(np.float64) - 1.5; k = np.exp(-np.arange(-6, 7) ** 2 / 8.); k /= k.sum(); q = np.stack([np.convolve(np.r_[q[-6:, i], q[:, i], q[:6, i]], k, 'valid') for i in (0, 1)], 1); q = cv2.approxPolyDP(q.astype(np.float32)[:, None], .0014 * K * SS, True)[:, 0]
+        if len(q) > 5: m['line'].append(np.round((q / SS / K - [ox / K, oy / K]) * 1000).astype(int).ravel().tolist())
     # past the edge the surface goes on leaning the same way, so that nothing bleeds in when it's scaled
     far, (iy, ix) = edt(~fine, return_indices=True); nx, ny = (gx / L)[iy, ix], (gy / L)[iy, ix]
     R, G, B = down(nx) * .5 + .5, down(ny) * .5 + .5, np.clip(.5 + down(sd) / SS / K / SPREAD * .5, 0, 1); hole = B <= .002; R[hole] = G[hole] = .5

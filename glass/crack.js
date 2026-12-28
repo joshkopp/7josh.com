@@ -32,10 +32,3 @@ export function crack(pieces, { x, y, hit, far, rays, rings, rnd }) {
 /* a rectangle with round corners, as one piece */
 export function whole(x, y, w, h, r) { const v = []; for (const [cx, cy, a] of [[x + w - r, y + r, -90], [x + w - r, y + h - r, 0], [x + r, y + h - r, 90], [x + r, y + r, 180]]) for (let i = 0; i <= 8; i++) { const t = (a + i * 11.25) / 57.29578; v.push([cx + Math.cos(t) * r, cy + Math.sin(t) * r]); } return [{ v, by: v.map(() => -1) }]; }
 
-/* split triangles until there are exactly n: always the biggest, across its longest side */
-export function crumble(tris, n, rnd) {
-  const size = t => Math.abs((t[1][0] - t[0][0]) * (t[2][1] - t[0][1]) - (t[2][0] - t[0][0]) * (t[1][1] - t[0][1])), heap = []; const up = i => { while (i) { const p = i - 1 >> 1; if (heap[p].s >= heap[i].s) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } }, push = (v, from) => { heap.push({ v, from, s: size(v) }); up(heap.length - 1); };
-  const pop = () => { const t = heap[0], l = heap.pop(); if (heap.length) { heap[0] = l; let i = 0; for (;;) { let m = i; for (const c of [2 * i + 1, 2 * i + 2]) if (c < heap.length && heap[c].s > heap[m].s) m = c; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return t; };
-  for (const t of tris) push(t.v, t.from); while (heap.length < n) { const { v, from } = pop(); let k = 0, L = 0; for (let i = 0; i < 3; i++) { const l = Math.hypot(v[(i + 1) % 3][0] - v[i][0], v[(i + 1) % 3][1] - v[i][1]); if (l > L) { L = l; k = i; } } const a = v[k], b = v[(k + 1) % 3], c = v[(k + 2) % 3], t = .36 + .28 * rnd(), m = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; push([a, m, c], from); push([m, b, c], from); }
-  while (heap.length > n) { let m = heap.length - 1; for (let i = heap.length >> 1; i < heap.length; i++) if (heap[i].s < heap[m].s) m = i; heap.splice(m, 1); } return heap;
-}
