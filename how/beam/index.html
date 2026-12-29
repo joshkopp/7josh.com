@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>How Beam works | 7josh</title>
+<meta name="description" content="How a file gets from a screen to a phone’s camera: a fountain code, a color barcode, un-mixing the camera’s colors, removing the blur, and LDPC error correction.">
+<link rel="canonical" href="https://7josh.com/how/beam/">
+<meta name="theme-color" content="#000000">
+<script>/* dark or light, shared with the home page and set before anything is drawn */
+(function(d){var m=document.querySelector('meta[name=theme-color]');window.neg7=function(on){d.classList.toggle('neg',on);m.content=on?'#ffffff':'#000000'};try{neg7(localStorage.getItem('j7-neg')==='1')}catch(e){}})(document.documentElement)</script>
+<link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://7josh.com/how/beam/">
+<meta property="og:title" content="How Beam works">
+<meta property="og:site_name" content="7josh">
+<meta property="og:description" content="How a file gets from a screen to a phone’s camera: a fountain code, a color barcode, un-mixing the camera’s colors, removing the blur, and LDPC error correction.">
+<meta property="og:image" content="https://7josh.com/og.jpg?v=9">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script>window.goatcounter={path:function(p){return location.host+p}}</script>
+<script data-goatcounter="https://joshkopp.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+<link rel="preconnect" href="https://api.fontshare.com" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://api.fontshare.com/v2/css?f[]=tanker@400&f[]=switzer@400,500,600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Martian+Mono:wdth,wght@75..112.5,300..500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/how/how.css?v=1">
+</head>
+<body>
+<a class="skip" href="#text">Skip to the text</a>
+<div class="grain" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="logo" href="/" aria-label="7josh, home"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="22" cy="22" r="8.5" fill="#a9c6d8"/><path d="M36 22H80L56.5 63C50.5 73.4 40 89 23 80" fill="none" stroke="currentColor" stroke-width="12"/></svg></a>
+  <span class="where">Beam</span>
+  <button class="flip" id="flip" type="button" aria-label="Switch between dark and light" title="Dark / light"><i aria-hidden="true"></i></button>
+</header>
+
+<main id="text">
+<div class="open">
+  <h1><span class="it">How</span> Beam <span class="it">works</span></h1>
+  <p class="lead">Beam sends a file from a screen to a phone’s camera as flashing barcodes. It needs no Wi-Fi, no cable and no app.</p>
+  <div class="acts"><a class="btn" href="https://joshkoppanalil.com/beam/">Open the demo <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a><a class="src" href="https://github.com/joshkopp/joshkoppanalil.com/tree/main/beam">Source on GitHub</a></div>
+</div>
+
+<section aria-labelledby="s1">
+  <h2 id="s1">The problem</h2>
+  <div class="b">
+    <p>The screen and the camera don’t run in step, so the phone misses frames, or catches one that’s half changed into the next. It can’t ask for anything again, because light only goes one way. And a camera isn’t a scanner: it blurs neighboring cells into each other and mixes up the screen’s red, green and blue.</p>
+    <p>There are two kinds of code. One is ordinary QR codes, up to eight on screen at once. The other is Beam’s own color code with 8 or 64 colors, and that’s what most of this page is about.</p>
+  </div>
+</section>
+
+<section aria-labelledby="s2">
+  <h2 id="s2">Any frames will do</h2>
+  <div class="b">
+    <p>The file is compressed if that helps, and cut into <i class="m">K</i> chunks of 284 bytes. A fountain code, RaptorQ (RFC 6330), can turn those into practically endless different packets. The phone needs about <i class="m">K</i> of them, and it doesn’t matter which. A missed frame costs a bit of time and nothing else.</p>
+    <p>A packet is 299 bytes: 11 say which file it’s from and which packet it is, then come the 284 of data, and 4 are a checksum. Every mode sends the same packets, so the speed can change in the middle of a file.</p>
+  </div>
+</section>
+
+<section aria-labelledby="s3">
+  <h2 id="s3">The frame</h2>
+  <div class="b">
+    <p>A frame is made of tiles of 31 × 31 cells. In every cell red, green and blue are each set to one of 2 levels (8 colors, 3 bits) or 4 levels (64 colors, 6 bits). Each tile carries whole packets with their own error correction. So when the camera catches the screen halfway through a change, the tiles that came through clean still count.</p>
+    <figure>
+      <div class="plate plain flush"><svg viewBox="0 0 624 312" role="img" aria-labelledby="f1t">
+<title id="f1t">The top left corner of a Turbo frame, cell by cell: white margin, black ring, ring of reference colors, the tile with the QR link and the start of the first data tile.</title>
+<rect width="624" height="312" fill="#fff"/>
+<g transform="scale(12)" shape-rendering="crispEdges">
+<path fill="#000000" d="m3 3h49v1h-49zm0 1h49v1h-49zm0 1h4v1h-4zm18 0h2v1h-2zm16 0h2v1h-2zm-34 1h4v1h-4zm18 0h2v1h-2zm16 0h2v1h-2zm-34 1h2v1h-2zm36 0h1v1h-1zm4 0h1v1h-1zm4 0h1v1h-1zm3 0h1v1h-1zm-47 1h2v1h-2zm37 0h1v1h-1zm9 0h1v1h-1zm-46 1h2v1h-2zm39 0h1v1h-1zm-39 1h2v1h-2zm7 0h7v1h-7zm8 0h5v1h-5zm6 0h2v1h-2zm4 0h7v1h-7zm19 0h1v1h-1zm2 0h1v1h-1zm-46 1h2v1h-2zm7 0h1v1h-1zm6 0h1v1h-1zm6 0h3v1h-3zm6 0h1v1h-1zm6 0h1v1h-1zm4 0h1v1h-1zm-35 1h2v1h-2zm7 0h1v1h-1zm2 0h3v1h-3zm4 0h1v1h-1zm2 0h3v1h-3zm6 0h2v1h-2zm4 0h1v1h-1zm2 0h3v1h-3zm4 0h1v1h-1zm7 0h1v1h-1zm7 0h1v1h-1zm-45 1h4v1h-4zm7 0h1v1h-1zm2 0h3v1h-3zm4 0h1v1h-1zm4 0h2v1h-2zm3 0h2v1h-2zm3 0h1v1h-1zm2 0h1v1h-1zm2 0h3v1h-3zm4 0h1v1h-1zm11 0h1v1h-1zm-42 1h4v1h-4zm7 0h1v1h-1zm2 0h3v1h-3zm4 0h1v1h-1zm3 0h5v1h-5zm9 0h1v1h-1zm2 0h3v1h-3zm4 0h1v1h-1zm-31 1h2v1h-2zm7 0h1v1h-1zm6 0h1v1h-1zm2 0h3v1h-3zm4 0h2v1h-2zm4 0h1v1h-1zm2 0h1v1h-1zm6 0h1v1h-1zm14 0h2v1h-2zm-45 1h2v1h-2zm7 0h7v1h-7zm8 0h1v1h-1zm2 0h1v1h-1zm2 0h1v1h-1zm2 0h1v1h-1zm2 0h1v1h-1zm2 0h7v1h-7zm10 0h1v1h-1zm8 0h1v1h-1zm4 0h1v1h-1zm-47 1h2v1h-2zm16 0h1v1h-1zm5 0h2v1h-2zm-21 1h2v1h-2zm7 0h1v1h-1zm2 0h1v1h-1zm4 0h2v1h-2zm3 0h1v1h-1zm2 0h3v1h-3zm8 0h1v1h-1zm3 0h1v1h-1zm2 0h1v1h-1zm-31 1h2v1h-2zm10 0h2v1h-2zm4 0h2v1h-2zm5 0h1v1h-1zm3 0h5v1h-5zm6 0h1v1h-1zm3 0h1v1h-1zm6 0h1v1h-1zm5 0h1v1h-1zm-42 1h2v1h-2zm7 0h3v1h-3zm5 0h6v1h-6zm8 0h2v1h-2zm4 0h3v1h-3zm5 0h1v1h-1zm2 0h1v1h-1zm8 0h1v1h-1zm-39 1h2v1h-2zm7 0h1v1h-1zm4 0h1v1h-1zm5 0h1v1h-1zm3 0h1v1h-1zm3 0h2v1h-2zm3 0h4v1h-4zm6 0h1v1h-1zm8 0h1v1h-1zm-39 1h2v1h-2zm8 0h1v1h-1zm2 0h1v1h-1zm2 0h5v1h-5zm6 0h1v1h-1zm2 0h2v1h-2zm3 0h4v1h-4zm5 0h3v1h-3zm14 0h1v1h-1zm-42 1h2v1h-2zm12 0h1v1h-1zm4 0h2v1h-2zm4 0h1v1h-1zm3 0h3v1h-3zm4 0h2v1h-2zm4 0h1v1h-1zm-31 1h2v1h-2zm7 0h2v1h-2zm3 0h1v1h-1zm3 0h2v1h-2zm3 0h3v1h-3zm7 0h1v1h-1zm5 0h1v1h-1zm2 0h1v1h-1zm-30 1h2v1h-2zm9 0h2v1h-2zm3 0h1v1h-1zm4 0h1v1h-1zm4 0h1v1h-1zm2 0h6v1h-6zm8 0h1v1h-1zm6 0h2v1h-2zm9 0h1v1h-1z"/>
+<path fill="#1d1d1d" d="m11 5h2v1h-2zm16 0h2v1h-2zm16 0h2v1h-2zm-32 1h2v1h-2zm16 0h2v1h-2zm16 0h2v1h-2zm-38 1h2v1h-2zm33 0h1v1h-1zm2 0h1v1h-1zm6 0h1v1h-1zm2 0h1v1h-1zm-43 1h2v1h-2zm33 0h1v1h-1zm8 0h1v1h-1zm2 0h1v1h-1zm2 0h1v1h-1zm-10 1h1v1h-1zm0 1h1v1h-1zm10 0h1v1h-1zm-10 3h2v1h-2zm4 0h1v1h-1zm-5 1h1v1h-1zm3 0h2v1h-2zm5 0h1v1h-1zm-2 1h1v1h-1zm5 0h2v1h-2zm-8 2h1v1h-1zm4 0h1v1h-1zm-6 1h1v1h-1zm7 0h1v1h-1zm-5 1h1v1h-1zm7 0h1v1h-1zm-11 1h1v1h-1zm10 0h1v1h-1zm2 0h1v1h-1zm-6 1h1v1h-1zm6 0h1v1h-1zm-8 1h1v1h-1zm5 0h1v1h-1zm4 0h1v1h-1zm-46 1h2v1h-2zm37 0h1v1h-1zm8 0h1v1h-1zm-45 1h2v1h-2zm39 0h1v1h-1zm5 0h1v1h-1z"/>
+<path fill="#4c4c4c" d="m13 5h2v1h-2zm16 0h2v1h-2zm16 0h2v1h-2zm-32 1h2v1h-2zm16 0h2v1h-2zm16 0h2v1h-2zm-1 1h2v1h-2zm7 1h1v1h-1zm-8 2h1v1h-1zm5 0h1v1h-1zm3 1h1v1h-1zm-13 1h1v1h-1zm9 0h1v1h-1zm-9 1h1v1h-1zm9 0h1v1h-1zm3 1h1v1h-1zm-7 1h1v1h-1zm4 0h1v1h-1zm-3 1h2v1h-2zm4 2h1v1h-1zm2 0h1v1h-1zm-3 1h1v1h-1zm4 0h1v1h-1zm-4 1h1v1h-1zm-42 1h2v1h-2zm33 0h1v1h-1zm8 0h2v1h-2zm3 0h1v1h-1zm-44 1h2v1h-2zm34 1h2v1h-2zm8 0h1v1h-1zm-6 2h1v1h-1zm3 0h1v1h-1zm3 0h1v1h-1zm2 0h1v1h-1z"/>
+<path fill="#696969" d="m19 5h2v1h-2zm16 0h2v1h-2zm16 0h1v1h-1zm-32 1h2v1h-2zm16 0h2v1h-2zm16 0h1v1h-1zm-9 2h1v1h-1zm2 0h1v1h-1zm-2 2h1v1h-1zm3 0h1v1h-1zm4 1h1v1h-1zm-6 1h1v1h-1zm8 0h1v1h-1zm-2 1h2v1h-2zm-4 1h1v1h-1zm6 0h1v1h-1zm-46 1h2v1h-2zm39 0h1v1h-1zm-39 1h2v1h-2zm40 1h1v1h-1zm4 0h1v1h-1zm-11 2h1v1h-1zm12 0h1v1h-1zm-6 1h1v1h-1zm2 0h1v1h-1zm-1 1h1v1h-1zm-1 1h1v1h-1zm5 0h1v1h-1zm-6 1h1v1h-1zm-1 1h1v1h-1zm-4 1h1v1h-1zm7 0h1v1h-1z"/>
+<path fill="#969696" d="m17 5h2v1h-2zm16 0h2v1h-2zm16 0h2v1h-2zm-32 1h2v1h-2zm16 0h2v1h-2zm16 0h2v1h-2zm-8 1h2v1h-2zm8 0h1v1h-1zm-11 3h1v1h-1zm7 1h1v1h-1zm3 0h1v1h-1zm-9 1h2v1h-2zm3 0h1v1h-1zm4 1h1v1h-1zm2 0h1v1h-1zm0 1h2v1h-2zm-10 1h1v1h-1zm3 0h1v1h-1zm2 1h1v1h-1zm-38 1h2v1h-2zm35 0h2v1h-2zm7 0h1v1h-1zm-42 1h2v1h-2zm36 0h3v1h-3zm5 0h1v1h-1zm0 1h1v1h-1zm2 0h1v1h-1zm-9 3h1v1h-1zm2 0h1v1h-1zm5 0h1v1h-1zm4 0h1v1h-1zm-12 1h1v1h-1zm11 0h1v1h-1zm-10 1h1v1h-1zm4 1h1v1h-1zm3 0h1v1h-1zm5 0h1v1h-1z"/>
+<path fill="#b3b3b3" d="m7 5h2v1h-2zm16 0h2v1h-2zm16 0h2v1h-2zm-32 1h2v1h-2zm16 0h2v1h-2zm16 0h2v1h-2zm6 2h1v1h-1zm0 1h1v1h-1zm2 0h2v1h-2zm3 0h1v1h-1zm-11 1h1v1h-1zm2 0h1v1h-1zm5 0h1v1h-1zm-41 1h2v1h-2zm36 0h1v1h-1zm2 0h1v1h-1zm-38 1h2v1h-2zm40 0h1v1h-1zm5 0h1v1h-1zm-7 1h1v1h-1zm8 0h1v1h-1zm-11 1h1v1h-1zm-1 1h2v1h-2zm0 1h1v1h-1zm2 0h1v1h-1zm7 0h1v1h-1zm-9 1h1v1h-1zm9 0h1v1h-1zm-4 1h1v1h-1zm5 0h1v1h-1zm-10 1h1v1h-1zm2 1h1v1h-1zm2 0h1v1h-1zm-4 1h3v1h-3zm4 0h1v1h-1zm5 0h1v1h-1zm3 0h1v1h-1zm-13 1h1v1h-1zm2 0h1v1h-1zm8 0h1v1h-1zm-4 1h1v1h-1zm-3 1h1v1h-1zm4 0h1v1h-1z"/>
+<path fill="#e2e2e2" d="m9 5h2v1h-2zm16 0h2v1h-2zm16 0h2v1h-2zm-32 1h2v1h-2zm16 0h2v1h-2zm16 0h2v1h-2zm10 1h1v1h-1zm-12 1h1v1h-1zm-34 1h2v1h-2zm33 0h1v1h-1zm6 0h1v1h-1zm5 0h1v1h-1zm-44 1h2v1h-2zm35 1h1v1h-1zm2 0h1v1h-1zm2 0h1v1h-1zm3 0h1v1h-1zm-3 1h1v1h-1zm2 0h1v1h-1zm-7 1h1v1h-1zm2 1h1v1h-1zm1 2h1v1h-1zm5 0h1v1h-1zm2 0h1v1h-1zm-11 1h1v1h-1zm5 0h2v1h-2zm7 0h1v1h-1zm-11 1h1v1h-1zm6 0h1v1h-1zm-4 1h1v1h-1zm3 0h1v1h-1zm-4 1h1v1h-1zm9 0h1v1h-1zm-1 3h1v1h-1zm-8 1h1v1h-1zm7 0h2v1h-2zm-42 1h2v1h-2zm37 0h1v1h-1z"/>
+</g>
+<g class="on"><g class="n"><circle cx="150" cy="18" r="13"/><text x="150" y="18">1</text></g><g class="n"><circle cx="250" cy="48" r="13"/><text x="250" y="48">2</text></g><g class="n"><circle cx="350" cy="72" r="13"/><text x="350" y="72">3</text></g><g class="n"><circle cx="270" cy="200" r="13"/><text x="270" y="200">4</text></g><g class="n"><circle cx="540" cy="200" r="13"/><text x="540" y="200">5</text></g></g>
+</svg></div>
+      <figcaption>The top left corner of a real 8-color frame, with the colors shown as grays.
+        <ol><li>white margin, 3 cells wide, for finding the frame</li><li>black ring, so the margin has a sharp inner edge too</li><li>reference ring: 2 × 2 blocks that go through every color in a known order</li><li>a small QR code that opens the receiver and shows which way is up</li><li>the first data tile</li></ol></figcaption>
+    </figure>
+    <div class="scroll" role="region" aria-label="The color modes">
+      <table class="num">
+        <caption><span>What the screen sends in each color mode, without the overhead</span></caption>
+        <thead><tr><th scope="col">Mode</th><th scope="col">Colors</th><th scope="col">Data<br>tiles</th><th scope="col">Packets<br>per tile</th><th scope="col">Frames<br>a second</th><th scope="col">Data<br>a second</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Turbo</th><td>8</td><td>59</td><td>1</td><td>60</td><td>1.0 MB</td></tr>
+          <tr><th scope="row">Hyper</th><td>64</td><td>59</td><td>2</td><td>30</td><td>1.0 MB</td></tr>
+          <tr><th scope="row">Ludicrous</th><td>64</td><td>111</td><td>2</td><td>30</td><td>1.9 MB</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="s4">
+  <h2 id="s4">Un-mixing the colors</h2>
+  <div class="b">
+    <p>The inner and outer edges of the white margin give eight corner points. A homography through them tells the phone where every cell is in the picture. Then it reads the reference ring, where it knows what the colors should be, and fits how this camera sees this screen.</p>
+    <div class="eq" role="math" aria-label="c equals M v plus b, so v equals M inverse times c minus b"><span><b>c</b> = <b>M v</b> + <b>b</b></span><span>so <b>v</b> = <b>M</b><sup>−1</sup> (<b>c</b> − <b>b</b>)</span></div>
+    <dl class="sym"><dt><b>v</b></dt><dd>the red, green and blue the screen showed, from 0 to 1</dd><dt><b>c</b></dt><dd>what the camera measured</dd><dt><b>M</b>, <b>b</b></dt><dd>a 3 × 3 matrix for how the colors mix and an offset, both fitted by least squares on every frame</dd></dl>
+  </div>
+</section>
+
+<section aria-labelledby="s5">
+  <h2 id="s5">Removing the blur</h2>
+  <div class="b">
+    <p>Each cell also holds a bit of its neighbors.</p>
+    <div class="eq" role="math" aria-label="x equals z minus beta N plus minus gamma N times, over 1 minus 4 beta minus 4 gamma"><span><i>x</i> = <span class="fr"><span><i>z</i> − <i>β</i> <i>N</i><sub>+</sub> − <i>γ</i> <i>N</i><sub>×</sub></span><span>1 − 4<i>β</i> − 4<i>γ</i></span></span></span></div>
+    <dl class="sym"><dt><i>z</i>, <i>x</i></dt><dd>the cell’s value before and after</dd><dt><i>N</i><sub>+</sub>, <i>N</i><sub>×</sub></dt><dd>the sums of the four cells beside it and the four at its corners</dd><dt><i>β</i>, <i>γ</i></dt><dd>how much of those leaks in, fitted from the frame itself, separately for brightness and color because cameras blur color more</dd></dl>
+    <p>The catch is that the neighbors aren’t known yet. So the phone guesses every cell, removes the blur, and guesses again, up to three times with 8 colors and four with 64. As soon as a tile checks out, its cells are known exactly, and that helps the tiles next to it.</p>
+  </div>
+</section>
+
+<section aria-labelledby="s6">
+  <h2 id="s6">Repairing the rest</h2>
+  <div class="b">
+    <p>For every bit, the phone works out how sure it is instead of only 0 or 1.</p>
+    <div class="eq" role="math" aria-label="Lambda equals the smallest x minus l squared over levels where the bit is 1, minus the smallest over levels where it is 0, over 2 sigma squared"><span><i>Λ</i> = <span class="fr"><span>min<sub>bit = 1</sub> (<i>x</i> − <i>ℓ</i>)<sup>2</sup> − min<sub>bit = 0</sub> (<i>x</i> − <i>ℓ</i>)<sup>2</sup></span><span>2<i>σ</i><sup>2</sup></span></span></span></div>
+    <dl class="sym"><dt><i>Λ</i></dt><dd>above zero means the bit is probably 0, below zero 1. The further from zero, the surer</dd><dt><i>ℓ</i></dt><dd>the color levels as this camera sees them</dd><dt><i>σ</i></dt><dd>the noise, measured in this frame</dd></dl>
+    <figure>
+      <div class="plate plain"><svg viewBox="0 0 640 306" role="img" aria-labelledby="f2t">
+<title id="f2t">How sure the decoder is of each of the two bits in a color level, against the measured value.</title>
+<path class="hair" d="M95.2 150H632.8"/><path class="hair" d="M124 40V268"/><text class="t" x="124" y="292" text-anchor="middle">00</text><path class="hair" d="M284 40V268"/><text class="t" x="284" y="292" text-anchor="middle">01</text><path class="hair" d="M444 40V268"/><text class="t" x="444" y="292" text-anchor="middle">11</text><path class="hair" d="M604 40V268"/><text class="t" x="604" y="292" text-anchor="middle">10</text><path class="l3" d="M95.2 48L144.5 48L146.7 48.7L202.7 90L205 91.3L523 208.7L525.3 210L581.3 251.3L583.5 252L632.8 252"/><path class="l3 dash" d="M95.2 109.9L364 209L632.8 109.9"/><path class="l1" d="M349.6 30V268"/><circle class="fill" cx="349.6" cy="144.7" r="6"/><circle class="dot" cx="349.6" cy="203.7" r="6"/><text class="t" x="0" y="53">sure 0</text><text class="t" x="0" y="155">no idea</text><text class="t" x="0" y="257">sure 1</text>
+</svg></div>
+      <figcaption>The two bits of one color with four levels, for a noise <i class="m">σ</i> of 0.08. <span class="key ln" aria-hidden="true"></span> is the first bit and <span class="key da" aria-hidden="true"></span> the second. The thin line is a reading that falls almost halfway between two levels. It says little about the first bit, but the second one is surely 1. That works because levels next to each other always differ in only one bit.</figcaption>
+    </figure>
+    <p>Each tile is one LDPC codeword, and 17% of its bits are there for repairs. Bits and parity checks pass their confidence back and forth (min-sum decoding) until every check adds up. Then the checksum has to agree as well. A tile that fails is thrown away, and the fountain code makes up for it. On phones where the graphics chip is faster at this, it does the work.</p>
+  </div>
+</section>
+
+<section aria-labelledby="s7">
+  <h2 id="s7">The phone answers by sound</h2>
+  <div class="b">
+    <p>In Auto mode the phone chirps about once a second: ten tones between 14.7 and 17.55 kHz, half a second in all, and high enough to be barely audible. They hold 24 bits (its status, the share of packets that arrived and which transfer it means) and an 8-bit checksum. The sender multiplies that share by how much the mode sends. When it’s going well it tries the next faster mode, and only stays there if at least 10% more arrives.</p>
+  </div>
+</section>
+
+<section aria-labelledby="s8">
+  <h2 id="s8">Results</h2>
+  <div class="b">
+    <p>This test sends files through the real packets while each QR code, with four packets in it, has a 30% chance of getting lost. Every file came out identical.</p>
+    <div class="scroll" role="region" aria-label="Results">
+      <table class="num">
+        <caption><span>Packets the phone needed to rebuild a file</span></caption>
+        <thead><tr><th scope="col">File</th><th scope="col">Chunks</th><th scope="col">Needed</th><th scope="col">Extra</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">5 KB</th><td>18</td><td>18</td><td>0</td></tr>
+          <tr><th scope="row">120 KB</th><td>423</td><td>423</td><td>0</td></tr>
+          <tr><th scope="row">800 KB</th><td>2,817</td><td>2,817</td><td>0</td></tr>
+          <tr><th scope="row">3 MB</th><td>10,564</td><td>10,564</td><td>0</td></tr>
+          <tr><th scope="row">12 MB</th><td>42,254</td><td>42,420</td><td>166</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="scroll cmd" role="region" aria-label="Command"><pre><code>node beam/tests/raptorq.test.js</code></pre></div>
+    <p>Bigger files are split into blocks, and each block needs its own share of packets. That’s where the extra 0.4% for 12 MB comes from.</p>
+    <p>There’s also a <a href="https://joshkoppanalil.com/beam/bench/">benchmark you can run on your own device</a>. It makes camera pictures that are tilted, blurred, darker in the corners and saved as JPEG. The decoder reads every tile of them in all three color modes, but they’re cleaner than what a real camera sees.</p>
+  </div>
+</section>
+
+<section aria-labelledby="s9">
+  <h2 id="s9">What doesn’t work yet</h2>
+  <div class="b">
+    <ul>
+      <li>The speeds above are what the screen sends. The phone gets less, and I don’t have a proper table of what different phones really receive yet.</li>
+      <li>4K pictures are slow to handle. On an iPhone 15 it took about 23 ms to cut the picture out and 49 ms to read its pixels, and at 30 frames a second a new one comes every 33 ms.</li>
+      <li>Phones blur color much more than brightness. In one simulation that stopped Turbo completely at 1080p, while at 4K 91% still got through.</li>
+      <li>Files can be up to 50 MB.</li>
+      <li>Some parts are libraries: the RaptorQ math is the <code>raptorq</code> crate for Rust, ZXing-C++ reads the QR codes, and zstd does the compressing. The color code with its decoder, the LDPC code and the chirps are Beam’s own.</li>
+    </ul>
+  </div>
+</section>
+
+<div class="end">
+  <div class="acts"><a class="btn" href="https://joshkoppanalil.com/beam/">Open the demo <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a><a class="src" href="https://github.com/joshkopp/joshkoppanalil.com/tree/main/beam">Source on GitHub</a></div>
+  <nav class="more" aria-label="The other two projects">
+    <a href="/how/pincer/"><span class="it">How</span> Pincer V2 <span class="it">works</span></a>
+    <a href="/how/spacion/"><span class="it">How</span> Spacion <span class="it">works</span></a>
+  </nav>
+</div>
+</main>
+<script>
+(function(){var d=document.documentElement,b=document.getElementById('flip'),say=function(){b.setAttribute('aria-pressed',d.classList.contains('neg'))};say();
+b.onclick=function(){var on=!d.classList.contains('neg');neg7(on);say();try{localStorage.setItem('j7-neg',on?'1':'0')}catch(e){}};
+/* back from a page where it was switched */
+addEventListener('pageshow',function(e){if(e.persisted)try{neg7(localStorage.getItem('j7-neg')==='1');say()}catch(_){}});
+/* boxes that scroll sideways can be reached with the keyboard, the others don't get in the way */
+var S=document.querySelectorAll('.eq,.scroll'),fit=function(){for(var i=0;i<S.length;i++)if(S[i].scrollWidth>S[i].clientWidth+1)S[i].tabIndex=0;else S[i].removeAttribute('tabindex')};fit();addEventListener('resize',fit);addEventListener('load',fit)})()
+</script>
+</body>
+</html>

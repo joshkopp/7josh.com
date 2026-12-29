@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="en" class="flat">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>7josh</title>
-<meta name="description" content="Hey, I'm Josh (Joshua Koppanalil). WhatsApp, LinkedIn, GitHub, email and what I'm building right now, all in one place.">
+<meta name="description" content="I'm Josh (Joshua Koppanalil), a student developer. The three projects I'm working on now, Pincer V2, Spacion and Beam, with demos and how each one works, plus all my links.">
 <link rel="canonical" href="https://7josh.com/">
-<meta name="theme-color" content="#04060b">
+<meta name="theme-color" content="#000000">
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
@@ -14,7 +14,7 @@
 <meta property="og:url" content="https://7josh.com/">
 <meta property="og:title" content="7josh">
 <meta property="og:site_name" content="7josh">
-<meta property="og:description" content="Hey, I'm Josh (Joshua Koppanalil). All my links and what I'm building, in one place.">
+<meta property="og:description" content="I'm Josh (Joshua Koppanalil), a student developer. What I'm working on, how it works, and where to find me.">
 <meta property="og:image" content="https://7josh.com/og.jpg?v=9">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -22,173 +22,116 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://7josh.com/#site","name":"7josh","url":"https://7josh.com/","about":{"@id":"https://7josh.com/#josh"}},{"@type":"ProfilePage","url":"https://7josh.com/","name":"7josh","isPartOf":{"@id":"https://7josh.com/#site"},"mainEntity":{"@id":"https://7josh.com/#josh"}},{"@type":"Person","@id":"https://7josh.com/#josh","name":"Joshua Koppanalil","alternateName":["Josh Koppanalil","7josh"],"url":"https://7josh.com/","sameAs":["https://joshkoppanalil.com/","https://github.com/joshkopp","https://www.linkedin.com/in/joshkoppanalil"]}]}</script>
 <script>window.goatcounter={path:function(p){return location.host+p}}</script>
 <script data-goatcounter="https://joshkopp.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+<link rel="preconnect" href="https://api.fontshare.com" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://api.fontshare.com/v2/css?f[]=tanker@400&f[]=switzer@400,500,600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Martian+Mono:wdth,wght@75..112.5,300..500&display=swap" rel="stylesheet">
 <script>
-/* the glass needs WebGL2 and a visitor who is fine with motion. Everyone else gets the same page, still. */
-(function(){var c=document.documentElement.classList,ok=false;try{var n=navigator.connection;ok=!matchMedia("(prefers-reduced-motion: reduce)").matches&&!(n&&n.saveData)&&!!document.createElement("canvas").getContext("webgl2",{failIfMajorPerformanceCaveat:!/[?&]force3d/.test(location.search)})}catch(e){}
-if(ok){c.remove("flat");c.add("gl");
-/* the pane is up when you arrive. Not when you come back from one of the pages, or for a link to a part of this one: then you're past the start */
-var r=document.referrer,e=(performance.getEntriesByType("navigation")[0]||{}).type;if(e==="back_forward"||location.hash.length>1||(r&&r!==location.href&&r.indexOf(location.origin+"/")===0&&e!=="reload"))c.add(location.hash==="#hi"?"hold":"past");else c.add("shut","closed","hold")}})();
+(()=>{const d=document.documentElement;d.classList.add('js');
+  /* light or dark is settled before anything is painted, the browser's own colours too */
+  try{if(localStorage.getItem('j7-neg')==='1'){d.classList.add('neg');for(const [k,v] of [['theme-color','#ffffff'],['color-scheme','light']])document.querySelector(`meta[name=${k}]`).content=v}}catch(_){}
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){d.classList.add('go');return}
+  d.classList.add('intro');
+  /* if home.js never gets as far as starting the intro, open the page anyway */
+  setTimeout(()=>{if(!window.__intro&&d.classList.contains('intro')){d.classList.remove('intro');d.classList.add('go')}},7000)})();
 </script>
-<link rel="preload" href="/fonts/gabarito.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/glass/letters.webp?v=7" as="image" type="image/webp">
-<link rel="modulepreload" href="/glass/app.js?v=7">
-<link rel="modulepreload" href="/glass/stage.js?v=7">
-<link rel="modulepreload" href="/glass/light.js?v=7">
-<link rel="modulepreload" href="/glass/shaders.js?v=7">
-<link rel="modulepreload" href="/glass/shapes.js?v=7">
-<link rel="modulepreload" href="/glass/crack.js?v=7">
-<link rel="modulepreload" href="/glass/letters.js?v=7">
-<link rel="modulepreload" href="/glass/pane.js?v=7">
-<link rel="modulepreload" href="/glass/marbles.js?v=7">
-<link rel="modulepreload" href="/glass/sound.js?v=7">
-<style>
-@font-face{font-family:Gabarito;src:url("/fonts/gabarito.woff2") format("woff2");font-weight:400 900;font-display:block}
-@font-face{font-family:Figtree;src:url("/fonts/figtree.woff2") format("woff2");font-weight:300 900;font-display:swap}
-/* the logo's three colours: ink, ice, foam */
-:root{--ink:#04060b;--ice:#a9c6d8;--foam:#e6e9e9;--soft:#b4bfc6;--dim:#84919a;--big:Gabarito,"Arial Rounded MT Bold",system-ui,sans-serif;--g:max(clamp(20px,5vw,96px),env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));--ease:cubic-bezier(.2,.75,.15,1);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--S:100vh;--L:100vh}
-@supports (height:100svh){:root{--S:100svh;--L:100lvh}}
-*,*::before,*::after{box-sizing:border-box}
-html{background:var(--ink);-webkit-text-size-adjust:100%}
-body{position:relative;margin:0;color:var(--foam);font:450 17px/1.5 Figtree,system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
-a{color:inherit;text-decoration:none}h1,h2,h3,p,ul{margin:0;padding:0;font-weight:inherit}h1,h2,h3{font-size:inherit;line-height:1}ul{list-style:none}button{all:unset;cursor:pointer}
-::selection{background:var(--ice);color:var(--ink)}
-:focus-visible{outline:2px solid var(--ice);outline-offset:5px;border-radius:12px}
-.t{font-size:clamp(17px,1.5vw,24px);line-height:1.42;color:var(--soft);text-wrap:pretty}
-#stage,#tap,.snd{display:none}
-
-/* ---------- the canvas is a bit taller than the screen and goes along with the page, so the glass and the words in it can't slide against each other ---------- */
-.gl{touch-action:manipulation;overscroll-behavior-y:none;scrollbar-width:thin;scrollbar-color:#2b353d transparent;scrollbar-gutter:stable}.gl body{overflow-x:clip}
-.gl #stage{display:block;position:absolute;inset:0;overflow:hidden;overflow:clip;overflow-anchor:none;pointer-events:none}#glass{position:absolute;left:0;top:0;width:100%;height:calc(var(--L) + 2*var(--M,150px));opacity:0;transition:opacity .7s;will-change:transform}.lit #glass{opacity:1}
-/* the one place where scrolling is taken over: from the start to the number, and back. On the start screen the page doesn't scroll, one push takes you all the way.
-   Once you're past it, it sits above the top of the page, where you can't get to by accident, and everything from the number on is an ordinary page */
-.hold,.hold body{overflow:hidden}.past #hi{position:absolute;left:0;right:0;top:calc(var(--L)*-1)}
-/* a finger on the words scrolls, it doesn't select them */
-@media (pointer:coarse){.gl main{-webkit-user-select:none;user-select:none}}
-.shut #tap{display:block;position:fixed;inset:0;z-index:20;cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#tap input{position:absolute;opacity:0;pointer-events:none}
-/* until the first frame is there: just the outline of the pane */
-.shut:not(.lit) body::before{content:"";position:fixed;inset:max(9px,2.4vmin);border-radius:10vmin;box-shadow:inset 0 0 0 1px rgba(200,222,234,.30),inset 0 0 46px rgba(120,150,170,.10)}
-main{position:relative}
-.logo{position:absolute;z-index:9;left:calc(var(--g) - 4px);top:calc(16px + var(--st));padding:10px;margin:-10px 0 0 -6px;transition:opacity 1.2s .2s}
-.logo svg{display:block;width:38px;height:38px;overflow:visible}.logo path{fill:none;stroke:currentColor;stroke-width:10}.logo circle{fill:var(--ice)}
-.gl .snd{display:grid;place-items:center;position:fixed;z-index:9;right:calc(var(--g) - 4px);top:calc(12px + var(--st));width:44px;height:44px;border-radius:50%;color:var(--soft);background:linear-gradient(145deg,rgba(206,222,232,.20),rgba(150,176,190,.06) 55%,rgba(190,208,220,.12));box-shadow:inset 0 0 0 1px rgba(216,230,238,.14),inset 0 1px 0 rgba(255,255,255,.30);-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px);transition:opacity 1.2s .2s,color .3s}
-.snd svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.snd path+path{transition:opacity .25s}.snd[aria-pressed=false] path+path{opacity:0}.snd:hover{color:var(--foam)}
-.closed :is(.logo,.snd),.past .logo{opacity:0;pointer-events:none}
-.gl .say{transition:opacity .9s var(--ease),transform 1.1s var(--ease)}.gl .say:not(.in){opacity:0;transform:translateY(18px)}.gl #hi.gone .say{opacity:0;transition-duration:.4s}.gl :is(#hi:not(.gone),#people).there .say,.gl .lens .say{opacity:1;transform:none}
-
-/* hey, i'm josh. The letters are glass, and they stand exactly where this text is */
-#hi{position:relative;height:var(--L);--e:min(calc(84vw/3.64),calc(var(--S)*.36));--x:calc(50vw - var(--e)*1.82);--y:calc(var(--S)*.47 - var(--e)*.94)}
-#hi h1{position:absolute;left:var(--x);top:var(--y);font:800 var(--e)/.86 var(--big);letter-spacing:-.012em;white-space:nowrap}#hi h1 span{display:inline-block}#hi h1 span:last-child{display:block;margin-left:1.90em}
-.gl :is(#hi h1,#num,#contact h2){color:transparent;-webkit-user-select:none;user-select:none}
-#hi .t{position:absolute;left:calc(var(--x) + var(--e)*.06);bottom:calc(var(--L) - var(--y) - var(--e)*1.64);max-width:calc(var(--e)*1.5);font-size:clamp(19px,1.9vw,32px);line-height:1.25;color:var(--foam)}
-/* there's more below: a bead of light runs down a line */
-.cue{position:absolute;left:50%;bottom:calc(var(--L) - var(--S) + clamp(6px,2vh,20px) + var(--sb));translate:-50% 0;display:grid;justify-items:center;gap:9px;padding:8px 30px;font-weight:600;font-size:15px;line-height:1.2;color:var(--soft)}
-.cue i{position:relative;display:block;width:2px;height:clamp(34px,6.4vh,58px);border-radius:2px;background:linear-gradient(rgba(190,210,222,.08),rgba(190,210,222,.42))}
-.cue i::after{content:"";position:absolute;left:-3px;top:0;width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 12px 3px rgba(214,230,238,.65);animation:run 1.9s cubic-bezier(.6,0,.35,1) infinite}@keyframes run{0%{top:-4px;opacity:0;scale:.4}18%{opacity:1;scale:1}78%{top:calc(100% - 4px);opacity:1;scale:1}100%{top:calc(100% - 4px);opacity:0;scale:2.6}}
-
-/* everyone */
-#people{min-height:calc(var(--S)*.84);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:calc(54px + var(--st)) var(--g) 4vh;--n:min(calc((100vw - 2*var(--g))/var(--long,2.396)),calc(var(--S)*.44))}
-#num{display:block;font:800 var(--n)/1 var(--big);letter-spacing:-.012em;height:calc(var(--n)*.80);margin-top:calc(var(--n)*-.10);white-space:nowrap}
-#people .big{margin-top:calc(var(--n)*.20 + clamp(12px,2.2vh,24px));font:700 clamp(27px,3.5vw,58px)/1.06 var(--big);letter-spacing:-.012em;text-wrap:balance}
-#people .t{margin-top:.6em}
-
-/* what I'm on: slabs of glass, with the thing itself running in them. All of a slab is the link */
-#now{padding:7vh var(--g) 5vh}#now h2{font:800 clamp(46px,7.4vw,124px)/.95 var(--big);letter-spacing:-.02em;width:min(1240px,100%);margin:0 auto clamp(22px,4.4vh,54px)}
-.slab{position:relative;display:block;width:min(1240px,100%);margin:0 auto;border-radius:32px}
-.work{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);height:min(660px,54vw);padding:16px;margin-bottom:clamp(20px,3vw,44px)}
-.flip{grid-template-columns:minmax(0,1fr) minmax(0,1.55fr)}.flip .lens{order:2}
-.lens{position:relative;min-height:0;min-width:0}
-.body{position:absolute;inset:0;overflow:hidden;border-radius:19px;background:radial-gradient(130% 80% at 50% 38%,#1c2a34,#0b131a 46%,#070b11 78%);box-shadow:0 0 0 1px rgba(206,224,234,.10)}
-.body::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 2px 10px rgba(0,0,0,.55),inset 0 0 0 1px rgba(216,230,238,.13)}
-.body canvas{position:absolute;inset:0;width:100%;height:100%}.pincer .body canvas{opacity:0;transition:opacity 1.1s}.pincer .body canvas.on{opacity:1}
-.lens .say{position:absolute;left:18px;bottom:15px;opacity:1;transform:none;font-size:15px;line-height:1;font-weight:600;white-space:nowrap;text-shadow:0 0 3px rgba(4,8,14,.8),0 1px 10px rgba(4,8,14,.8)}
-.txt{display:flex;flex-direction:column;justify-content:center;gap:.8em;padding:20px clamp(20px,2.8vw,48px)}
-.txt h3{font:800 clamp(40px,4.5vw,74px)/.95 var(--big);letter-spacing:-.02em}
-.go{align-self:start;display:inline-flex;align-items:center;gap:.5em;margin-top:.5em;padding:.66em 1.2em .68em;border-radius:99px;font-weight:700;font-size:17px;line-height:1.1;color:#0a1016;background:linear-gradient(#fff,#cfdde5);box-shadow:0 0 0 1px rgba(255,255,255,.5),0 8px 26px -8px rgba(190,214,228,.5);transition:transform .5s var(--ease),box-shadow .5s}.arrow{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;transition:transform .5s var(--ease)}
-@media (hover:hover){.slab:hover .go{transform:scale(1.05);box-shadow:0 0 0 1px #fff,0 10px 34px -6px rgba(214,232,242,.75)}.slab:hover .arrow{transform:translateX(4px)}}.slab:active .go{transform:scale(.95);transition-duration:.1s}
-.all{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:clamp(20px,2.4vw,38px) clamp(24px,3vw,48px);font:700 clamp(21px,2.6vw,42px)/1.1 var(--big);letter-spacing:-.012em}.all .arrow{width:.72em;height:.72em}
-
-/* say hi: five heavy marbles on a table, in front of big words. JS rolls them, this only says how big things are */
-.gl #contact{--w:min(1500px,calc(100vw - 2*var(--g)));--d:min(calc(var(--w)/5.6),calc(var(--S)*.32));--pile:calc(var(--d)*1.015)}
-#contact{position:relative;min-height:var(--S);display:flex;flex-direction:column;padding:8vh var(--g) calc(14px + var(--sb));margin-top:4vh;--h:min(calc((100vw - 2*var(--g))/2.62),calc(var(--S)*.52))}
-#contact h2 span{display:inline-block}#contact h2{font:800 var(--h)/.86 var(--big);letter-spacing:-.02em;white-space:nowrap;text-align:center;margin-top:auto}
-.table{position:relative;width:min(1500px,100%);margin:0 auto;height:var(--pile,300px)}
-.gl .table{margin-top:calc(var(--h)*-.19)}
-.gl .marble{position:absolute;left:0;top:0;width:var(--d,120px);height:var(--d,120px);will-change:transform;touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-user-drag:none;cursor:grab}.gl .marble:active{cursor:grabbing}
-.marble{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--d,120px)*.055);border-radius:50%;outline-offset:-3px}.marble svg{width:calc(var(--d,120px)*.27);height:calc(var(--d,120px)*.27);pointer-events:none;filter:drop-shadow(0 1px 5px rgba(4,8,14,.75))}.marble b{font-weight:700;font-size:max(13px,calc(var(--d,120px)*.115));line-height:1.1;letter-spacing:-.005em;pointer-events:none;text-shadow:0 0 8px rgba(4,8,14,.95),0 1px 3px rgba(4,8,14,.9)}.marble:focus-visible{border-radius:50%}
-.foot{display:flex;justify-content:space-between;align-items:baseline;gap:14px;width:min(1500px,100%);margin:clamp(26px,5vh,50px) auto 0;font-size:clamp(12.5px,3.7vw,14px);white-space:nowrap;color:var(--dim)}.foot small{font-size:inherit}
-.again{padding:8px 0;margin:-8px 0;color:var(--ice);font-weight:600}.again:hover{color:var(--foam)}
-
-@media (max-aspect-ratio:9/10){
-  #hi{--e:min(calc((100vw - 2*var(--g))/1.84),calc(var(--S)*.236));--x:var(--g);--y:calc(var(--S)*.435 - var(--e)*1.37)}#hi h1 span,#hi h1 span:last-child{display:block;margin:0}
-  #hi .t{left:var(--g);right:var(--g);bottom:auto;top:calc(var(--y) + var(--e)*2.69 + clamp(8px,2vh,22px));max-width:none;font-size:clamp(17px,2.9vw,26px)}
-  .gl #contact{--d:calc(var(--w)/3.03);--pile:calc(var(--d)*1.88)}#contact{--h:min(calc((100vw - 2*var(--g))/1.58),calc(var(--S)*.36))}#contact h2 span{display:block;text-align:left}.gl .table{margin-top:calc(var(--h)*-.34)}
-  .t{font-size:clamp(17px,2.6vw,24px)}#people .big{font-size:clamp(30px,5.6vw,52px)}
-  .work,.flip{display:flex;flex-direction:column;height:auto;padding:12px;border-radius:34px}.flip .lens{order:0}.lens{height:min(88vw,62vh)}.body{border-radius:23px}
-  .txt{display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px 14px;padding:18px 10px 10px 12px}.txt .t{grid-area:2/1/3/3}.go{margin:0;align-self:center}.txt h3{font-size:clamp(34px,6.4vw,56px)}
-}
-@media (max-width:359px){.txt{grid-template-columns:1fr}.txt .t{grid-area:auto}.go{justify-self:start}}
-@media (max-aspect-ratio:9/10) and (max-height:560px){#hi{--e:min(calc((100vw - 2*var(--g))/1.84),calc(var(--S)*.214))}.cue{gap:6px}.cue i{height:22px}}
-@media (max-height:520px) and (min-aspect-ratio:9/10){.cue{left:auto;right:4vw;translate:none}.cue i{height:30px}.txt h3{font-size:30px}.txt{gap:.5em;padding:6px 18px}.txt .t{font-size:14px;line-height:1.35}.go{font-size:15px;margin-top:0}.work{height:min(82vh,54vw);padding:10px;border-radius:24px}.body{border-radius:15px}#contact{min-height:max(var(--S),420px)}}
-/* leaving: everything goes with the piece you broke */
-.gl main{transition:opacity .3s}.leave main{opacity:0}
-
-/* ---------- the still version: one page, and glass made of CSS ---------- */
-.flat body{overflow-x:clip;background:radial-gradient(90vw 60vh at 50% 46vh,#19232c,transparent 70%),linear-gradient(#070a10,#04060b)}
-.flat :is(#hi h1,#num,#contact h2){background:linear-gradient(105deg,#fff 6%,#8ea2af 30%,#eef3f5 50%,#7c919f 72%,#fff);-webkit-background-clip:text;background-clip:text;color:transparent}.flat #hi h1{padding:.1em .1em .3em;margin:-.1em}.flat #num{height:auto;padding-bottom:.12em}.flat #contact h2{padding-bottom:.25em}.flat .cue i::after{animation:none}.flat .again{display:none}.flat .lens .say{opacity:1}
-.flat .slab{background:linear-gradient(140deg,rgba(214,228,236,.14),rgba(180,200,212,.05) 40%,rgba(180,200,212,.08));box-shadow:inset 0 0 0 1px rgba(216,230,238,.20),inset 0 1px 0 rgba(255,255,255,.45),0 30px 60px -30px #000}
-.flat .table{display:flex;flex-wrap:wrap;justify-content:center;gap:16px;height:auto;--d:clamp(112px,17vw,190px)}.flat .marble{width:var(--d);height:var(--d);background:radial-gradient(circle at 31% 24%,#fff 0 3%,transparent 9%),radial-gradient(circle at 68% 80%,rgba(214,230,240,.62),transparent 40%),radial-gradient(circle at 50% 50%,rgba(20,30,38,.9) 40%,rgba(170,196,210,.5) 90%,#fff 100%);box-shadow:0 26px 34px -18px #000}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
+<link rel="stylesheet" href="/home/home.css?v=1">
+<script src="/home/intro.js?v=1" defer></script>
+<script src="/home/home.js?v=1" defer></script>
 </head>
 <body>
-<div id="stage" aria-hidden="true"><canvas id="glass"></canvas></div>
-<!-- while the pane is up. A real tap on a label with a switch in it is the one thing that lets an iPhone tap back -->
-<label id="tap" aria-hidden="true"><input type="checkbox" switch tabindex="-1"></label>
-<button class="snd" id="snd" type="button" aria-pressed="true" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.4L12 18.6V5.4L7.4 9.5z"/><path d="M15.4 9.2a4 4 0 0 1 0 5.6M18 6.6a7.7 7.7 0 0 1 0 10.8"/></svg></button>
+<a class="skip" href="#about">Skip to content</a>
+<div class="grain" aria-hidden="true"></div>
+<div class="cur" aria-hidden="true"><i></i><b class="vf"><s></s><s></s><s></s><s></s><em>7josh</em></b></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<div id="intro" aria-hidden="true"><div class="ib"></div><canvas id="ixc"></canvas></div>
+
+<header class="top">
+  <a class="brand" href="#top" aria-label="7josh, back to the top" data-cur="big"><svg viewBox="13.4 12.6 77 77" aria-hidden="true"><path d="M36 22H80L56.5 63C50.5 73.4 40 89 23 80" fill="none" stroke="currentColor" stroke-width="12"/></svg></a>
+  <nav class="nav" aria-label="Main">
+    <a class="ul hide-s" href="#work">Work</a>
+    <a class="ul hide-s" href="#about">About</a>
+    <a class="ul" href="#contact">Contact</a>
+    <button class="negb" id="negb" type="button" aria-pressed="false" aria-label="Light mode" title="Dark / light"><i aria-hidden="true"></i></button>
+  </nav>
+</header>
+<div class="top tittle" aria-hidden="true"><span class="brand"><svg viewBox="13.4 12.6 77 77"><circle cx="22" cy="22" r="8.5" fill="currentColor"/></svg></span></div>
+<div class="rail at-top" id="rail" aria-hidden="true"><span>Scroll</span><b><i></i></b></div>
 
 <main>
-  <section id="hi">
-    <a class="logo" href="#hi" aria-label="7josh, back to the top"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M36 22H80L56.5 63C50.5 73.4 40 89 23 80"/><circle cx="22" cy="22" r="7"/></svg></a>
-    <h1><span>hey,</span> <span>i'm</span> <span>josh</span></h1>
-    <p class="t say">I code drones, robots and machine learning.</p>
-    <a class="cue say" href="#people">scroll down<i aria-hidden="true"></i></a>
+  <section class="hero" id="top" aria-label="Introduction">
+    <canvas id="field" aria-hidden="true"></canvas>
+    <div class="hcol" id="hcol">
+      <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><filter id="liq" x="-8%" y="-25%" width="116%" height="150%" color-interpolation-filters="sRGB"><feTurbulence id="liqT" type="fractalNoise" baseFrequency="0.005 0.013" numOctaves="1" seed="7" result="n"/><feDisplacementMap id="liqD" in="SourceGraphic" in2="n" scale="0" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
+      <h1 class="name" id="name" aria-label="Josh Koppanalil"><span class="ln">Josh</span> <span class="ln">Koppanalil</span></h1>
+      <p class="tag it">15-year-old developer</p>
+    </div>
   </section>
 
-  <div class="rest">
-    <section id="people">
-      <p><b id="num">3,525</b></p>
-      <p class="big say">people have used my stuff.</p>
-      <p class="t say" id="each">One shard each.</p>
-    </section>
+  <section class="about" id="about" aria-labelledby="about-h">
+    <h2 class="sr" id="about-h">About Josh</h2>
+    <p class="read" id="read">Hi, I'm <span class="it">Josh</span>, a student developer and programmer on FRC team 2687. I build machine-learning tools and apps people actually use.</p>
+  </section>
 
-    <section id="now">
-      <h2 class="say">right now</h2>
-      <a class="slab work pincer" id="pincer" href="/pincerv2/">
-        <div class="lens"><div class="body"><canvas data-demo="pincer" role="img" aria-label="Two drones, blue and green, keeping a faster red one away from a landing spot, above fields at dusk"></canvas></div><span class="say" aria-hidden="true"></span></div>
-        <div class="txt"><h3>Pincer V2</h3><p class="t">You fly the fast one. Two slower drones team up so you can't land, and all they know is what their own cameras see.</p><span class="go">fly it <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 5.6 19.4 12 13 18.4"/></svg></span></div>
-      </a>
-      <a class="slab work flip spacion" id="spacion" href="/spacion/">
-        <div class="lens"><div class="body"><canvas data-demo="spacion" data-inks="#eaf1f4,#8b9ba6,#a9c6d8" role="img" aria-label="Five drones over hills drawn as contour lines, with lines from every sensor that can see them"></canvas></div><span class="say" aria-hidden="true"></span></div>
-        <div class="txt"><h3>Spacion</h3><p class="t">Rain, broken GPS, way too many birds. Nine sensors work out what's really up there.</p><span class="go">look around <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 5.6 19.4 12 13 18.4"/></svg></span></div>
-      </a>
-      <a class="slab all" id="all" href="https://joshkoppanalil.com/allproj/">everything else I've made <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 5.6 19.4 12 13 18.4"/></svg></a>
-    </section>
+  <section class="stats" id="stats" aria-labelledby="stats-h">
+    <h2 class="sr" id="stats-h">By the numbers</h2>
+    <div class="nums">
+      <div class="num"><b role="img" data-n="15" aria-label="15+">15<sup>+</sup></b><span class="mono">Live projects</span></div>
+      <div class="num"><b role="img" id="reach" class="long" data-n="3525" aria-label="3525+">3525<sup>+</sup></b><span class="mono">Users</span></div>
+      <div class="num"><b role="img" data-n="8" aria-label="8+">8<sup>+</sup></b><span class="mono">Competitions</span></div>
+    </div>
+  </section>
 
+  <section class="work" id="work" aria-labelledby="work-h">
+    <div class="w-head"><h2 id="work-h">Projects</h2><p>Three I'm working on, and a way into the rest.</p></div>
+    <div class="stack" id="stack">
+      <article class="card" style="--i:0">
+        <div class="tx">
+          <div><h3><a href="/pincerv2/">Pincer V2</a></h3><p class="one">Two simulated drones keep a faster one from landing. Up to 60 times a second they work out how soon it could reach each of 49 ways in, then shut the ones that matter. They only see it through their own cameras.</p></div>
+          <div class="btns"><a class="btn" href="/pincerv2/" aria-label="Open the demo of Pincer V2">Open the demo <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a><a class="btn alt" href="/how/pincer/" aria-label="How it works: Pincer V2">How it works</a></div>
+        </div>
+        <figure class="pv"><canvas data-display="pincer" role="img" aria-label="A recorded chase: drones A and B shut a faster drone's ways into a landing ring, then catch it."></canvas></figure>
+      </article>
+      <article class="card inv" style="--i:1">
+        <div class="tx">
+          <div><h3><a href="/spacion/">Spacion</a></h3><p class="one">Nine simulated sensors watch the same sky, and each gets fooled in its own way. Every reading is turned into one format, matched to an object by probability, and fused by one Kalman filter per object.</p></div>
+          <div class="btns"><a class="btn" href="/spacion/" aria-label="Open the demo of Spacion">Open the demo <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a><a class="btn alt" href="/how/spacion/" aria-label="How it works: Spacion">How it works</a></div>
+        </div>
+        <figure class="pv"><canvas data-display="spacion" role="img" aria-label="Nine sensors track five drones over hills. Lines show which sensors have each one, and a ring compares the engine's estimate with the truth."></canvas></figure>
+      </article>
+      <article class="card" style="--i:2">
+        <div class="tx">
+          <div><h3><a href="https://joshkoppanalil.com/beam/">Beam</a></h3><p class="one">Sends a file from a screen to a phone's camera as flashing barcodes, in up to 64 colors. A fountain code means any frames will do as long as enough arrive, and error correction repairs what the camera misread.</p></div>
+          <div class="btns"><a class="btn" href="https://joshkoppanalil.com/beam/" aria-label="Open the demo of Beam">Open the demo <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a><a class="btn alt" href="/how/beam/" aria-label="How it works: Beam">How it works</a></div>
+        </div>
+        <figure class="pv"><canvas data-display="beam" role="img" aria-label="A screen flashes codes to a phone. Some packets are lost, but after 49 arrive the whole file appears."></canvas></figure>
+      </article>
+      <article class="card inv" style="--i:3">
+        <div class="tx">
+          <div><h3><a href="https://joshkoppanalil.com/allproj/">Everything else</a></h3><p class="one">Neural nets, algorithms, security tools, study apps and experiments. They all live on one page.</p></div>
+          <a class="btn" href="https://joshkoppanalil.com/allproj/">See all projects <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
+        </div>
+        <figure class="pv" aria-hidden="true"><svg viewBox="55 57 368 248"><g class="tl" style="--k:0"><rect x="56" y="58" width="114" height="74" rx="12" style="fill:var(--cb)" stroke="currentColor" stroke-opacity="0.35"/><text x="70" y="102" font-family="Martian Mono, ui-monospace, monospace" font-size="12" fill="currentColor">Digits</text></g><g class="tl" style="--k:1"><rect x="182" y="58" width="114" height="74" rx="12" style="fill:var(--cb)" stroke="currentColor" stroke-opacity="0.35"/><text x="196" y="102" font-family="Martian Mono, ui-monospace, monospace" font-size="12" fill="currentColor">Sorting</text></g><g class="tl" style="--k:2"><rect x="308" y="58" width="114" height="74" rx="12" style="fill:var(--cb)" stroke="currentColor" stroke-opacity="0.35"/><text x="322" y="102" font-family="Martian Mono, ui-monospace, monospace" font-size="12" fill="currentColor">Passwords</text></g><g class="tl" style="--k:3"><rect x="56" y="144" width="114" height="74" rx="12" style="fill:var(--cb)" stroke="currentColor" stroke-opacity="0.35"/><text x="70" y="188" font-family="Martian Mono, ui-monospace, monospace" font-size="12" fill="currentColor">Flashcards</text></g><g class="tl" style="--k:4"><rect x="182" y="144" width="114" height="74" rx="12" style="fill:var(--cb)" stroke="currentColor" stroke-opacity="0.35"/><text x="196" y="188" font-family="Martian Mono, ui-monospace, monospace" font-size="12" fill="currentColor">MLA</text></g><g class="tl" style="--k:5"><rect x="308" y="144" width="114" height="74" rx="12" style="fill:var(--cb)" stroke="currentColor" stroke-opacity="0.35"/><text x="322" y="188" font-family="Martian Mono, ui-monospace, monospace" font-size="10.5" fill="currentColor">Above Board</text></g><g class="tl" style="--k:6"><rect x="56" y="230" width="114" height="74" rx="12" style="fill:var(--cb)" stroke="currentColor" stroke-opacity="0.35"/><text x="70" y="274" font-family="Martian Mono, ui-monospace, monospace" font-size="10.5" fill="currentColor">Argument Map</text></g><g class="tl" style="--k:7"><rect x="182" y="230" width="114" height="74" rx="12" style="fill:var(--cb)" stroke="currentColor" stroke-opacity="0.35"/><text x="196" y="274" font-family="Martian Mono, ui-monospace, monospace" font-size="12" fill="currentColor">Tree Lab</text></g><g class="tl" style="--k:8"><rect x="308" y="230" width="114" height="74" rx="12" fill="currentColor" stroke="currentColor" stroke-opacity="1"/><text x="322" y="274" font-family="Martian Mono, ui-monospace, monospace" font-size="12" style="fill:var(--cb)">+8 more</text></g></svg></figure>
+      </article>
+    </div>
+  </section>
+
+  <section class="contact" id="contact" aria-labelledby="ct-h">
+    <h2 class="big" id="ct-h" aria-label="Let's build something"><span class="ln">Let's build</span> <span class="ln">something</span></h2>
     <!-- icons: Bootstrap Icons, MIT License -->
-    <section id="contact">
-      <h2><span>say</span> <span>hi</span></h2>
-      <nav aria-label="Contact" id="links"><ul class="table">
-      <li><a class="marble" href="https://wa.me/" data-n="92880247371" draggable="false"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M13.601 2.326A7.85 7.85 0 0 0 7.994 0C3.627 0 .068 3.558.064 7.926c0 1.399.366 2.76 1.057 3.965L0 16l4.204-1.102a7.9 7.9 0 0 0 3.79.965h.004c4.368 0 7.926-3.558 7.93-7.93A7.9 7.9 0 0 0 13.6 2.326zM7.994 14.521a6.6 6.6 0 0 1-3.356-.92l-.24-.144-2.494.654.666-2.433-.156-.251a6.56 6.56 0 0 1-1.007-3.505c0-3.626 2.957-6.584 6.591-6.584a6.56 6.56 0 0 1 4.66 1.931 6.56 6.56 0 0 1 1.928 4.66c-.004 3.639-2.961 6.592-6.592 6.592m3.615-4.934c-.197-.099-1.17-.578-1.353-.646-.182-.065-.315-.099-.445.099-.133.197-.513.646-.627.775-.114.133-.232.148-.43.05-.197-.1-.836-.308-1.592-.985-.59-.525-.985-1.175-1.103-1.372-.114-.198-.011-.304.088-.403.087-.088.197-.232.296-.346.1-.114.133-.198.198-.33.065-.134.034-.248-.015-.347-.05-.099-.445-1.076-.612-1.47-.16-.389-.323-.335-.445-.34-.114-.007-.247-.007-.38-.007a.73.73 0 0 0-.529.247c-.182.198-.691.677-.691 1.654s.71 1.916.81 2.049c.098.133 1.394 2.132 3.383 2.992.47.205.84.326 1.129.418.475.152.904.129 1.246.08.38-.058 1.171-.48 1.338-.943.164-.464.164-.86.114-.943-.049-.084-.182-.133-.38-.232"/></svg><b>WhatsApp</b></a></li>
-      <li><a class="marble" href="https://www.linkedin.com/in/joshkoppanalil" draggable="false"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M0 1.146C0 .513.526 0 1.175 0h13.65C15.474 0 16 .513 16 1.146v13.708c0 .633-.526 1.146-1.175 1.146H1.175C.526 16 0 15.487 0 14.854zm4.943 12.248V6.169H2.542v7.225zm-1.2-8.212c.837 0 1.358-.554 1.358-1.248-.015-.709-.52-1.248-1.342-1.248S2.4 3.226 2.4 3.934c0 .694.521 1.248 1.327 1.248zm4.908 8.212V9.359c0-.216.016-.432.08-.586.173-.431.568-.878 1.232-.878.869 0 1.216.662 1.216 1.634v3.865h2.401V9.25c0-2.22-1.184-3.252-2.764-3.252-1.274 0-1.845.7-2.165 1.193v.025h-.016l.016-.025V6.169h-2.4c.03.678 0 7.225 0 7.225z"/></svg><b>LinkedIn</b></a></li>
-      <li><a class="marble" href="https://github.com/joshkopp" draggable="false"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"/></svg><b>GitHub</b></a></li>
-      <li><a class="marble" href="mailto:josh@7josh.com" draggable="false"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M0 4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2zm2-1a1 1 0 0 0-1 1v.217l7 4.2 7-4.2V4a1 1 0 0 0-1-1zm13 2.383-4.708 2.825L15 11.105zm-.034 6.876-5.64-3.471L8 9.583l-1.326-.795-5.64 3.47A1 1 0 0 0 2 13h12a1 1 0 0 0 .966-.741M1 11.105l4.708-2.897L1 5.383z"/></svg><b>Email</b></a></li>
-      <li><a class="marble" href="https://joshkoppanalil.com/" draggable="false"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8m7.5-6.923c-.67.204-1.335.82-1.887 1.855q-.215.403-.395.872c.705.157 1.472.257 2.282.287zM4.249 3.539q.214-.577.481-1.078a7 7 0 0 1 .597-.933A7 7 0 0 0 3.051 3.05q.544.277 1.198.49zM3.509 7.5c.036-1.07.188-2.087.436-3.008a9 9 0 0 1-1.565-.667A6.96 6.96 0 0 0 1.018 7.5zm1.4-2.741a12.3 12.3 0 0 0-.4 2.741H7.5V5.091c-.91-.03-1.783-.145-2.591-.332M8.5 5.09V7.5h2.99a12.3 12.3 0 0 0-.399-2.741c-.808.187-1.681.301-2.591.332zM4.51 8.5c.035.987.176 1.914.399 2.741A13.6 13.6 0 0 1 7.5 10.91V8.5zm3.99 0v2.409c.91.03 1.783.145 2.591.332.223-.827.364-1.754.4-2.741zm-3.282 3.696q.18.469.395.872c.552 1.035 1.218 1.65 1.887 1.855V11.91c-.81.03-1.577.13-2.282.287zm.11 2.276a7 7 0 0 1-.598-.933 9 9 0 0 1-.481-1.079 8.4 8.4 0 0 0-1.198.49 7 7 0 0 0 2.276 1.522zm-1.383-2.964A13.4 13.4 0 0 1 3.508 8.5h-2.49a6.96 6.96 0 0 0 1.362 3.675c.47-.258.995-.482 1.565-.667m6.728 2.964a7 7 0 0 0 2.275-1.521 8.4 8.4 0 0 0-1.197-.49 9 9 0 0 1-.481 1.078 7 7 0 0 1-.597.933M8.5 11.909v3.014c.67-.204 1.335-.82 1.887-1.855q.216-.403.395-.872A12.6 12.6 0 0 0 8.5 11.91zm3.555-.401c.57.185 1.095.409 1.565.667A6.96 6.96 0 0 0 14.982 8.5h-2.49a13.4 13.4 0 0 1-.437 3.008M14.982 7.5a6.96 6.96 0 0 0-1.362-3.675c-.47.258-.995.482-1.565.667.248.92.4 1.938.437 3.008zM11.27 2.461q.266.502.482 1.078a8.4 8.4 0 0 0 1.196-.49 7 7 0 0 0-2.275-1.52c.218.283.418.597.597.932m-.488 1.343a8 8 0 0 0-.395-.872C9.835 1.897 9.17 1.282 8.5 1.077V4.09c.81-.03 1.577-.13 2.282-.287z"/></svg><b>Portfolio</b></a></li>
-      </ul></nav>
-      <footer class="foot"><small>© 2026 Josh Koppanalil</small><button class="again" type="button">put the glass back</button></footer>
-    </section>
-  </div>
+    <nav aria-label="Contact"><ul class="tree">
+      <li><a class="row" href="mailto:josh@7josh.com"><svg class="ic" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M0 4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2zm2-1a1 1 0 0 0-1 1v.217l7 4.2 7-4.2V4a1 1 0 0 0-1-1zm13 2.383-4.708 2.825L15 11.105zm-.034 6.876-5.64-3.471L8 9.583l-1.326-.795-5.64 3.47A1 1 0 0 0 2 13h12a1 1 0 0 0 .966-.741M1 11.105l4.708-2.897L1 5.383z"/></svg><b>Email</b> <span class="at">josh@7josh.com</span><svg class="ar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a></li>
+      <li><a class="row" href="https://www.linkedin.com/in/joshkoppanalil" target="_blank" rel="noopener me"><svg class="ic" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M0 1.146C0 .513.526 0 1.175 0h13.65C15.474 0 16 .513 16 1.146v13.708c0 .633-.526 1.146-1.175 1.146H1.175C.526 16 0 15.487 0 14.854zm4.943 12.248V6.169H2.542v7.225zm-1.2-8.212c.837 0 1.358-.554 1.358-1.248-.015-.709-.52-1.248-1.342-1.248S2.4 3.226 2.4 3.934c0 .694.521 1.248 1.327 1.248zm4.908 8.212V9.359c0-.216.016-.432.08-.586.173-.431.568-.878 1.232-.878.869 0 1.216.662 1.216 1.634v3.865h2.401V9.25c0-2.22-1.184-3.252-2.764-3.252-1.274 0-1.845.7-2.165 1.193v.025h-.016l.016-.025V6.169h-2.4c.03.678 0 7.225 0 7.225z"/></svg><b>LinkedIn</b> <span class="at">in/joshkoppanalil</span><svg class="ar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a></li>
+      <li><a class="row" href="https://github.com/joshkopp" target="_blank" rel="noopener me"><svg class="ic" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"/></svg><b>GitHub</b> <span class="at">joshkopp</span><svg class="ar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a></li>
+      <li><a class="row" href="https://wa.me/" data-n="92880247371" target="_blank" rel="noopener me"><svg class="ic" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M13.601 2.326A7.85 7.85 0 0 0 7.994 0C3.627 0 .068 3.558.064 7.926c0 1.399.366 2.76 1.057 3.965L0 16l4.204-1.102a7.9 7.9 0 0 0 3.79.965h.004c4.368 0 7.926-3.558 7.93-7.93A7.9 7.9 0 0 0 13.6 2.326zM7.994 14.521a6.6 6.6 0 0 1-3.356-.92l-.24-.144-2.494.654.666-2.433-.156-.251a6.56 6.56 0 0 1-1.007-3.505c0-3.626 2.957-6.584 6.591-6.584a6.56 6.56 0 0 1 4.66 1.931 6.56 6.56 0 0 1 1.928 4.66c-.004 3.639-2.961 6.592-6.592 6.592m3.615-4.934c-.197-.099-1.17-.578-1.353-.646-.182-.065-.315-.099-.445.099-.133.197-.513.646-.627.775-.114.133-.232.148-.43.05-.197-.1-.836-.308-1.592-.985-.59-.525-.985-1.175-1.103-1.372-.114-.198-.011-.304.088-.403.087-.088.197-.232.296-.346.1-.114.133-.198.198-.33.065-.134.034-.248-.015-.347-.05-.099-.445-1.076-.612-1.47-.16-.389-.323-.335-.445-.34-.114-.007-.247-.007-.38-.007a.73.73 0 0 0-.529.247c-.182.198-.691.677-.691 1.654s.71 1.916.81 2.049c.098.133 1.394 2.132 3.383 2.992.47.205.84.326 1.129.418.475.152.904.129 1.246.08.38-.058 1.171-.48 1.338-.943.164-.464.164-.86.114-.943-.049-.084-.182-.133-.38-.232"/></svg><b>WhatsApp</b> <span></span><svg class="ar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a></li>
+    </ul></nav>
+    <footer class="ft">
+      <span>© <span id="year">2026</span> Josh Koppanalil</span>
+      <a class="ul" href="#top">Back to the start</a>
+    </footer>
+  </section>
 </main>
-<script type="module" src="/glass/page.js?v=7" onerror="document.documentElement.className='flat'"></script>
 </body>
 </html>

@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>How Pincer V2 works | 7josh</title>
+<meta name="description" content="How two simulated drones keep a faster one from landing: 49 doors, the chance it gets past each of them, and reading a dodge before it happens. With results and what’s still missing.">
+<link rel="canonical" href="https://7josh.com/how/pincer/">
+<meta name="theme-color" content="#000000">
+<script>/* dark or light, shared with the home page and set before anything is drawn */
+(function(d){var m=document.querySelector('meta[name=theme-color]');window.neg7=function(on){d.classList.toggle('neg',on);m.content=on?'#ffffff':'#000000'};try{neg7(localStorage.getItem('j7-neg')==='1')}catch(e){}})(document.documentElement)</script>
+<link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://7josh.com/how/pincer/">
+<meta property="og:title" content="How Pincer V2 works">
+<meta property="og:site_name" content="7josh">
+<meta property="og:description" content="How two simulated drones keep a faster one from landing: 49 doors, the chance it gets past each of them, and reading a dodge before it happens. With results and what’s still missing.">
+<meta property="og:image" content="https://7josh.com/pincerv2/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script>window.goatcounter={path:function(p){return location.host+p}}</script>
+<script data-goatcounter="https://joshkopp.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+<link rel="preconnect" href="https://api.fontshare.com" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://api.fontshare.com/v2/css?f[]=tanker@400&f[]=switzer@400,500,600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Martian+Mono:wdth,wght@75..112.5,300..500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/how/how.css?v=1">
+</head>
+<body>
+<a class="skip" href="#text">Skip to the text</a>
+<div class="grain" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="logo" href="/" aria-label="7josh, home"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="22" cy="22" r="8.5" fill="#a9c6d8"/><path d="M36 22H80L56.5 63C50.5 73.4 40 89 23 80" fill="none" stroke="currentColor" stroke-width="12"/></svg></a>
+  <span class="where">Pincer V2</span>
+  <button class="flip" id="flip" type="button" aria-label="Switch between dark and light" title="Dark / light"><i aria-hidden="true"></i></button>
+</header>
+
+<main id="text">
+<div class="open">
+  <h1><span class="it">How</span> Pincer V2 <span class="it">works</span></h1>
+  <p class="lead">Two drones guard a landing spot from a third one that’s faster than both of them. It’s all a simulation in your browser: the drones have motors, weight and drag, and their cameras are late and sometimes wrong.</p>
+  <div class="acts"><a class="btn" href="/pincerv2/">Open the demo <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a><a class="src" href="https://github.com/joshkopp/7josh.com/tree/main/pincerv2">Source on GitHub</a></div>
+</div>
+
+<section aria-labelledby="s1">
+  <h2 id="s1">The problem</h2>
+  <div class="b">
+    <p>Red flies up to 55 m/s and wins if it gets within 7 m of the landing spot. The other two, A and B, fly up to 45 m/s. They win if one of them gets within 3 m of red, or if red’s battery runs out.</p>
+    <p>They can’t run it down, because it’s faster. They can’t copy its moves either: a camera shows the world a tenth of a second late, and a dodge copied that late ends about 3 m off. What helps them is that red has to come to the landing spot. So they try to be in the right place first.</p>
+  </div>
+</section>
+
+<section aria-labelledby="s2">
+  <h2 id="s2">Finding red</h2>
+  <div class="b">
+    <p>A picture only says in which direction red is and how many pixels wide it looks.</p>
+    <div class="eq" role="math" aria-label="distance equals f times 0.44 meters divided by w"><span>distance = <span class="fr"><span><i>f</i> · 0.44 m</span><span><i>w</i></span></span></span></div>
+    <dl class="sym"><dt><i>f</i></dt><dd>the camera’s focal length, in pixels</dd><dt><i>w</i></dt><dd>how many pixels wide red looks</dd><dt>0.44 m</dt><dd>how wide a normal drone is</dd></dl>
+    <p>But a red can be up to 18% bigger or smaller than normal, so that distance can be off. Each drone runs a Kalman filter with eleven states: position, velocity and acceleration in three directions, how big this red really is, and how much drag it has. Both cameras feed it, because two views from different sides can tell a small red nearby from a big one far away. The radio between A and B takes 50 to 80 ms and loses about one message in twelve. Late messages get slotted in where they belong.</p>
+  </div>
+</section>
+
+<section aria-labelledby="s3">
+  <h2 id="s3">When could red be in?</h2>
+  <div class="b">
+    <p>I put 49 “doors” on a dome around the landing spot. For each one, A and B work out the first moment <i class="m">T</i> red could be there if it used everything its motors have. It’s the smallest <i class="m">T</i> where</p>
+    <div class="eq" role="math" aria-label="one half times T minus L, squared, is at least the square root of q along over A along squared plus q across over A across squared"><span>½ (<i>T</i> − <i>L</i>)<sup>2</sup> ≥ √<span class="rt">(<i>q</i><sub>∥</sub> / <i>A</i><sub>∥</sub>)<sup>2</sup> + (<i>q</i><sub>⊥</sub> / <i>A</i><sub>⊥</sub>)<sup>2</sup></span></span></div>
+    <div class="eq" role="math" aria-label="q equals d minus p minus v T minus a times h of T"><span><b>q</b> = <b>d</b> − <b>p</b> − <b>v</b><i>T</i> − <b>a</b> <i>h</i>(<i>T</i>)</span></div>
+    <dl class="sym"><dt><b>d</b>, <b>p</b>, <b>v</b>, <b>a</b></dt><dd>the door, and red’s position, velocity and acceleration as last seen</dd><dt><b>q</b></dt><dd>how far red would still be from the door if it only carried on. ∥ is the part along its flight, ⊥ the part across it</dd><dt><i>A</i><sub>∥</sub>, <i>A</i><sub>⊥</sub></dt><dd>the hardest it can push along and across its flight at this speed, from the drone model</dd><dt><i>L</i></dt><dd>0.15 s, the time it needs to turn its push around</dd><dt><i>h</i>(<i>T</i>)</dt><dd>how much its present acceleration still adds while it fades out over <i>L</i></dd></dl>
+    <p>Doors red can’t reach within 6 s drop out, and so do the ones it would only cross on its way back out.</p>
+    <figure>
+      <div class="plate plain"><svg viewBox="0 0 640 306" role="img" aria-labelledby="f1t">
+<title id="f1t">The landing spot from above, with red coming in from the right, A and B in between, and lines from red to the 21 doors it can still reach.</title>
+<circle class="l2" cx="108" cy="142" r="86.8"/><circle class="faint" cx="153.7" cy="64.2" r="2.4"/><circle class="faint" cx="124.3" cy="53.3" r="2.4"/><circle class="faint" cx="93" cy="53.1" r="2.4"/><circle class="faint" cx="63.5" cy="63.6" r="2.4"/><circle class="faint" cx="39.3" cy="83.5" r="2.4"/><circle class="faint" cx="23.5" cy="110.5" r="2.4"/><circle class="faint" cx="17.8" cy="141.3" r="2.4"/><circle class="faint" cx="23" cy="172.2" r="2.4"/><circle class="faint" cx="38.5" cy="199.5" r="2.4"/><circle class="faint" cx="62.3" cy="219.8" r="2.4"/><circle class="faint" cx="91.7" cy="230.7" r="2.4"/><circle class="faint" cx="128.1" cy="63.9" r="2.4"/><circle class="faint" cx="94.6" cy="62.5" r="2.4"/><circle class="faint" cx="63.4" cy="74.8" r="2.4"/><circle class="faint" cx="39.9" cy="98.8" r="2.4"/><circle class="faint" cx="28.2" cy="130.2" r="2.4"/><circle class="faint" cx="30.3" cy="163.7" r="2.4"/><circle class="faint" cx="45.8" cy="193.4" r="2.4"/><circle class="faint" cx="72.1" cy="214.2" r="2.4"/><circle class="faint" cx="109.3" cy="83.8" r="2.4"/><circle class="faint" cx="77.7" cy="92.3" r="2.4"/><circle class="faint" cx="55.6" cy="116.6" r="2.4"/><circle class="faint" cx="50.2" cy="148.9" r="2.4"/><circle class="faint" cx="63.2" cy="179.1" r="2.4"/><circle class="faint" cx="90.3" cy="197.4" r="2.4"/><circle class="faint" cx="114.2" cy="117.8" r="2.4"/><circle class="faint" cx="86.9" cy="128.6" r="2.4"/><circle class="faint" cx="88.8" cy="157.9" r="2.4"/><path class="ray dash" d="M600.3 142C596.5 147.8 593.5 154.4 588.7 159.4C581.9 166.6 574.1 172.7 565.9 178.2C557.8 183.6 549.1 188.2 540.1 191.9C530.8 195.6 521.3 200.6 511.3 200.4C467.7 199.2 423.8 195.7 380.9 187.5C359.2 183.3 339.4 172.4 319.2 163.7C303.2 156.8 287.8 148.8 272.3 140.8C260.4 134.6 248.7 127.9 237.1 121.3C227.2 115.6 217.5 109.7 207.8 103.7C197.6 97.5 187.6 90.9 177.5 84.5"/><path class="ray" d="M600.3 142C596.4 147.8 593.4 154.4 588.6 159.5C581.3 167.2 573 173.8 564.4 180C555.1 186.6 545.3 192.4 535.2 197.5C524.2 203.1 513.2 209 501.2 212.1C461.8 222.2 422 231.1 381.7 237C356.5 240.7 330.9 240.4 305.4 241C285.6 241.5 265.9 240.8 246.1 240.2C231 239.8 215.8 238.8 200.7 237.9C188 237 175.4 236 162.7 234.9C149.4 233.7 136.2 232.2 123 230.9"/><path class="ray" d="M600.3 142C596.4 147.8 593.5 154.4 588.6 159.5C581.3 167.1 573 173.7 564.4 179.8C555.1 186.2 545.3 191.9 535.2 196.8C524.2 202.2 513.1 207.6 501.2 210.6C468.6 218.8 435.7 225.9 402.4 230.3C378.1 233.6 353.5 233.3 329 233.6C309.9 233.9 290.8 232.9 271.8 232C257.1 231.3 242.5 230.1 227.9 228.9C215.6 227.8 203.3 226.6 191 225.2C178.2 223.7 165.3 222 152.5 220.4"/><path class="ray" d="M600.3 142C596.4 147.8 593.5 154.4 588.6 159.5C581.4 167 573.2 173.5 564.6 179.4C555.6 185.6 546 191 536.1 195.7C525.4 200.7 514.5 205.7 503 208.3C473.3 214.9 443.3 220.3 413 223.2C389.9 225.3 366.6 223.9 343.5 223.1C325.3 222.4 307.3 220.5 289.3 218.6C275.4 217.1 261.6 215.1 247.8 213.1C236.2 211.4 224.6 209.4 213 207.4C200.8 205.2 188.8 202.8 176.7 200.5"/><path class="ray" d="M600.3 142C596.4 147.8 593.5 154.4 588.6 159.4C581.6 166.8 573.5 173.2 565 179C556.3 184.9 546.9 190 537.3 194.3C527.1 198.9 516.6 203.6 505.5 205.5C475.7 210.6 445.6 214.4 415.3 215.2C393.3 215.8 371.3 212.5 349.3 209.9C332.2 207.8 315.2 204.4 298.2 201C285.1 198.4 272.2 195.3 259.2 192.1C248.3 189.5 237.4 186.5 226.5 183.5C215.1 180.3 203.9 176.8 192.5 173.5"/><path class="ray dash" d="M600.3 142C596.4 147.8 593.5 154.4 588.7 159.4C581.7 166.7 573.7 173 565.4 178.6C557 184.3 548 189.2 538.6 193.2C528.9 197.4 518.9 202 508.3 203.1C475.4 206.5 442.1 208.3 409.1 206.6C387.7 205.5 366.8 199.6 346 194.8C329.6 191 313.6 185.9 297.5 180.9C285.2 177 273 172.5 260.8 168.1C250.5 164.3 240.2 160.3 230 156.1C219.4 151.8 208.8 147.1 198.2 142.7"/><path class="ray dash" d="M600.3 142C596.4 147.8 593.5 154.4 588.7 159.4C581.8 166.6 573.9 172.8 565.6 178.3C557.4 183.8 548.5 188.4 539.3 192.2C529.7 196 520 200.6 509.7 201C473 202.2 436.1 201.5 399.7 196.8C378.3 194.1 358 185.6 337.5 178.8C321.4 173.4 305.7 166.6 290 160C277.8 154.9 265.9 149.2 254 143.5C243.9 138.7 233.9 133.6 224 128.5C213.6 123 203.3 117.3 193 111.8"/><path class="ray dash" d="M600.3 142C596.5 147.8 593.5 154.4 588.7 159.4C581.9 166.6 574 172.8 565.8 178.2C557.6 183.7 548.9 188.3 539.8 192C530.4 195.7 520.8 200.9 510.7 200.5C463.2 198.7 415.6 194.4 369 185.3C346.5 180.9 326 169.4 305 160.3C288.5 153.1 272.5 144.8 256.5 136.5C244.1 130.2 232 123.3 219.9 116.4C209.7 110.6 199.6 104.6 189.5 98.5C179 92 168.6 85.4 158.1 78.8"/><path class="ray" d="M600.3 142C596.4 147.8 593.5 154.4 588.6 159.5C581.3 167.1 572.9 173.8 564.3 179.9C555 186.4 545.1 192.2 535 197.2C523.9 202.7 512.7 208.6 500.7 211.4C457.8 221.4 414.4 230 370.7 235.4C344.7 238.7 318.4 237.5 292.2 237.4C271.8 237.4 251.5 236.2 231.1 235.1C215.6 234.3 200 232.9 184.5 231.5C171.4 230.4 158.4 229 145.4 227.6C131.8 226 118.2 224.2 104.6 222.6"/><path class="ray" d="M600.3 142C596.4 147.8 593.5 154.4 588.6 159.5C581.4 167.1 573 173.7 564.4 179.8C555.3 186.2 545.5 191.8 535.5 196.8C524.6 202.1 513.6 207.8 501.7 210.6C464.9 219.3 427.7 226.8 390.1 231.3C365.5 234.3 340.5 233.3 315.7 233.2C296.4 233.1 277.1 231.8 257.8 230.5C243 229.6 228.3 228.1 213.6 226.6C201.2 225.4 188.8 223.9 176.4 222.4C163.5 220.7 150.6 218.8 137.7 217"/><path class="ray" d="M600.3 142C596.4 147.8 593.5 154.4 588.6 159.5C581.5 167 573.2 173.5 564.7 179.4C555.7 185.6 546.2 191.1 536.3 195.8C525.8 200.8 515 206 503.6 208.4C470.5 215.5 437 221.2 403.4 224.1C380 226.1 356.5 224.2 333.2 223C314.9 222.1 296.8 219.9 278.6 217.8C264.7 216.2 250.8 214 237 211.8C225.3 210 213.6 207.9 202 205.7C189.9 203.5 177.7 200.9 165.6 198.4"/><path class="ray" d="M600.3 142C596.4 147.8 593.5 154.4 588.6 159.4C581.6 166.8 573.4 173.2 564.9 179C556.1 184.9 546.7 190 537 194.2C526.7 198.8 516.1 203.5 505 205.3C473.9 210.3 442.5 213.9 411.1 214.5C388.6 214.9 366.1 211.2 343.8 208.3C326.2 206.1 308.9 202.4 291.6 198.9C278.2 196.2 265 192.9 251.7 189.6C240.6 186.8 229.4 183.7 218.3 180.5C206.7 177.2 195.2 173.6 183.6 170.1"/><path class="ray dash" d="M600.3 142C596.4 147.8 593.5 154.4 588.7 159.4C581.7 166.7 573.7 173 565.3 178.6C556.9 184.2 547.8 189.1 538.4 193C528.5 197.1 518.5 201.8 507.8 202.7C473.3 205.8 438.4 207.2 403.9 204.9C382 203.5 360.7 197.1 339.5 191.9C322.8 187.8 306.4 182.4 290 177.1C277.4 172.9 264.9 168.3 252.4 163.6C241.9 159.6 231.5 155.4 221.1 151C210.1 146.5 199.4 141.6 188.5 137"/><path class="ray dash" d="M600.3 142C596.4 147.8 593.5 154.4 588.7 159.4C581.8 166.6 573.9 172.8 565.7 178.4C557.5 183.9 548.6 188.5 539.5 192.3C530 196.2 520.3 201.1 510.1 201.3C469.3 201.9 428.2 200.5 387.8 194.8C366.1 191.7 345.6 182.3 324.9 174.9C308.6 169.1 292.8 162 277 155C264.8 149.5 252.8 143.6 240.8 137.6C230.7 132.6 220.6 127.3 210.7 122C200.2 116.3 189.9 110.4 179.5 104.7"/><path class="ray dash" d="M600.3 142C596.4 147.8 593.5 154.4 588.7 159.4C581.8 166.6 573.9 172.9 565.6 178.5C557.3 184 548.4 188.8 539.2 192.6C529.6 196.6 519.9 202 509.5 201.9C459.9 201.5 410.2 198.8 361.2 191.2C338 187.6 316.4 177 294.4 168.7C277.2 162.2 260.4 154.6 243.7 147C230.7 141.2 218 134.9 205.4 128.5C194.7 123.2 184.1 117.6 173.5 112C162.5 106 151.6 99.8 140.6 93.8"/><path class="ray" d="M600.3 142C596.4 147.8 593.5 154.4 588.6 159.5C581.4 167 573.2 173.6 564.6 179.5C555.6 185.8 546.1 191.4 536.2 196.1C525.5 201.3 514.8 207 503.2 209.2C460.6 217.5 417.7 224.2 374.5 227.5C349.7 229.4 324.7 226.5 299.9 224.9C280.6 223.6 261.4 221.2 242.2 218.8C227.5 217 212.9 214.6 198.2 212.3C185.9 210.3 173.7 208.1 161.4 205.8C148.6 203.4 135.9 200.7 123.1 198.2"/><path class="ray" d="M600.3 142C596.4 147.8 593.5 154.4 588.6 159.5C581.5 166.9 573.3 173.4 564.8 179.2C555.8 185.3 546.3 190.6 536.5 195.1C526 199.9 515.3 205.1 503.9 207.1C466.8 213.4 429.4 218.3 391.9 219.9C368.1 220.9 344.3 217.4 320.6 214.9C302 213 283.7 209.8 265.3 206.7C251.2 204.3 237.2 201.4 223.2 198.5C211.3 196 199.6 193.2 187.8 190.4C175.5 187.5 163.3 184.2 151.1 181.1"/><path class="ray dash" d="M600.3 142C596.4 147.8 593.5 154.4 588.7 159.4C581.6 166.8 573.6 173.2 565.1 178.9C556.5 184.7 547.3 189.7 537.8 193.9C527.7 198.3 517.4 203.3 506.5 204.5C468.6 208.9 430.4 211.5 392.2 210.6C369.4 210 347 204.2 324.5 199.8C307 196.4 289.7 191.7 272.4 187C259.1 183.4 246 179.3 232.9 175.2C221.8 171.7 210.7 168 199.8 164.1C188.2 160.1 176.8 155.8 165.4 151.6"/><path class="ray dash" d="M600.3 142C596.4 147.8 593.5 154.4 588.7 159.4C581.7 166.7 573.7 173 565.4 178.5C556.9 184.1 547.8 188.9 538.4 192.8C528.6 196.9 518.6 201.8 507.9 202.3C466.5 204.2 424.8 204.1 383.6 199.9C360.7 197.5 338.9 189.3 316.9 182.7C299.6 177.6 282.7 171.2 265.9 164.9C252.8 160 240 154.6 227.2 149.2C216.3 144.7 205.6 139.8 194.9 134.9C183.7 129.8 172.6 124.3 161.5 119.1"/><path class="ray dash" d="M600.3 142C596.4 147.8 593.5 154.4 588.6 159.5C581.5 166.9 573.3 173.4 564.8 179.2C555.9 185.2 546.5 190.4 536.7 194.9C526.2 199.6 515.7 205.1 504.3 206.6C458.4 212.5 412.1 216.6 365.9 216.9C341 217.1 316.3 211.6 291.7 207.8C272.6 204.9 253.6 200.7 234.6 196.6C220.1 193.5 205.6 189.8 191.2 186.2C179.1 183.1 167 179.7 154.9 176.3C142.3 172.8 129.8 168.9 117.2 165.2"/><path class="ray dash" d="M600.3 142C596.4 147.8 593.5 154.4 588.7 159.4C581.6 166.8 573.6 173.2 565.1 178.9C556.5 184.7 547.3 189.8 537.8 194C527.7 198.4 517.5 203.8 506.5 204.7C460.6 208.6 414.4 210.5 368.4 208.2C344.4 207.1 321.1 199.9 297.8 194.5C279.6 190.3 261.6 184.9 243.7 179.6C229.9 175.5 216.3 171 202.7 166.3C191.2 162.4 179.8 158.3 168.4 154.1C156.5 149.7 144.7 145 132.9 140.4"/><rect class="dot" x="172.5" y="79.5" width="10" height="10"/><circle class="fill" cx="123" cy="230.9" r="5.5"/><circle class="fill" cx="152.5" cy="220.4" r="5.5"/><circle class="fill" cx="176.7" cy="200.5" r="5.5"/><circle class="fill" cx="192.5" cy="173.5" r="5.5"/><rect class="dot" x="193.2" y="137.7" width="10" height="10"/><rect class="dot" x="188" y="106.8" width="10" height="10"/><rect class="dot" x="153.1" y="73.8" width="10" height="10"/><circle class="fill" cx="104.6" cy="222.6" r="5.5"/><circle class="fill" cx="137.7" cy="217" r="5.5"/><circle class="fill" cx="165.6" cy="198.4" r="5.5"/><circle class="fill" cx="183.6" cy="170.1" r="5.5"/><rect class="dot" x="183.5" y="132" width="10" height="10"/><rect class="dot" x="174.5" y="99.7" width="10" height="10"/><rect class="dot" x="135.6" y="88.8" width="10" height="10"/><circle class="fill" cx="123.1" cy="198.2" r="5.5"/><circle class="fill" cx="151.1" cy="181.1" r="5.5"/><rect class="dot" x="160.4" y="146.6" width="10" height="10"/><rect class="dot" x="156.5" y="114.1" width="10" height="10"/><rect class="dot" x="112.2" y="160.2" width="10" height="10"/><rect class="dot" x="127.9" y="135.4" width="10" height="10"/><g class="who solid"><circle cx="185.6" cy="280.6" r="15"/><text x="185.6" y="280.6">A</text></g><g class="who hollow"><circle cx="287.7" cy="114.1" r="15"/><text x="287.7" y="114.1">B</text></g><path class="fill" d="M589.3 142l19 -11v22z"/><text class="t" x="596.3" y="120" text-anchor="middle">Red</text><text class="t" x="108" y="39.2" text-anchor="middle">7 m ring</text><path class="l2" d="M486 276v8h124v-8"/><text class="t" x="548" y="266" text-anchor="middle">10 m</text>
+</svg></div>
+      <figcaption>A real moment from the simulation, seen from above. Red is 42 m away and could be in within 0.73 s. This way it can still reach 21 of the 49 doors. A <span class="key" aria-hidden="true"></span> has the better chance at 10 of them and B <span class="key sq" aria-hidden="true"></span> at 11. The small gray dots are the other doors.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section aria-labelledby="s4">
+  <h2 id="s4">Who gets there first?</h2>
+  <div class="b">
+    <p>Now A asks about each door: if I push one way for a tenth of a second, and only then find out that it’s this door, could I still get within 3 m of red in time? What’s left over is the spare distance.</p>
+    <div class="eq" role="math" aria-label="spare equals 3 meters plus one half A times s minus l squared, minus the distance between x and p prime plus v prime s"><span>spare = 3 m + ½ <i>A</i> (<i>s</i> − <i>l</i>)<sup>2</sup> − | <b>x</b> − <b>p</b>′ − <b>v</b>′<i>s</i> |</span></div>
+    <div class="eq" role="math" aria-label="P past A equals 1 over 1 plus e to the 1.7 times spare minus 0.3 meters over sigma, with sigma equal to 0.45 meters plus 1.2 meters per second times t"><span><i>P</i>(past A) = <span class="fr"><span>1</span><span>1 + <i>e</i><sup> 1.7 (spare − 0.3 m) / <i>σ</i></sup></span></span></span><span>with <i>σ</i> = 0.45 m + 1.2 m/s · <i>t</i></span></div>
+    <dl class="sym"><dt><b>x</b></dt><dd>where red would be at time <i>t</i> on its way to this door. They check ten such moments and keep the best one</dd><dt><b>p</b>′, <b>v</b>′</dt><dd>A’s position and velocity after that first 0.1 s</dd><dt><i>s</i></dt><dd>the time left after it, <i>t</i> − 0.1 s</dd><dt><i>l</i></dt><dd>0.05 to 0.35 s for leaning over, because a drone has to lean before it goes anywhere</dd><dt><i>A</i></dt><dd>78 m/s², the push they count on. Over longer times their top speed limits it too</dd><dt><i>σ</i></dt><dd>how unsure they are, which grows the further ahead they look</dd></dl>
+    <figure>
+      <div class="plate plain"><svg viewBox="36 14 556 308" role="img" aria-labelledby="f2t">
+<title id="f2t">A on the left, the circle it can reach half a second from now, and red's position at that moment inside it. The gap from red to the edge of the circle is the spare distance.</title>
+<circle class="reach" cx="270" cy="168" r="135.9"/><circle class="l1 dash" cx="270" cy="168" r="60.9"/><path class="l2" d="M70 168H258"/><path class="fill" d="M267 168l-13 -6v12z"/><path class="l1 dash" d="M270 168L345 121.1"/><path class="l3" d="M345 121.1L385.3 96"/><path class="l2" d="M381.6 90L389 101.9"/><path class="ray" d="M572 34C530 52 500 62 345 121.1S235 176 195 236"/><path class="fill" d="M334 123.1l19 -13v22z"/><rect class="dot" x="190" y="231" width="10" height="10"/><g class="who solid"><circle cx="70" cy="168" r="15"/><text x="70" y="168">A</text></g><circle class="fill" cx="270" cy="168" r="3.5"/><g class="n"><circle cx="70" cy="213" r="13"/><text x="70" y="213">1</text></g><g class="n"><circle cx="110" cy="142" r="13"/><text x="110" y="142">2</text></g><g class="n"><circle cx="270" cy="228.9" r="13"/><text x="270" y="228.9">3</text></g><g class="n"><circle cx="210" cy="290.3" r="13"/><text x="210" y="290.3">4</text></g><g class="n"><circle cx="347" cy="89.1" r="13"/><text x="347" y="89.1">5</text></g><g class="n"><circle cx="387.1" cy="134.5" r="13"/><text x="387.1" y="134.5">6</text></g>
+</svg></div>
+      <figcaption>An example, drawn to scale for <i class="m">t</i> = 0.5 s. There’s 1.9 m to spare, so the chance that red gets past A here is 7%.
+        <ol><li>A after pushing one way for 0.1 s</li><li>coasting for the other 0.4 s</li><li>what it can still change by pushing hard now, 2.4 m</li><li>the same plus the 3 m its net reaches</li><li>red at that moment, on its way to the door (the small square)</li><li>the spare distance</li></ol></figcaption>
+    </figure>
+  </div>
+</section>
+
+<section aria-labelledby="s5">
+  <h2 id="s5">Shutting the doors</h2>
+  <div class="b">
+    <p>Red has to get past both of them, so the two chances get multiplied. Doors it can reach sooner count more.</p>
+    <div class="eq" role="math" aria-label="open equals the sum over all doors of weight times P past A times P past B, with weights proportional to e to the minus T"><span>open = ∑<sub>doors</sub> <i>w</i> · <i>P</i>(past A) · <i>P</i>(past B)</span><span>with <i>w</i> ∝ <i>e</i><sup>−<i>T</i> / 1 s</sup></span></div>
+    <p>Once red could be in within 0.8 s, each drone tries 36 pushes of its own with 36 of its partner’s, then a finer set around the best pair, and takes the pair that leaves the least open. Small extra terms keep them from hitting each other or the ground. Both do the same sum with nearly the same numbers, so neither has to be in charge. By then it’s redone 60 times a second, and 30 times when red is further out.</p>
+    <p>Before that, they wait on either side of the line red is coming in on, or come out to meet it if it’s slow. Once red is within 28 m, each one also looks for a push that would catch it right there. It takes that push only if less than 10% would be open afterwards, so it doesn’t get lured away.</p>
+  </div>
+</section>
+
+<section aria-labelledby="s6">
+  <h2 id="s6">Reading a dodge early</h2>
+  <div class="b">
+    <p>A quadcopter can only push along its own up, so it has to lean before it can turn. Up close, each drone keeps up to 24 guesses about where red wants to go. It flies every guess forward with a model of the drone and compares how it would lean with how red leans in the picture.</p>
+    <div class="eq" role="math" aria-label="w becomes w times e to the minus 1 minus cosine theta over phi squared"><span><i>w</i> ← <i>w</i> · <i>e</i><sup> −(1 − cos <i>θ</i>) / <i>φ</i><span class="sq2">2</span></sup></span></div>
+    <dl class="sym"><dt><i>w</i></dt><dd>how likely a guess is</dd><dt><i>θ</i></dt><dd>the angle between the lean it predicts and the lean they saw</dd><dt><i>φ</i></dt><dd>about 15° up close, and more when red is only a few pixels wide</dd></dl>
+    <p>Red reacts a quarter of a second late and the cameras only a tenth. So whatever red is about to react to, A and B have already seen. Twelve of the guesses are flown on for 1.2 s, using habits learned from 6,423 changes of direction seen through A’s camera. These futures get 30% of the weight in the sum above.</p>
+  </div>
+</section>
+
+<section aria-labelledby="s7">
+  <h2 id="s7">Results</h2>
+  <div class="b">
+    <p>I compared it with my first Pincer, which doesn’t guard doors or read the lean. Both get the same reds in the same twelve skies, five minutes each, with A and B at 45 m/s.</p>
+    <div class="scroll" role="region" aria-label="Results">
+      <table class="num">
+        <caption><span>Share of reds that got in, ± standard error</span></caption>
+        <thead><tr><th scope="col">Red’s top speed</th><th scope="col">First Pincer</th><th scope="col">Pincer V2</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">35 m/s</th><td>0.3 ± 0.3%</td><td>0.4 ± 0.4%</td></tr>
+          <tr><th scope="row">45 m/s</th><td>38.3 ± 3.1%</td><td><strong>0 of 285</strong></td></tr>
+          <tr><th scope="row">50 m/s</th><td>42.0 ± 3.1%</td><td><strong>0 of 291</strong></td></tr>
+          <tr><th scope="row">55 m/s</th><td>39.7 ± 3.1%</td><td><strong>0 of 299</strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="scroll cmd" role="region" aria-label="Command"><pre><code>node pincerv2/race.mjs</code></pre></div>
+    <p>Working together matters. When each of them flies on its own, 6.4% of the 55 m/s reds get past V2. I also sent in 1,680 reds of fourteen nastier kinds, some of which know where A and B are and think two moves ahead. Two of them got in.</p>
+    <p>A and B can’t peek at the truth. <code>node pincerv2/cheat-test.mjs</code> secretly moves a red that neither camera can see, and checks that both of them still do exactly the same thing.</p>
+  </div>
+</section>
+
+<section aria-labelledby="s8">
+  <h2 id="s8">What doesn’t work yet</h2>
+  <div class="b">
+    <ul>
+      <li>Several reds at once. With three up, 9.7 ± 1.0% get in, and with six 27.5 ± 1.2%. Two cameras can’t watch everybody.</li>
+      <li>It’s easier than outside. There’s no wind and nothing to hide behind, the net always works within 3 m, and GPS is good to a few centimeters because there’s a base station. They’re also told when a red takes off, lands or runs out of battery.</li>
+      <li>Multiplying the two chances treats A’s and B’s mistakes as independent. They aren’t quite, because both of them watch the same red.</li>
+      <li>One number in the physics is a guess. Nobody publishes how much air a racing drone catches, so I set it to 140 cm², which gives red the top speed real ones have.</li>
+      <li>The parts aren’t new. There are papers on guarding a target, on covering ground as a team and on guessing an opponent’s plan. I haven’t found one that puts them together like this, which doesn’t prove there is none.</li>
+    </ul>
+  </div>
+</section>
+
+<div class="end">
+  <div class="acts"><a class="btn" href="/pincerv2/">Open the demo <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a><a class="src" href="https://github.com/joshkopp/7josh.com/tree/main/pincerv2">Source on GitHub</a></div>
+  <nav class="more" aria-label="The other two projects">
+    <a href="/how/spacion/"><span class="it">How</span> Spacion <span class="it">works</span></a>
+    <a href="/how/beam/"><span class="it">How</span> Beam <span class="it">works</span></a>
+  </nav>
+</div>
+</main>
+<script>
+(function(){var d=document.documentElement,b=document.getElementById('flip'),say=function(){b.setAttribute('aria-pressed',d.classList.contains('neg'))};say();
+b.onclick=function(){var on=!d.classList.contains('neg');neg7(on);say();try{localStorage.setItem('j7-neg',on?'1':'0')}catch(e){}};
+/* back from a page where it was switched */
+addEventListener('pageshow',function(e){if(e.persisted)try{neg7(localStorage.getItem('j7-neg')==='1');say()}catch(_){}});
+/* boxes that scroll sideways can be reached with the keyboard, the others don't get in the way */
+var S=document.querySelectorAll('.eq,.scroll'),fit=function(){for(var i=0;i<S.length;i++)if(S[i].scrollWidth>S[i].clientWidth+1)S[i].tabIndex=0;else S[i].removeAttribute('tabindex')};fit();addEventListener('resize',fit);addEventListener('load',fit)})()
+</script>
+</body>
+</html>

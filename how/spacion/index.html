@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>How Spacion works | 7josh</title>
+<meta name="description" content="How nine simulated sensors become one picture of the sky: one format for every reading, matching by probability, a Kalman filter per object, and what happens when sensors get knocked.">
+<link rel="canonical" href="https://7josh.com/how/spacion/">
+<meta name="theme-color" content="#000000">
+<script>/* dark or light, shared with the home page and set before anything is drawn */
+(function(d){var m=document.querySelector('meta[name=theme-color]');window.neg7=function(on){d.classList.toggle('neg',on);m.content=on?'#ffffff':'#000000'};try{neg7(localStorage.getItem('j7-neg')==='1')}catch(e){}})(document.documentElement)</script>
+<link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://7josh.com/how/spacion/">
+<meta property="og:title" content="How Spacion works">
+<meta property="og:site_name" content="7josh">
+<meta property="og:description" content="How nine simulated sensors become one picture of the sky: one format for every reading, matching by probability, a Kalman filter per object, and what happens when sensors get knocked.">
+<meta property="og:image" content="https://7josh.com/spacion/og.jpg?v=2">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script>window.goatcounter={path:function(p){return location.host+p}}</script>
+<script data-goatcounter="https://joshkopp.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+<link rel="preconnect" href="https://api.fontshare.com" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://api.fontshare.com/v2/css?f[]=tanker@400&f[]=switzer@400,500,600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Martian+Mono:wdth,wght@75..112.5,300..500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/how/how.css?v=1">
+</head>
+<body>
+<a class="skip" href="#text">Skip to the text</a>
+<div class="grain" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="logo" href="/" aria-label="7josh, home"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="22" cy="22" r="8.5" fill="#a9c6d8"/><path d="M36 22H80L56.5 63C50.5 73.4 40 89 23 80" fill="none" stroke="currentColor" stroke-width="12"/></svg></a>
+  <span class="where">Spacion</span>
+  <button class="flip" id="flip" type="button" aria-label="Switch between dark and light" title="Dark / light"><i aria-hidden="true"></i></button>
+</header>
+
+<main id="text">
+<div class="open">
+  <h1><span class="it">How</span> Spacion <span class="it">works</span></h1>
+  <p class="lead">Nine sensors watch the same sky, and one program works out what’s really up there. The sky, the drones and the sensors are all simulated, so every answer can be checked against the truth.</p>
+  <div class="acts"><a class="btn" href="/spacion/">Open the demo <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a><a class="src" href="https://github.com/joshkopp/7josh.com/tree/main/spacion">Source on GitHub</a></div>
+</div>
+
+<section aria-labelledby="s1">
+  <h2 id="s1">The problem</h2>
+  <div class="b">
+    <p>A camera drone is 40 cm across. On a 4K camera 200 m away that’s about 6 pixels, and on radar it’s as small as a gull. Every sensor also gets fooled in its own way. Radar loses a drone that hovers. Sun glare blinds the cameras. Signals bounce off buildings, so the radio finder points the wrong way. Remote ID, where a drone broadcasts its own GPS position, can be faked.</p>
+    <p>Five of the nine only know a direction and not a distance. And everything arrives late, by a different amount for each sensor.</p>
+  </div>
+</section>
+
+<section aria-labelledby="s2">
+  <h2 id="s2">One format for all</h2>
+  <div class="b">
+    <p>Each sensor has a small adapter that turns its own output into the same kind of observation. After that, nothing in the engine knows what kind of sensor it was. A new sensor needs an adapter and nothing else.</p>
+    <div class="scroll" role="region" aria-label="What an observation holds">
+      <table>
+        <thead><tr><th scope="col">Field</th><th scope="col">What’s in it</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Direction</th><td>as the sensor sees it</td></tr>
+          <tr><th scope="row">Range</th><td>in meters, or empty. No sensor makes one up</td></tr>
+          <tr><th scope="row">Closing speed</th><td>only radar has it</td></tr>
+          <tr><th scope="row">Uncertainty</th><td>a standard deviation for each of these</td></tr>
+          <tr><th scope="row">Looks</th><td>above zero for a drone, below for a bird, in log odds</td></tr>
+          <tr><th scope="row">Captured at</th><td>when it was measured, not when it arrived</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Late readings wait in a queue and run in the order they were captured. The wait is 1.4 times the slowest sensor’s usual delay plus 0.05 s, so about 0.3 s with radar on. Everything on screen is carried forward to the present, and its error bars grow to match.</p>
+  </div>
+</section>
+
+<section aria-labelledby="s3">
+  <h2 id="s3">Whose reading is it?</h2>
+  <div class="b">
+    <p>Every object is a Kalman filter with six states, its position and velocity. For each reading and each object, the filter says what that sensor should have seen. The difference <b class="m">y</b> is two angles, plus range and closing speed if the sensor measures them.</p>
+    <div class="eq" role="math" aria-label="d squared equals y transposed S inverse y, with S equal to H P H transposed plus R"><span><i>d</i><sup>2</sup> = <b>y</b><sup>T</sup> <b>S</b><sup>−1</sup> <b>y</b></span><span>with <b>S</b> = <b>H P H</b><sup>T</sup> + <b>R</b></span></div>
+    <dl class="sym"><dt><b>P</b></dt><dd>how unsure the filter is about the object</dd><dt><b>H</b></dt><dd>how the reading depends on the object’s position and velocity</dd><dt><b>R</b></dt><dd>how unsure the reading is, including how well I know where the sensor stands and points</dd></dl>
+    <p>A pair is only possible if <i class="m">d</i><sup>2</sup> is under a gate: 13.8, 16.3 or 18.5 for two, three or four numbers. If the error bars are right, 99.9% of true pairs pass. Then every pair that’s left gets a share <i class="m">β</i>.</p>
+    <div class="eq" role="math" aria-label="beta i j equals w i j over the sum of w over all readings for object i, plus the sum of w over all objects for reading j, minus w i j, plus lambda. w i j equals P D times the normal density of y with covariance S"><span><i>β</i><sub><i>ij</i></sub> = <span class="fr"><span><i>w</i><sub><i>ij</i></sub></span><span>∑<sub><i>k</i></sub> <i>w</i><sub><i>ik</i></sub> + ∑<sub><i>k</i></sub> <i>w</i><sub><i>kj</i></sub> − <i>w</i><sub><i>ij</i></sub> + <i>λ</i></span></span></span><span>with <i>w</i><sub><i>ij</i></sub> = <i>P</i><sub>D</sub> · <i>N</i>(<b>y</b>; 0, <b>S</b>)</span></div>
+    <dl class="sym"><dt><i>i</i>, <i>j</i></dt><dd>the object and the reading</dd><dt><i>P</i><sub>D</sub></dt><dd>the chance that this sensor reports an object it could see</dd><dt><i>N</i></dt><dd>the bell curve: how likely a difference like <b>y</b> is</dd><dt><i>λ</i></dt><dd>how dense false readings are for this sensor</dd></dl>
+    <p>This is Fitzgerald’s shortcut for joint probabilistic data association. An object uses every reading that could be its own, but with the reading’s noise <b class="m">R</b> divided by <i class="m">β</i>, so a doubtful one pulls less.</p>
+    <figure>
+      <div class="plate plain"><svg viewBox="0 0 640 330" role="img" aria-labelledby="f1t">
+<title id="f1t">Two predicted objects with overlapping gates, three readings that fall inside them, and one reading outside both.</title>
+<ellipse class="reach" cx="161.8" cy="186.5" rx="150.3" ry="78.6" transform="rotate(-21.4 161.8 186.5)"/><ellipse class="reach" cx="342.2" cy="157.8" rx="126.1" ry="90.8" transform="rotate(52 342.2 157.8)"/><path class="share" stroke-width="6.6" d="M161.8 186.5L206.9 159.4"/><path class="share" stroke-width="1.3" d="M161.8 186.5L268.4 162.7"/><path class="share" stroke-width="2.1" d="M342.2 157.8L268.4 162.7"/><path class="share" stroke-width="5.2" d="M342.2 157.8L375 108.6"/><path class="l3" d="M152.8 186.5h18M161.8 177.5v18"/><path class="l3" d="M333.2 157.8h18M342.2 148.8v18"/><circle class="dot" cx="206.9" cy="159.4" r="7"/><circle class="dot" cx="268.4" cy="162.7" r="7"/><circle class="dot" cx="375" cy="108.6" r="7"/><circle class="dot" cx="555.4" cy="239.8" r="7"/><text class="t halo" x="146.3" y="161" text-anchor="middle">0.94</text><text class="t halo" x="221.1" y="198.6" text-anchor="middle">0.05</text><text class="t halo" x="303.3" y="144.3" text-anchor="middle">0.19</text><text class="t halo" x="392.6" y="145.2" text-anchor="middle">0.70</text>
+</svg></div>
+      <figcaption>Made-up numbers in the real formula. The crosses are where two objects should be, with their gates around them, and the circles are readings. Both objects claim the one in the middle. What’s missing from 1 is the chance that no reading belongs to that object. The reading on the right fits nobody, so it may start a new object.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section aria-labelledby="s4">
+  <h2 id="s4">When it dodges</h2>
+  <div class="b">
+    <p>Between readings the filter expects an object to keep its speed, give or take some random acceleration. If its readings keep landing further off than they should, it’s probably dodging, so the filter allows for more.</p>
+    <div class="eq" role="math" aria-label="f becomes 0.85 f plus 0.15 times the smaller of 6 and d squared over m. Noise times 1 plus 1.6 times f minus 1.3 when f is above 1.3"><span><i>f</i>&thinsp; ← 0.85 <i>f</i>&thinsp; + 0.15 · min(6, <i>d</i><sup>2</sup> / <i>m</i>)</span><span>noise × (1 + 1.6 (<i>f</i>&thinsp; − 1.3)) when <i>f</i>&thinsp; &gt; 1.3</span></div>
+    <p>Here <i class="m">m</i> is how many numbers the reading has. If the model is right, <i class="m">d</i><sup>2</sup> / <i class="m">m</i> is 1 on average. The noise can grow to 7.4 times the normal amount, and it goes back down when the object flies straight again.</p>
+  </div>
+</section>
+
+<section aria-labelledby="s5">
+  <h2 id="s5">Is it real?</h2>
+  <div class="b">
+    <p>Each sensor builds up a score for an object, which is capped and fades within seconds. An object only counts as confirmed once two sensors that can really pin it down have kept watching it for over 2 s. Vague directions, like the ones from the radio finder, don’t count. So a faked Remote ID broadcast needs a second witness. What the object is gets decided the same way, with one capped vote per sensor.</p>
+  </div>
+</section>
+
+<section aria-labelledby="s6">
+  <h2 id="s6">What I found</h2>
+  <div class="b">
+    <p>Over 20 random skies, all nine together put a drone 2.35 ± 0.11 m from where it really is (root mean square). Radar alone, the best single sensor all round, is 6.21 ± 0.12 m off.</p>
+    <p>Then I wanted to know when nine sensors stop being better than one. So I knocked some of them: turned them by 1.8 to 3°, tilted them a little and moved them by about a meter, without telling the engine. Remote ID can’t be knocked, because it reports the drone’s own GPS position, so I drew from the other eight.</p>
+    <figure>
+      <div class="plate plain"><svg viewBox="0 0 640 330" role="img" aria-labelledby="f2t">
+<title id="f2t">Position error in meters against the number of knocked sensors: it climbs from 2.35 with none to 6.60 with five, just past radar alone at 6.21.</title>
+<path class="hair" d="M46 296H620"/><text class="t" x="34" y="301" text-anchor="end">0</text><path class="hair lite" d="M46 228H620"/><text class="t" x="34" y="233" text-anchor="end">2</text><path class="hair lite" d="M46 160H620"/><text class="t" x="34" y="165" text-anchor="end">4</text><path class="hair lite" d="M46 92H620"/><text class="t" x="34" y="97" text-anchor="end">6</text><path class="hair lite" d="M46 24H620"/><text class="t" x="34" y="29" text-anchor="end">8</text><path class="l2 dash" d="M46 84.9H620"/><text class="t halo" x="54" y="72.9">radar alone, not knocked: 6.21 m</text><path class="l2" d="M76 216.1L178 194L280 173.9L382 152.2L484 125.7L586 71.6"/><path class="l2" d="M76 212.4V219.8"/><circle class="fill" cx="76" cy="216.1" r="5"/><text class="t halo" x="76" y="243.8" text-anchor="middle">2.35</text><text class="t" x="76" y="322" text-anchor="middle">0</text><path class="l2" d="M178 188.9V199.1"/><circle class="fill" cx="178" cy="194" r="5"/><text class="t halo" x="178" y="223.1" text-anchor="middle">3.00</text><text class="t" x="178" y="322" text-anchor="middle">1</text><path class="l2" d="M280 169.2V178.7"/><circle class="fill" cx="280" cy="173.9" r="5"/><text class="t halo" x="280" y="202.7" text-anchor="middle">3.59</text><text class="t" x="280" y="322" text-anchor="middle">2</text><path class="l2" d="M382 146.4V158"/><circle class="fill" cx="382" cy="152.2" r="5"/><text class="t halo" x="382" y="182" text-anchor="middle">4.23</text><text class="t" x="382" y="322" text-anchor="middle">3</text><path class="l2" d="M484 117.2V134.2"/><circle class="fill" cx="484" cy="125.7" r="5"/><text class="t halo" x="484" y="158.2" text-anchor="middle">5.01</text><text class="t" x="484" y="322" text-anchor="middle">4</text><path class="l2" d="M586 60V83.2"/><circle class="fill" cx="586" cy="71.6" r="5"/><text class="t halo" x="586" y="107.2" text-anchor="middle">6.60</text><text class="t" x="586" y="322" text-anchor="middle">5</text>
+</svg></div>
+      <figcaption>Position error in meters by how many of the eight were knocked. The bars are the standard error.</figcaption>
+    </figure>
+    <div class="scroll" role="region" aria-label="Results with knocked sensors">
+      <table class="num">
+        <caption><span>20 skies of 45 s for every row, ± standard error. The radar on its own wasn’t knocked</span></caption>
+        <thead><tr><th scope="col">Knocked</th><th scope="col">Position<br>error</th><th scope="col">Drones<br>missed</th><th scope="col">Imaginary objects<br>at a time</th><th scope="col">Inside the<br>95% bubble</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">0 of 8</th><td>2.35 ± 0.11 m</td><td>2.6 ± 0.7%</td><td>0.14 ± 0.03</td><td>93.4 ± 0.4%</td></tr>
+          <tr><th scope="row">1 of 8</th><td>3.00 ± 0.15 m</td><td>3.2 ± 0.7%</td><td>1.23 ± 0.17</td><td>90.4 ± 0.7%</td></tr>
+          <tr><th scope="row">2 of 8</th><td>3.59 ± 0.14 m</td><td>3.4 ± 0.7%</td><td>3.74 ± 0.56</td><td>86.6 ± 1.0%</td></tr>
+          <tr><th scope="row">3 of 8</th><td>4.23 ± 0.17 m</td><td>4.6 ± 0.8%</td><td>5.88 ± 0.61</td><td>81.6 ± 1.7%</td></tr>
+          <tr><th scope="row">4 of 8</th><td>5.01 ± 0.25 m</td><td>4.9 ± 1.0%</td><td>7.52 ± 0.64</td><td>73.9 ± 3.4%</td></tr>
+          <tr><th scope="row">5 of 8</th><td>6.60 ± 0.34 m</td><td>6.3 ± 1.2%</td><td>10.30 ± 0.72</td><td>59.9 ± 3.8%</td></tr>
+          <tr><th scope="row">radar alone</th><td>6.21 ± 0.12 m</td><td>7.4 ± 0.7%</td><td>0.13 ± 0.02</td><td>94.1 ± 0.5%</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="scroll cmd" role="region" aria-label="Command"><pre><code>node spacion/knock.mjs</code></pre></div>
+    <p>It gets worse steadily and doesn’t suddenly break. With four knocked it still beats a radar that nobody touched. With five it doesn’t any more. But the position error isn’t the worst part. A knocked sensor keeps reporting things in the wrong place, and the engine makes new objects out of them. With five knocked there are about ten of those at a time. It also gets too sure of itself: with five knocked, only 60% of drones are inside the bubble that should hold 95%.</p>
+    <p>The error only counts drones that were matched to an object within 20 m. Anything further off counts as missed.</p>
+    <p><code>node spacion/test.mjs</code> checks the other claims. In its three skies a faked broadcast was marked as confirmed 12.1% of the time, and birds were called drones 1.3% of the time.</p>
+  </div>
+</section>
+
+<section aria-labelledby="s7">
+  <h2 id="s7">What doesn’t work yet</h2>
+  <div class="b">
+    <ul>
+      <li>The engine doesn’t notice a knock by itself. If I know which sensor it was, I can fix it: the sensor looks at 14 known points, and least squares finds its three shifts and three rotations. In the test that takes a camera from 6.39 m off to 0.02 m. Spotting the bad sensor from its disagreements with the others is the obvious next step.</li>
+      <li>No real sensor has been connected. The LiDAR follows a datasheet and the radar size of a small drone comes from a paper. The rest are sensible figures for that kind of hardware, not measurements of one device.</li>
+      <li>The sensors’ error bars fit, because the simulation and the engine use the same numbers. Real ones would have to be measured first.</li>
+    </ul>
+  </div>
+</section>
+
+<div class="end">
+  <div class="acts"><a class="btn" href="/spacion/">Open the demo <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a><a class="src" href="https://github.com/joshkopp/7josh.com/tree/main/spacion">Source on GitHub</a></div>
+  <nav class="more" aria-label="The other two projects">
+    <a href="/how/pincer/"><span class="it">How</span> Pincer V2 <span class="it">works</span></a>
+    <a href="/how/beam/"><span class="it">How</span> Beam <span class="it">works</span></a>
+  </nav>
+</div>
+</main>
+<script>
+(function(){var d=document.documentElement,b=document.getElementById('flip'),say=function(){b.setAttribute('aria-pressed',d.classList.contains('neg'))};say();
+b.onclick=function(){var on=!d.classList.contains('neg');neg7(on);say();try{localStorage.setItem('j7-neg',on?'1':'0')}catch(e){}};
+/* back from a page where it was switched */
+addEventListener('pageshow',function(e){if(e.persisted)try{neg7(localStorage.getItem('j7-neg')==='1');say()}catch(_){}});
+/* boxes that scroll sideways can be reached with the keyboard, the others don't get in the way */
+var S=document.querySelectorAll('.eq,.scroll'),fit=function(){for(var i=0;i<S.length;i++)if(S[i].scrollWidth>S[i].clientWidth+1)S[i].tabIndex=0;else S[i].removeAttribute('tabindex')};fit();addEventListener('resize',fit);addEventListener('load',fit)})()
+</script>
+</body>
+</html>

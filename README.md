@@ -1,8 +1,29 @@
 # 7josh.com
 
-All my links in one place: [7josh.com](https://7josh.com).
+What I'm working on, how it works, and where to find me: [7josh.com](https://7josh.com).
 
-The logo is a 7 with a dot, which makes it a j. The home page is made of glass, and nothing in it turns into something else by magic:
+The logo is a 7 with a dot, which makes it a j. The home page has the same black and white design as [joshkoppanalil.com](https://joshkoppanalil.com), with the ice-blue dot of the logo as its only color:
+
+1. The opening: the dot drops in, bounces, and draws the 7 behind it. The two snap together, a tile bursts out of the dot and spreads into a sheet, and the camera dives through the dot to the page. It takes 3.2 seconds, and about half that when you come back in the same session.
+2. My name, a few words about me and three numbers. "Users" is GoatCounter's visitors, accounts and YouTube subscribers.
+3. A card each for Pincer V2, Spacion and Beam, with the real thing running in it, a button to the demo and one to a page about how it works. A fourth card leads to everything else.
+4. My links.
+
+Plain HTML, CSS and JavaScript with no build step and no libraries, hosted on GitHub Pages. In `home/`:
+
+- `home.css` and `home.js` are the page.
+- `intro.js` is the opening. Every frame is worked out from the time alone, so it looks the same on every screen.
+- `displays.js` runs the three displays, each only while it's on screen. `display-pincer.js` plays back a chase from the real engine (recorded by `bake/pincer.mjs`), `display-spacion.js` a stretch of the real sensor fusion, and `display-beam.js` sends a small file through Beam's fountain code. `display-kit.js` is what they share.
+
+The pages behind "How it works" are in `how/`. Every number on them comes from the code or from a test in this repo or in [joshkoppanalil.com](https://github.com/joshkopp/joshkoppanalil.com). The results have the command that reproduces them next to them.
+
+The files the page loads itself have a `?v=` behind their name. Change one of them and count it up everywhere, or browsers keep the old one for a while.
+
+The fonts are Tanker and Switzer from Fontshare, and Instrument Serif and Martian Mono from Google Fonts. The link icons are Bootstrap Icons (MIT License). With reduced motion on, there's no opening and the displays stand still.
+
+## The glass version
+
+The home page used to be made of glass, and it's still at [7josh.com/glass](https://7josh.com/glass/). Nothing in it turns into something else by magic:
 
 1. You arrive in front of a pane that says "go on, break it". Four hits do, with a tap, a click, a key or the wheel. The cracks run out from where you hit it, short ones join them up like in real glass, and they stop where they meet an older one. The last crack runs around every letter of "hey, i'm josh". So when the pane lets go and falls down, the letters are what's left of it, still flat and full of cracks. Then heat goes over them: the glass glows, the cracks close, the edges go round, and it cools down clear.
 2. Scroll down and the name breaks into exactly as many pieces as there are people in the count, one for everybody. They fall, fill up the number from the bottom and get melted together. This one step is the only place where scrolling is taken over, and it always plays to its end. The count is live: when somebody new opens the page, everybody else sees the number melt again with one piece more in it.
@@ -10,11 +31,11 @@ The logo is a 7 with a dot, which makes it a j. The home page is made of glass, 
 4. The contacts are five heavy glass marbles that drop onto a table and pile up. You can push them, throw them or pick them up, and a tap opens one. Like any glass ball they turn what's behind them upside down, and that's what the big "say hi" is for.
 5. Tap a letter and it cracks open around your finger and melts shut again. Every letter has its own note. "put the glass back" at the end puts the pane back up.
 
-The pane only shows when you arrive or reload. Coming back from one of the pages, or with a link like [7josh.com/#links](https://7josh.com/#links), you're straight in.
+The pane only shows when you arrive or reload. Coming back from one of the pages, or with a link like [7josh.com/glass/#links](https://7josh.com/glass/#links), you're straight in.
 
 Every colour is one of the logo's three (ink, ice `#a9c6d8`, foam `#e6e9e9`) or a shade between them, with two exceptions: light that goes through glass comes apart a little, like in a prism, and hot glass is orange. The big letters are Gabarito and the text is Figtree. Pincer V2 uses B612, which was made for cockpit screens, and Familjen Grotesk and Martian Mono are there for the other pages. All are SIL Open Font License and self-hosted in `/fonts`. The link icons are Bootstrap Icons (MIT License). The knock in the sound of a hit is from Kenney's Impact Sounds (CC0).
 
-Plain HTML, CSS and JavaScript with no build step and no libraries, hosted on GitHub Pages. In `glass/`:
+In `glass/`:
 
 - `light.js` is the studio. Glass only shows what's around it, so this is a dark wall with a band of light, lamps behind the glass on both sides, one above and a window in front. The same file bends light on its way through, each colour a bit differently, and knows how glass glows at which heat.
 - `shaders.js` draws the wall, the letters, the pieces, the slabs, the marbles, the pane, and the glow around whatever is very bright. `stage.js` runs those passes.
@@ -51,7 +72,7 @@ A faster drone can't be run down, but it has to come to the landing spot. So the
 
     what's open = sum over all doors of (how much that door counts) x P(past A) x P(past B)
 
-Red has to get past both, so the two chances get multiplied. 60 times a second each of them tries 36 pushes of its own with 36 of its partner's, then again finer around the best pair, and takes the one that leaves the least open. Both do the same sum with nearly the same numbers, so nobody has to be the boss. They also keep far enough apart not to fly into each other, and if one of them lies on the ground or is too far off to be back in time, it says so and the other one stands alone.
+Red has to get past both, so the two chances get multiplied. Up to 60 times a second each of them tries 36 pushes of its own with 36 of its partner's, then again finer around the best pair, and takes the one that leaves the least open. Both do the same sum with nearly the same numbers, so nobody has to be the boss. They also keep far enough apart not to fly into each other, and if one of them lies on the ground or is too far off to be back in time, it says so and the other one stands alone.
 
 They don't only block. Whenever red is near, each of them also looks for the push that would catch it right there, and takes it if the same sum says that less than 10% would be open afterwards. If red takes its time they come out for it, but only as far as they can both be back before it's in. For that they go by what its motors could do, not by how fast it has flown so far. Otherwise you could hover until they're right in front of you and then bolt.
 
@@ -219,6 +240,7 @@ The LiDAR numbers follow the [Ouster OS1 datasheet](https://autonomoustuff.com/-
 - `spacion/js/map.js` is the evidence map, a sparse grid that keeps each sensor's evidence for *something here* and *empty* apart, which is how it can say two of them disagree (red, usually the glass building).
 - `spacion/js/calibrate.js` works out where a knocked sensor really points, from known spots.
 - `spacion/js/view.js` is the 3D side, `feeds.js` draws what each sensor sees, `app.js` is the page, `lab.js` is the Lab, `metrics.js` keeps score. `three.min.js` is a trimmed build of three.js r188 (MIT License).
+- `node spacion/knock.mjs` knocks sensors out of place without telling the engine, and measures how far off it gets. It takes a few minutes.
 - `node spacion/test.mjs` checks all the claims above. Add `?seed=123` to the URL to pick the flights.
 
 ## Spacion Live
