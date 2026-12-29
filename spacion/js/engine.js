@@ -76,7 +76,7 @@
       k.t = t;
     }
     /* What this observation would look like if it came from this track. Works for any mix of range, direction and closing speed. */
-    compare(k, s, c, rel, ob) {
+    compare(k, s, c, rel, ob, cut) {
       const v = [k.x[0] - c.p[0], k.x[1] - c.p[1], k.x[2] - c.p[2]], rho = Math.max(1, M.len(v)), u = [v[0] / rho, v[1] / rho, v[2] / rho], e1 = M.norm([u[2], 0, -u[0]]), e2 = M.cross(u, e1), f = M.dot(ob.d, u);
       if (f < .3) return null;
       const naive = this.opt.mode === 'naive', q = ob.o.uncertainty, H = [], nu = [], R = [], g = 1 / (rel * rel), ang = (a) => naive ? (1.2 * D) ** 2 : (a * a + c.sigmaAng ** 2 + (c.sigmaPos / rho) ** 2) * g;
@@ -84,7 +84,8 @@
       H.push([e2[0] / rho, e2[1] / rho, e2[2] / rho, 0, 0, 0]); nu.push(M.dot(ob.d, e2) / f); R.push(ang(q.el));
       if (ob.rng != null) { H.push([...u, 0, 0, 0]); nu.push(ob.rng - rho); R.push(naive ? 9 : (q.range ** 2 + c.sigmaPos ** 2) * g); }
       if (ob.o.rangeRate != null && !naive) { H.push([0, 0, 0, ...u]); nu.push(ob.o.rangeRate - M.dot(u, k.x.slice(3))); R.push(q.rangeRate ** 2 * g); }
-      const m = H.length, PH = zeros(6, m), S = zeros(m, m);
+      const m = H.length; if (cut) for (let j = 0; j < m; j++) { let a = R[j]; const h = H[j]; for (let i = 0; i < 6; i++) if (h[i]) for (let l = 0; l < 6; l++) a += h[i] * k.P[i][l] * h[l]; if (nu[j] * nu[j] >= cut[m] * a) return null; }      // one number alone already fails the gate, so the rest can't save it
+      const PH = zeros(6, m), S = zeros(m, m);
       for (let i = 0; i < 6; i++) for (let j = 0; j < m; j++) { let a = 0; for (let l = 0; l < 6; l++) a += k.P[i][l] * H[j][l]; PH[i][j] = a; }
       for (let i = 0; i < m; i++) for (let j = 0; j < m; j++) { let a = 0; for (let l = 0; l < 6; l++) a += H[i][l] * PH[l][j]; S[i][j] = a + (i === j ? R[i] : 0); }
       const Si = M.inverse(S); if (!Si) return null; let d2 = 0; for (let i = 0; i < m; i++) for (let j = 0; j < m; j++) d2 += nu[i] * Si[i][j] * nu[j];
@@ -103,7 +104,7 @@
       const pr = s.profile, naive = this.opt.mode === 'naive', gate = [0, 0, 13.8, 16.3, 18.5];
       // How dense false reports are in this sensor's own measurement space
       const cov = s.coverage; let space = cov.fovAz * (cov.elHi - cov.elLo); if (pr.dims.includes('range')) space *= cov.range; if (pr.dims.includes('rangeRate') && !naive) space *= 25;
-      const clutter = (pr.falsePerScan + .05) / space, T = this.tracks, G = T.map(k => obs.map(ob => { const h = this.compare(k, s, c, rel, ob); return h && h.d2 < gate[h.m] ? h : null; }));
+      const clutter = (pr.falsePerScan + .05) / space, T = this.tracks, G = T.map(k => obs.map(ob => { const h = this.compare(k, s, c, rel, ob, gate); return h && h.d2 < gate[h.m] ? h : null; }));
       const w = G.map(r => r.map(h => h ? h.like * pr.detectionProb : 0)), claimed = new Float32Array(obs.length);
       if (naive) { // baseline: nearest one wins outright
         const all = []; G.forEach((r, i) => r.forEach((h, j) => h && all.push([h.d2, i, j]))); all.sort((a, b) => a[0] - b[0]); const ti = new Set();
@@ -164,7 +165,7 @@
     alive(k) { let slow = 1; for (const id of k.ev.keys()) slow = Math.max(slow, 2.6 * (this.sensors.get(id).every ?? .2)); if (this.opt.mode !== 'naive' && this.t - k.pinned > (k.t - k.born < 3 ? slow : slow + 1.5)) return false; const quiet = this.t - k.lastHit, sg = Math.sqrt(k.P[0][0] + k.P[1][1] + k.P[2][2]); return k.id ? quiet < 3.5 && sg < 45 : quiet < Math.max(.9, slow) && sg < 60 && !(k.t - k.born > 3 * slow && k.hits < (slow > 1 ? 4 : 6)); }
     merge() {
       const T = this.tracks; for (let i = 0; i < T.length; i++) for (let j = i + 1; j < T.length; j++) {
-        const a = T[i], b = T[j], d = M.sub(a.x, b.x), dv = Math.hypot(a.x[3] - b.x[3], a.x[4] - b.x[4], a.x[5] - b.x[5]), C = [0, 1, 2].map(p => [0, 1, 2].map(q => a.P[p][q] + b.P[p][q] + (p === q ? .3 : 0))), I = M.inverse(C); if (!I) continue;
+        const a = T[i], b = T[j], d = M.sub(a.x, b.x); if (M.len(d) >= 14) continue; const dv = Math.hypot(a.x[3] - b.x[3], a.x[4] - b.x[4], a.x[5] - b.x[5]), C = [0, 1, 2].map(p => [0, 1, 2].map(q => a.P[p][q] + b.P[p][q] + (p === q ? .3 : 0))), I = M.inverse(C); if (!I) continue;
         if (M.len(d) < 14 && M.dot(I.map(r => M.dot(r, d)), d) < 5 && dv < 9) { const drop = a.id && (!b.id || a.hits >= b.hits) ? j : b.id ? i : j; T.splice(drop, 1); if (drop === i) { i--; break; } j--; }
       }
     }
