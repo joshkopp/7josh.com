@@ -4,12 +4,12 @@
 (() => {
   const M = SF.math, DT = .05;
   class Simulation {
-    constructor(o = {}) { this.o = { seed: 7, drones: 6, birds: 7, wind: 4, mishaps: true, air: 'clear', res: 8, mode: 'evidence', captureTime: true, mapping: true, heal: true, noise: 1, ahead: 2, only: null, ...o }; this.build(); }
+    constructor(o = {}) { this.o = { seed: 7, drones: 6, birds: 7, wind: 4, mishaps: true, air: 'clear', res: 8, mode: 'evidence', captureTime: true, mapping: true, heal: true, witness: true, noise: 1, ahead: 2, only: null, ...o }; this.build(); }
     build() {
       const o = this.o; this.t = 0; this.tick = 0; this.acc = 0; this.wire = []; this.lastRaw = {}; this.lastObs = {}; this.news = []; this.live = []; this.env = { wind: o.wind, vec: [0, 0] }; this.net = M.rng(o.seed, 'network'); this.luck = M.rng(o.seed, 'mishaps'); this.nextBad = this.luck.range(9, 16); this.shutter = this.luck.range(20, 40);
       this.world = o.world?.seed === o.seed ? o.world : new SF.World(o.seed); this.sensors = SF.makeSensors(this.world, o.seed); this.adapters = SF.makeAdapters();
       this.drones = Array.from({ length: o.drones }, (_, i) => new SF.Drone(this.world, i, o.seed)); this.birds = Array.from({ length: o.birds }, (_, i) => new SF.Bird(this.world, i, o.seed)); this.cars = [0, 1, 2].map(i => new SF.Car(this.world, i, o.seed));
-      this.engine = new SF.Engine({ res: o.res, mode: o.mode, captureTime: o.captureTime, mapping: o.mapping, heal: o.heal, ahead: o.ahead, ground: (x, z) => this.world.height(x, z) }); this.evaluator = new SF.Evaluator();      // the height map is something you would survey first, like the sensor positions
+      this.engine = new SF.Engine({ res: o.res, mode: o.mode, captureTime: o.captureTime, mapping: o.mapping, heal: o.heal, ahead: o.ahead, ground: (x, z) => this.world.height(x, z) }); this.watch = o.witness && SF.Watch ? new SF.Watch(this.engine) : null; this.evaluator = new SF.Evaluator();      // the height map is something you would survey first, like the sensor positions
       for (const s of this.sensors) { if (o.only) s.enabled = o.only.includes(s.id); if (s.id !== 'ACU-1') this.plug(s, this.adapters[s.id]); else if (SF.customAdapter && s.enabled) this.plug(s, this.adapters[s.id] = SF.customAdapter); else s.enabled = false; }
     }
     plug(s, adapter) { this.adapters[s.id] = adapter; this.engine.register({ id: s.id, slot: this.sensors.indexOf(s), name: adapter.name, profile: adapter.profile, latency: s.latency, every: 1 / s.rate, reliability: s.reliability, enabled: s.enabled, coverage: this.coverage(s), calibration: { ...s.survey, p: [...s.survey.p] } }); }
@@ -43,7 +43,7 @@
       }
       this.wire = this.wire.filter(w => { if (w.at > t + 1e-9) return true; let f; try { f = this.adapters[w.s.id].toObservations(w.raw); } catch (e) { this.onfault?.(w.s, e); w.s.enabled = false; this.sync(w.s); return false; }
         this.lastRaw[w.s.id] = w.raw; this.lastObs[w.s.id] = { t, observations: f.observations, rays: f.rays }; this.engine.ingest({ sensorId: w.s.id, t: w.raw.t, observations: f.observations, rays: f.rays }, t); return false; });
-      const fixed = this.engine.healer.news, had = fixed.length; this.engine.advance(t); for (const f of fixed.slice(had)) this.tell(`${this.sensors.find(s => s.id === f.id).label} was ${(f.off / M.DEG).toFixed(1)}° off. Spacion noticed and corrected it`, f.id); if (this.tick % 4 === 0) this.evaluator.step(t, this.drones, [...this.birds, ...this.cars], this.engine.output(), this.sensors, this.o.ahead);
+      const fixed = this.engine.healer.news, had = fixed.length; this.engine.advance(t); this.watch?.step(t); for (const f of fixed.slice(had)) this.tell(`${this.sensors.find(s => s.id === f.id).label} was out of place. Spacion noticed and corrected it`, f.id); if (this.tick % 4 === 0) this.evaluator.step(t, this.drones, [...this.birds, ...this.cars], this.engine.output(), this.sensors, this.o.ahead);
     }
     run(seconds) { for (let n = Math.round(seconds / DT); n--;) this.step(); return this; }
   }

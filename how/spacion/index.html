@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>How Spacion works | 7josh</title>
-<meta name="description" content="How nine simulated sensors become one picture of the sky: one format for every reading, matching by probability, a Kalman filter per object, and what happens when sensors get knocked.">
+<meta name="description" content="How nine simulated sensors become one picture of the sky: one format for every reading, matching by probability, a Kalman filter per object, and how it finds and repairs a knocked sensor.">
 <link rel="canonical" href="https://7josh.com/how/spacion/">
 <meta name="theme-color" content="#000000">
 <script>/* dark or light, shared with the home page and set before anything is drawn */
@@ -15,7 +15,7 @@
 <meta property="og:url" content="https://7josh.com/how/spacion/">
 <meta property="og:title" content="How Spacion works">
 <meta property="og:site_name" content="7josh">
-<meta property="og:description" content="How nine simulated sensors become one picture of the sky: one format for every reading, matching by probability, a Kalman filter per object, and what happens when sensors get knocked.">
+<meta property="og:description" content="How nine simulated sensors become one picture of the sky: one format for every reading, matching by probability, a Kalman filter per object, and how it finds and repairs a knocked sensor.">
 <meta property="og:image" content="https://7josh.com/spacion/og.jpg?v=2">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -115,17 +115,17 @@
   <h2 id="s6">What I found</h2>
   <div class="b">
     <p>Over 20 random skies, all nine together put a drone 2.35 ± 0.11 m from where it really is (root mean square). Radar alone, the best single sensor all round, is 6.21 ± 0.12 m off.</p>
-    <p>Then I wanted to know when nine sensors stop being better than one. So I knocked some of them: turned them by 1.8 to 3°, tilted them a little and moved them by about a meter, without telling the engine. Remote ID can’t be knocked, because it reports the drone’s own GPS position, so I drew from the other eight.</p>
+    <p>Then I wanted to know when nine sensors stop being better than one. So I knocked some of them: turned them by 1.8 to 3°, tilted them a little and moved them by about a meter, without telling the engine, and switched its self-repair off. Remote ID can’t be knocked, because it reports the drone’s own GPS position, so I drew from the other eight.</p>
     <figure>
       <div class="plate plain"><svg viewBox="0 0 640 330" role="img" aria-labelledby="f2t">
-<title id="f2t">Position error in meters against the number of knocked sensors: it climbs from 2.35 with none to 6.60 with five, just past radar alone at 6.21.</title>
-<path class="hair" d="M46 296H620"/><text class="t" x="34" y="301" text-anchor="end">0</text><path class="hair lite" d="M46 228H620"/><text class="t" x="34" y="233" text-anchor="end">2</text><path class="hair lite" d="M46 160H620"/><text class="t" x="34" y="165" text-anchor="end">4</text><path class="hair lite" d="M46 92H620"/><text class="t" x="34" y="97" text-anchor="end">6</text><path class="hair lite" d="M46 24H620"/><text class="t" x="34" y="29" text-anchor="end">8</text><path class="l2 dash" d="M46 84.9H620"/><text class="t halo" x="54" y="72.9">radar alone, not knocked: 6.21 m</text><path class="l2" d="M76 216.1L178 194L280 173.9L382 152.2L484 125.7L586 71.6"/><path class="l2" d="M76 212.4V219.8"/><circle class="fill" cx="76" cy="216.1" r="5"/><text class="t halo" x="76" y="243.8" text-anchor="middle">2.35</text><text class="t" x="76" y="322" text-anchor="middle">0</text><path class="l2" d="M178 188.9V199.1"/><circle class="fill" cx="178" cy="194" r="5"/><text class="t halo" x="178" y="223.1" text-anchor="middle">3.00</text><text class="t" x="178" y="322" text-anchor="middle">1</text><path class="l2" d="M280 169.2V178.7"/><circle class="fill" cx="280" cy="173.9" r="5"/><text class="t halo" x="280" y="202.7" text-anchor="middle">3.59</text><text class="t" x="280" y="322" text-anchor="middle">2</text><path class="l2" d="M382 146.4V158"/><circle class="fill" cx="382" cy="152.2" r="5"/><text class="t halo" x="382" y="182" text-anchor="middle">4.23</text><text class="t" x="382" y="322" text-anchor="middle">3</text><path class="l2" d="M484 117.2V134.2"/><circle class="fill" cx="484" cy="125.7" r="5"/><text class="t halo" x="484" y="158.2" text-anchor="middle">5.01</text><text class="t" x="484" y="322" text-anchor="middle">4</text><path class="l2" d="M586 60V83.2"/><circle class="fill" cx="586" cy="71.6" r="5"/><text class="t halo" x="586" y="107.2" text-anchor="middle">6.60</text><text class="t" x="586" y="322" text-anchor="middle">5</text>
+<title id="f2t">Position error in meters against the number of knocked sensors. Left alone it climbs from 2.35 with none to 6.60 with five, just past radar alone at 6.21. Repairing itself it stays between 2.30 and 2.84.</title>
+<path class="hair" d="M46 296H620"/><text class="t" x="34" y="301" text-anchor="end">0</text><path class="hair lite" d="M46 228H620"/><text class="t" x="34" y="233" text-anchor="end">2</text><path class="hair lite" d="M46 160H620"/><text class="t" x="34" y="165" text-anchor="end">4</text><path class="hair lite" d="M46 92H620"/><text class="t" x="34" y="97" text-anchor="end">6</text><path class="hair lite" d="M46 24H620"/><text class="t" x="34" y="29" text-anchor="end">8</text><path class="l2 dash" d="M46 84.9H620"/><text class="t halo" x="54" y="72.9">radar alone, not knocked: 6.21 m</text><path class="l2" d="M76 216.1L178 194L280 173.9L382 152.2L484 125.7L586 71.6"/><path class="l2" d="M76 212.4V219.8"/><circle class="fill" cx="76" cy="216.1" r="5"/><text class="t halo" x="76" y="243.8" text-anchor="middle">2.35</text><text class="t" x="76" y="322" text-anchor="middle">0</text><path class="l2" d="M178 188.9V199.1"/><circle class="fill" cx="178" cy="194" r="5"/><text class="t halo" x="178" y="177.0" text-anchor="middle">3.00</text><text class="t" x="178" y="322" text-anchor="middle">1</text><path class="l2" d="M280 169.2V178.7"/><circle class="fill" cx="280" cy="173.9" r="5"/><text class="t halo" x="280" y="156.9" text-anchor="middle">3.59</text><text class="t" x="280" y="322" text-anchor="middle">2</text><path class="l2" d="M382 146.4V158"/><circle class="fill" cx="382" cy="152.2" r="5"/><text class="t halo" x="382" y="135.2" text-anchor="middle">4.23</text><text class="t" x="382" y="322" text-anchor="middle">3</text><path class="l2" d="M484 117.2V134.2"/><circle class="fill" cx="484" cy="125.7" r="5"/><text class="t halo" x="484" y="108.7" text-anchor="middle">5.01</text><text class="t" x="484" y="322" text-anchor="middle">4</text><path class="l2" d="M586 60V83.2"/><circle class="fill" cx="586" cy="71.6" r="5"/><text class="t halo" x="586" y="54.6" text-anchor="middle">6.60</text><text class="t" x="586" y="322" text-anchor="middle">5</text><path class="l2" d="M76 216.1L178 216.1L280 216.8L382 217.8L484 209.0L586 199.4"/><path class="l2" d="M178 212.7V219.5"/><circle class="fill" cx="178" cy="216.1" r="5"/><text class="t halo" x="178" y="244.1" text-anchor="middle">2.35</text><path class="l2" d="M280 213.4V220.2"/><circle class="fill" cx="280" cy="216.8" r="5"/><text class="t halo" x="280" y="244.8" text-anchor="middle">2.33</text><path class="l2" d="M382 214.1V221.5"/><circle class="fill" cx="382" cy="217.8" r="5"/><text class="t halo" x="382" y="245.8" text-anchor="middle">2.30</text><path class="l2" d="M484 200.5V217.5"/><circle class="fill" cx="484" cy="209.0" r="5"/><text class="t halo" x="484" y="237.0" text-anchor="middle">2.56</text><path class="l2" d="M586 190.9V207.9"/><circle class="fill" cx="586" cy="199.4" r="5"/><text class="t halo" x="586" y="227.4" text-anchor="middle">2.84</text><text class="t halo" x="620" y="264" text-anchor="end">repairing itself</text><text class="t halo" x="350" y="108" text-anchor="middle">left alone</text>
 </svg></div>
-      <figcaption>Position error in meters by how many of the eight were knocked. The bars are the standard error.</figcaption>
+      <figcaption>Position error in meters by how many of the eight were knocked, with the engine left alone and with it repairing itself (next section). The bars are the standard error.</figcaption>
     </figure>
     <div class="scroll" role="region" aria-label="Results with knocked sensors">
       <table class="num">
-        <caption><span>20 skies of 45 s for every row, ± standard error. The radar on its own wasn’t knocked</span></caption>
+        <caption><span>20 skies of 45 s for every row, ± standard error, without self-repair. The radar on its own wasn’t knocked</span></caption>
         <thead><tr><th scope="col">Knocked</th><th scope="col">Position<br>error</th><th scope="col">Drones<br>missed</th><th scope="col">Imaginary objects<br>at a time</th><th scope="col">Inside the<br>95% bubble</th></tr></thead>
         <tbody>
           <tr><th scope="row">0 of 8</th><td>2.35 ± 0.11 m</td><td>2.6 ± 0.7%</td><td>0.14 ± 0.03</td><td>93.4 ± 0.4%</td></tr>
@@ -146,10 +146,35 @@
 </section>
 
 <section aria-labelledby="s7">
-  <h2 id="s7">What doesn’t work yet</h2>
+  <h2 id="s7">Finding the knocked one</h2>
+  <div class="b">
+    <p>A knocked sensor is wrong in the same way about everything it sees. So for each sensor, the engine works out where all the <em>other</em> sensors say the objects were over the last 16 s. Then it asks whether one small turn and shift would make this sensor’s readings land on them. If that explains the readings far better than the pose it’s supposed to have, the sensor gets corrected. No known points, and nobody tells it which sensor or when.</p>
+    <p>Before anything is moved, a small neural network has to be suspicious too. Once a second it reads how much each sensor disagrees with the others and says how likely it is to have been knocked. It’s a recurrent network with 5,674 weights, the same ones for every sensor, and it isn’t told what kind of sensor it’s looking at.</p>
+    <p>It learned that without any truth. I took ordinary simulated flights, told the engine something wrong about where a few sensors point, and had the network find which ones. Then I tested it on sensors that really got knocked, by half a degree to six, in 80 new skies. At a limit set on other skies to allow 1% false alarms, it found 68% within 20 s, with 1.0% false alarms. The best test without learning found 54%, with 4.7%. Knocks under a degree are hard for both.</p>
+    <p>Same 20 skies as above, now with self-repair on:</p>
+    <div class="scroll" role="region" aria-label="Results with self-repair">
+      <table class="num">
+        <caption><span>20 skies of 45 s for every row, ± standard error. A repair is wrong if nobody had knocked that sensor</span></caption>
+        <thead><tr><th scope="col">Knocked</th><th scope="col">Position<br>error</th><th scope="col">Imaginary objects<br>at a time</th><th scope="col">Knocks<br>repaired</th><th scope="col">Wrong<br>repairs</th><th scope="col">Wrong without<br>the network</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">1 of 8</th><td>2.35 ± 0.10 m</td><td>0.18 ± 0.02</td><td>18 of 20</td><td>0</td><td>0</td></tr>
+          <tr><th scope="row">2 of 8</th><td>2.33 ± 0.10 m</td><td>0.22 ± 0.03</td><td>38 of 40</td><td>0</td><td>3</td></tr>
+          <tr><th scope="row">3 of 8</th><td>2.30 ± 0.11 m</td><td>0.25 ± 0.03</td><td>54 of 60</td><td>0</td><td>6</td></tr>
+          <tr><th scope="row">4 of 8</th><td>2.56 ± 0.25 m</td><td>0.36 ± 0.07</td><td>70 of 80</td><td>5</td><td>6</td></tr>
+          <tr><th scope="row">5 of 8</th><td>2.84 ± 0.25 m</td><td>0.68 ± 0.20</td><td>90 of 100</td><td>9</td><td>12</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>With up to three knocked, it’s as good as if nobody had touched anything, and the network stops every wrong repair. With four or five it helps less. Repair alone got 2.39 and 2.48 m there, so the network may even cost a little, though that’s within the error bars. When most of the sensors are wrong, it’s hard to say who the odd one out is.</p>
+  </div>
+</section>
+
+<section aria-labelledby="s8">
+  <h2 id="s8">What doesn’t work yet</h2>
   <div class="b">
     <ul>
-      <li>The engine doesn’t notice a knock by itself. If I know which sensor it was, I can fix it: the sensor looks at 14 known points, and least squares finds its three shifts and three rotations. In the test that takes a camera from 6.39 m off to 0.02 m. Spotting the bad sensor from its disagreements with the others is the obvious next step.</li>
+      <li>About one knock in ten isn’t found within 45 s, mostly because that sensor sees too little. If I know which one it is, I can still fix it by hand: it looks at 14 known points, and least squares finds its three shifts and three rotations.</li>
+      <li>Only knocks get repaired. A clock that’s off, a frozen picture or a sensor that measures every distance too long isn’t.</li>
       <li>No real sensor has been connected. The LiDAR follows a datasheet and the radar size of a small drone comes from a paper. The rest are sensible figures for that kind of hardware, not measurements of one device.</li>
       <li>The sensors’ error bars fit, because the simulation and the engine use the same numbers. Real ones would have to be measured first.</li>
     </ul>

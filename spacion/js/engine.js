@@ -10,7 +10,7 @@
     setResolution(r) { this.opt.res = r; const m = this.map.memory; this.map = new SF.SpatialMap(r); this.map.memory = m; }
     /* All the engine is told about a sensor: where it believes it stands, what it covers, how it measures, how far to trust it. */
     register(s) { s.slot ??= this.sensors.get(s.id)?.slot ?? this.sensors.size; if (s.slot >= SF.MAX_SENSORS) throw new Error('Too many sensors'); this.sensors.set(s.id, s); this.pose(s.id, s.calibration); return s; }
-    pose(id, cal, healed) { const s = this.sensors.get(id); if (!healed) this.healer.forget(s); s.calibration = { sigmaPos: .15, sigmaAng: .15 * D, version: 0, ...cal }; s.R = M.rot(cal.yaw, cal.pitch, cal.roll); }
+    pose(id, cal, healed) { const s = this.sensors.get(id); if (!healed) { this.healer.forget(s); this.onpose?.(id); } s.calibration = { sigmaPos: .15, sigmaAng: .15 * D, version: 0, ...cal }; s.R = M.rot(cal.yaw, cal.pitch, cal.roll); }
     unregister(id) { this.sensors.get(id).enabled = false; }
     weights() { const w = new Float32Array(SF.MAX_SENSORS); for (const s of this.sensors.values()) w[s.slot] = s.enabled ? s.reliability : 0; return w; }
 

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Spacion | 7josh</title>
-<meta name="description" content="Nine sensors watch the same sky, and birds, glare, rain and dropped links get in the way. Look through each one, and see how close Spacion gets to what's really up there.">
+<meta name="description" content="Nine sensors watch the same sky, and birds, glare, rain and dropped links get in the way. Knock one out of place and see if Spacion notices.">
 <link rel="canonical" href="https://7josh.com/spacion/">
 <meta name="theme-color" content="#070a0f">
 <meta name="color-scheme" content="dark">
@@ -81,6 +81,10 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;margin:0}dt{color:va
 .feed b{position:absolute;left:0;top:0;height:24px;padding:0 10px 0 8px;display:flex;align-items:center;gap:7px;font-size:13.5px;font-weight:600;background:rgba(7,10,15,.86);clip-path:polygon(0 0,100% 0,calc(100% - 8px) 100%,0 100%);padding-right:16px}.feed b::before{content:"";width:7px;height:7px;background:var(--c)}
 .sw{position:absolute;right:0;top:0;width:44px;height:36px;display:grid;place-items:center}.sw i{width:26px;height:14px;background:var(--ink4);position:relative;box-shadow:0 0 0 2px rgba(7,10,15,.75)}.sw i::after{content:"";position:absolute;left:2px;top:2px;width:10px;height:10px;background:var(--bone2);transition:transform .15s}.sw[aria-checked=true] i{background:var(--bone)}.sw[aria-checked=true] i::after{transform:translateX(12px);background:var(--ink)}
 .feed.off canvas{opacity:.1}.feed.off{background:#0b1220}.feed s{position:absolute;left:0;right:0;bottom:0;padding:5px 9px;background:var(--amb);color:var(--ink);font-weight:700;font-size:13.5px;line-height:1.15;text-decoration:none;display:none}.feed.bust s{display:block}.feed.dead canvas{opacity:.25}.feed.dead{background:repeating-linear-gradient(135deg,#0b1220 0 9px,#141d29 9px 18px)}
+/* knock one and see if it notices */
+#hit{position:fixed;z-index:4;right:calc(var(--side) + 16px);bottom:calc(var(--strip) + var(--sb) + 16px)}#hit.open{width:300px;padding:13px 15px 15px;background:rgba(13,19,27,.95);border:1px solid var(--line);clip-path:polygon(0 0,100% 0,100% calc(100% - 11px),calc(100% - 11px) 100%,0 100%);max-height:calc(100% - var(--strip) - var(--bar) - var(--pano) - 48px);overflow:auto}#hit header{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}#hit h2{font:600 17px/1.2 var(--mono);font-stretch:80%;letter-spacing:-.04em}#hit header button{min-height:32px;padding:0 2px;color:var(--bone2);font-weight:600}#hit header button:hover{color:var(--bone)}#hit>p{font-size:14px;margin-top:10px}#hit.open .chk{margin-top:7px}#hit.open .btn{width:100%;margin-top:4px}
+.hr{display:grid;grid-template-columns:1fr auto;gap:5px 10px;align-items:baseline;padding:9px 0 3px}.hr b::before{content:"";display:inline-block;width:8px;height:8px;background:var(--c);margin-right:8px}.hr .n{color:var(--amb)}.hr div{grid-column:1/-1;height:5px;background:var(--ink4)}.hr i{display:block;height:100%;background:var(--amb);transition:width .3s}.hr small{grid-column:1/-1;font-size:13.5px;color:var(--bone2)}.hr.ok .n,.hr.ok small{color:var(--ok)}.hr.ok i{background:var(--ok)}
+.feed.sus s,.feed.mend s{display:block}.feed.mend s{background:var(--ok)}
 #eye{position:fixed;z-index:2;pointer-events:none}#back{position:fixed;z-index:4;left:16px;top:calc(var(--bar) + var(--st) + 14px)}#chips{position:fixed;z-index:3;display:flex;gap:8px;pointer-events:none}#chips i{position:absolute;border:1px solid var(--bone2)}#chips p{position:absolute;font:400 11.5px/1 var(--mono);font-stretch:75%;white-space:nowrap;text-shadow:0 0 4px #000,0 0 2px #000}
 
 .pg h2{font:600 21px/1.15 var(--mono);font-stretch:80%;letter-spacing:-.05em}.pg h2::before{content:"";display:inline-block;width:12px;height:12px;background:var(--c);margin-right:10px}.pg>p{margin-top:9px}.pg h3{font-size:15px;font-weight:700;margin:20px 0 9px;padding-top:16px;border-top:1px solid var(--line)}.pg ul{margin:9px 0 0;padding:0 0 0 17px}.pg li{margin-top:3px}.pg li::marker{content:"– ";color:var(--bone2)}
@@ -105,6 +109,7 @@ textarea{width:100%;height:392px;resize:vertical;border:0;background:#04070b;col
   aside{top:auto;left:0;width:auto;height:min(68%,600px);border:0;border-top:1px solid var(--ice);transform:translateY(102%);transition:transform .3s cubic-bezier(.22,.8,.18,1);z-index:6;visibility:hidden}aside.up{transform:none;visibility:visible}
   #log{left:12px;bottom:calc(var(--strip) + var(--sb) + 62px);max-width:84vw}#log p:not(:last-child){display:none}
   #peek{display:flex;align-items:center;position:fixed;z-index:4;left:12px;bottom:calc(var(--strip) + var(--sb) + 10px);height:42px;padding:0 17px;background:var(--bone);color:var(--ink);font-weight:700;white-space:nowrap;clip-path:polygon(0 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%)}
+  #hit{right:12px;bottom:calc(var(--strip) + var(--sb) + 10px)}#hit>.btn{min-height:42px}#hit.open{left:12px;width:auto;bottom:calc(var(--strip) + var(--sb) + 60px)}.hitting #log{display:none}#hit .hf{display:flex;gap:12px;align-items:center;justify-content:space-between}#hit.open .btn{width:auto;margin:6px 0 0}#hit .hs{max-height:128px;overflow:auto}.hr{padding-top:6px}
   .looking #lens,.looking #pano{display:none}#back{left:12px}.mark span{display:none}.solo .mark[data-k=drone] span,.mark.on span{display:block}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -123,11 +128,11 @@ textarea{width:100%;height:392px;resize:vertical;border:0;background:#04070b;col
 <div id="log" aria-live="polite"></div>
 <button id="back" class="btn go" hidden>Back to the map</button>
 <div id="strip" aria-label="Live sensors"></div>
-<button id="peek"></button>
+<button id="peek"></button><div id="hit" role="group" aria-label="Knock a sensor"></div>
 <aside aria-label="What was found"><div id="side"></div></aside>
 <div class="sheet" id="set" hidden><div role="dialog" aria-label="Settings"></div></div>
 <div class="sheet" id="lab" hidden><div role="dialog" aria-label="Lab"></div></div>
 <div id="wait"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="22" cy="22" r="8.5" fill="#a9c6d8"/><path d="M36 22H80L56.5 63C50.5 73.4 40 89 23 80" fill="none" stroke="#e6e9e9" stroke-width="12"/></svg><p id="wait-t">Waking up the sensors</p></div>
-<script defer src="js/three.min.js?v=2"></script><script defer src="js/math.js?v=2"></script><script defer src="js/world.js?v=2"></script><script defer src="js/sensors.js?v=2"></script><script defer src="js/adapters.js?v=3"></script><script defer src="js/map.js?v=2"></script><script defer src="js/heal.js?v=1"></script><script defer src="js/engine.js?v=3"></script><script defer src="js/calibrate.js?v=2"></script><script defer src="js/metrics.js?v=2"></script><script defer src="js/sim.js?v=3"></script><script defer src="js/view.js?v=3"></script><script defer src="js/feeds.js?v=2"></script><script defer src="js/lab.js?v=2"></script><script defer src="js/app.js?v=3"></script>
+<script defer src="js/three.min.js?v=2"></script><script defer src="js/math.js?v=2"></script><script defer src="js/world.js?v=2"></script><script defer src="js/sensors.js?v=2"></script><script defer src="js/adapters.js?v=3"></script><script defer src="js/map.js?v=2"></script><script defer src="js/heal.js?v=1"></script><script defer src="js/engine.js?v=3"></script><script defer src="js/calibrate.js?v=2"></script><script defer src="js/metrics.js?v=2"></script><script defer src="js/witness.js?v=1"></script><script defer src="js/witness-weights.js?v=1"></script><script defer src="js/witness-net.js?v=1"></script><script defer src="js/sim.js?v=3"></script><script defer src="js/view.js?v=3"></script><script defer src="js/feeds.js?v=2"></script><script defer src="js/lab.js?v=3"></script><script defer src="js/app.js?v=4"></script>
 </body>
 </html>

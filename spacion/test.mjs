@@ -1,12 +1,12 @@
 /* node spacion/test.mjs: the claims Spacion makes, checked without any graphics. */
 import { readFileSync } from 'node:fs';
 import { runInThisContext } from 'node:vm';
-for (const f of ['math', 'world', 'sensors', 'adapters', 'map', 'heal', 'engine', 'calibrate', 'metrics', 'sim']) runInThisContext(readFileSync(new URL(`./js/${f}.js`, import.meta.url), 'utf8'), { filename: f + '.js' });
+for (const f of ['math', 'world', 'sensors', 'adapters', 'map', 'heal', 'engine', 'calibrate', 'metrics', 'witness', 'witness-weights', 'witness-net', 'sim']) runInThisContext(readFileSync(new URL(`./js/${f}.js`, import.meta.url), 'utf8'), { filename: f + '.js' });
 const { SF } = globalThis; let bad = 0; const ok = (name, pass, note) => { console.log(`${pass ? 'ok  ' : 'FAIL'}  ${name}${note ? '  (' + note + ')' : ''}`); if (!pass) bad++; };
 const fly = (o = {}, sec = 45, pre) => { const s = new SF.Simulation({ mapping: false, ...o }); pre?.(s); return s.run(sec); }, m = v => v.toFixed(2) + ' m';
 
 ok('same seed, same result', JSON.stringify(fly({}, 20).engine.output()) === JSON.stringify(fly({}, 20).engine.output()));
-ok('the engine never mentions the truth', !/drones|world|\.mount/.test(['engine', 'heal', 'map', 'adapters'].map(f => readFileSync(new URL(`./js/${f}.js`, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')).join('')));
+ok('the engine never mentions the truth', !/drones|world|\.mount/.test(['engine', 'heal', 'witness', 'witness-net', 'map', 'adapters'].map(f => readFileSync(new URL(`./js/${f}.js`, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')).join('')));
 
 const all = fly().evaluator.read(true), one = id => fly({ only: [id] }).evaluator.read(true), radar = one('RDR-1');
 ok('mixing beats radar, the best all-rounder', all.rmse < radar.rmse * .7, `${m(all.rmse)} against ${m(radar.rmse)}`);

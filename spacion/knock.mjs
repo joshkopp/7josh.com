@@ -1,4 +1,5 @@
-/* node spacion/knock.mjs: how far off Spacion gets when sensors are knocked out of place, with self-repair (heal.js) off and on.
+/* node spacion/knock.mjs: how far off Spacion gets when sensors are knocked out of place, without self-repair, with it (heal.js),
+   and with the small network agreeing first (witness-net.js).
 
    Every case flies the same 20 skies for 45 seconds each. A knock turns a sensor by 1.8 to 3 degrees and moves it by
    about a metre (sensors.js, bump), but the engine is never told, so it keeps trusting where the sensor used to point.
@@ -18,7 +19,7 @@ const CAN_BE_KNOCKED = ['LDR-1', 'CAM-1', 'CAM-2', 'THM-1', 'RDR-1', 'DEP-1', 'E
 
 if (isMainThread) {
   // one sky at a time to whichever thread is free
-  const ALL = [...CASES.map(c => [c, false]), ...CASES.filter(c => c !== 'radar').map(c => [c, true])], name = ([c, heal]) => c === 'radar' ? 'radar alone, not knocked' : `${c} of 8 knocked${heal ? ', repairing itself' : ''}`;
+  const ALL = [...CASES.map(c => [c, 0]), ...[1, 2].flatMap(h => CASES.filter(c => c !== 'radar').map(c => [c, h]))], name = ([c, heal]) => c === 'radar' ? 'radar alone, not knocked' : `${c} of 8 knocked${['', ', repair', ', repair and network'][heal]}`;
   const jobs = ALL.flatMap(c => Array.from({ length: SKIES }, (_, i) => ({ which: c[0], heal: c[1], key: name(c), seed: i + 1 }))), got = new Map(ALL.map(c => [name(c), []]));
   await Promise.all(Array.from({ length: availableParallelism() }, () => new Promise((done, fail) => {
     const w = new Worker(new URL(import.meta.url)), next = () => { const j = jobs.shift(); if (j) w.postMessage(j); else w.terminate().then(done); };
@@ -32,11 +33,11 @@ if (isMainThread) {
   const table = [['', 'position error', 'drones missed', 'imaginary objects', 'inside the 95% bubble', 'repaired', 'wrong repairs'], ...rows], wide = table[0].map((_, i) => Math.max(...table.map(r => r[i].length)));
   console.log(`${SKIES} skies, ${SECONDS} seconds each\n`); for (const r of table) console.log(r.map((v, i) => i ? v.padStart(wide[i]) : v.padEnd(wide[i])).join('   '));
 } else {
-  for (const f of ['math', 'world', 'sensors', 'adapters', 'map', 'heal', 'engine', 'calibrate', 'metrics', 'sim']) runInThisContext(readFileSync(new URL(`./js/${f}.js`, import.meta.url), 'utf8'), { filename: f + '.js' });
+  for (const f of ['math', 'world', 'sensors', 'adapters', 'map', 'heal', 'engine', 'calibrate', 'metrics', 'witness', 'witness-weights', 'witness-net', 'sim']) runInThisContext(readFileSync(new URL(`./js/${f}.js`, import.meta.url), 'utf8'), { filename: f + '.js' });
   const { SF } = globalThis;
   const order = seed => { const r = SF.math.rng(seed, 'knock'), a = [...CAN_BE_KNOCKED]; for (let i = a.length - 1; i; i--) { const j = r() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
   parentPort.on('message', ({ which, heal, key, seed }) => {
-    const sim = new SF.Simulation({ mapping: false, seed, heal, ...(which === 'radar' ? { only: ['RDR-1'] } : {}) });
+    const sim = new SF.Simulation({ mapping: false, seed, heal: heal > 0, witness: heal > 1, ...(which === 'radar' ? { only: ['RDR-1'] } : {}) });
     const ids = which === 'radar' ? [] : order(seed).slice(0, which); for (const id of ids) sim.sensors.find(s => s.id === id).bump(DEGREES, METRES);
     const result = sim.run(SECONDS).evaluator.read(true), fixed = sim.engine.healer.news.map(f => f.id);
     parentPort.postMessage({ key, result: { ...result, knocked: ids.length, right: ids.filter(id => fixed.includes(id)).length, wrong: fixed.filter(id => !ids.includes(id)).length } });

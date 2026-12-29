@@ -3,10 +3,11 @@
 
    check()   one sensor at a time: where do all the OTHER sensors say the objects were, and is there one small turn and shift that
              makes this sensor's reports land on them far better than the pose it's believed to have?
+   second    if somebody set engine.second (witness-net.js does), it has to find the sensor suspicious too before anything is moved.
    polish()  all sensors at once: the ones that were fixed may move, the ones nobody has caught lying hold everything in place. */
 (() => {
   const M = SF.math, D = M.DEG, BIN = .5, N = 6;
-  const HEAL = SF.HEAL = { window: 16, every: .2, first: 2, minObs: 12, wide: [.9, .35, .9, 2.6 * D, 1.6 * D, 1.6 * D], eps: .01, temper: .3, fix: 9, minOff: .35 * D, polish: true, purge: true, budget: 60, obs: 170 };
+  const HEAL = SF.HEAL = { window: 16, every: .2, first: 2, minObs: 12, wide: [.9, .35, .9, 2.6 * D, 1.6 * D, 1.6 * D], eps: .01, temper: .3, fix: 9, agree: .3, minOff: .35 * D, polish: true, purge: true, budget: 60, obs: 170 };
   /* small symmetric systems, flat arrays */
   const chol = (A, n) => { for (let i = 0; i < n; i++) for (let j = 0; j <= i; j++) { let s = A[i * n + j]; for (let k = 0; k < j; k++) s -= A[i * n + k] * A[j * n + k]; if (i === j) { if (s <= 1e-14) return false; A[i * n + i] = Math.sqrt(s); } else A[i * n + j] = s / A[j * n + j]; } return true; };
   const back = (L, n, x) => { for (let i = 0; i < n; i++) { for (let k = 0; k < i; k++) x[i] -= L[i * n + k] * x[k]; x[i] /= L[i * n + i]; } for (let i = n - 1; i >= 0; i--) { for (let k = i + 1; k < n; k++) x[i] -= L[k * n + i] * x[k]; x[i] /= L[i * n + i]; } return x; };
@@ -109,7 +110,7 @@
       const S = [...e.sensors.values()].filter(s => s.enabled && !s.profile.absolute); if (!S.length) return;
       if (this.due.length) { for (let n = HEAL.budget; n-- && this.due.length;) this.settle(this.due.pop()); this.next = t; }
       else if (HEAL.polish && this.fixed.size && t > (this.again[0] ?? this.last + 8)) { this.again.shift(); this.last = t; this.polish(); }
-      else { const s = S[this.turn++ % S.length], r = this.check(s); s.health = { t, ...r }; let top = null; for (const q of S) { const h = q.health; if (h?.q && t - h.t < S.length * HEAL.every * 1.6 && h.score > HEAL.fix && h.sd < .45 * h.off && h.off > HEAL.minOff && (!top || h.score > top.health.score)) top = q; }
+      else { const s = S[this.turn++ % S.length], r = this.check(s); s.health = { t, ...r }; let top = null; for (const q of S) { const h = q.health; if (h?.q && t - h.t < S.length * HEAL.every * 1.6 && h.score > HEAL.fix && (!e.second || e.second(q.id) > HEAL.agree) && h.sd < .45 * h.off && h.off > HEAL.minOff && (!top || h.score > top.health.score)) top = q; }
         // only the one the evidence is loudest against, and then everybody gets checked again
         if (top === s) { this.fix(s, r, t); for (const q of S) q.health = null; } }
     }

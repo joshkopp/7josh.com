@@ -217,7 +217,7 @@ So not in a way that shows, because hardly anybody gets through to begin with. W
 
 ## Spacion
 
-[7josh.com/spacion](https://7josh.com/spacion/) is nine sensors watching the same sky, and one engine working out what's really there. Drones, birds and cars move around a small valley in real weather, and the sensors get fooled the way real ones do. Drag the line to compare the world with what the sensors made of it, or switch to *Objects only* to see where each drone really went against where the engine thought it was going. Every drone has a box with its track, its forecast, what gives it away and which sensors can see it. Every sensor opens to its own live view and raw data.
+[7josh.com/spacion](https://7josh.com/spacion/) is nine sensors watching the same sky, and one engine working out what's really there. Drones, birds and cars move around a small valley in real weather, and the sensors get fooled the way real ones do. Drag the line to compare the world with what the sensors made of it, or switch to *Objects only* to see where each drone really went against where the engine thought it was going. Every drone has a box with its track, its forecast, what gives it away and which sensors can see it. Every sensor opens to its own live view and raw data. *Knock a sensor* turns one a few degrees without telling the engine, so you can watch it work out which one it was.
 
 The engine never knows what kind of sensor it's listening to. Each one has an adapter that turns its native output into the same observation (a direction, maybe a range, how unsure it is, whether it looks more like a drone or a bird, and when it was captured), so a new sensor needs an adapter and nothing else. The Lab has one to edit and plug in.
 
@@ -240,9 +240,12 @@ The LiDAR numbers follow the [Ouster OS1 datasheet](https://autonomoustuff.com/-
 - `spacion/js/sensors.js` is what each device would really output. `adapters.js` turns that into observations. `sim.js` runs the clocks, the network and the bad luck.
 - `spacion/js/engine.js` fuses them. Readings go back in the order they were captured, get matched to objects by probability, and run through one Kalman filter per object that loosens up when the object starts dodging. An object is only confirmed when two sensors that can really pin it down keep watching it, so a faked broadcast rarely gets there. What it is gets decided the same way, one capped vote per sensor.
 - `spacion/js/map.js` is the evidence map, a sparse grid that keeps each sensor's evidence for *something here* and *empty* apart, which is how it can say two of them disagree (red, usually the glass building).
+- `spacion/js/heal.js` notices when a sensor has been knocked out of place and corrects it, from nothing but where the other sensors say the objects were. With 5 of 8 knocked, that takes the error from 6.60 m to 2.84 m.
+- `spacion/js/witness.js` and `witness-net.js` are the second opinion: a recurrent network with 5,674 weights (`witness-weights.js`) that says once a second how likely each sensor is to have been knocked. Nothing is repaired unless it agrees. It was trained on knocks that were only pretended, so it never saw the truth. `spacion/learn/` has the data generator (`gen.mjs`), the trainer (`train.py`, needs PyTorch) and a check that Python and the page agree (`parity.mjs`).
 - `spacion/js/calibrate.js` works out where a knocked sensor really points, from known spots.
 - `spacion/js/view.js` is the 3D side, `feeds.js` draws what each sensor sees, `app.js` is the page, `lab.js` is the Lab, `metrics.js` keeps score. `three.min.js` is a trimmed build of three.js r188 (MIT License).
-- `node spacion/knock.mjs` knocks sensors out of place without telling the engine, and measures how far off it gets. It takes a few minutes.
+- `node spacion/knock.mjs` knocks sensors out of place without telling the engine, and measures how far off it gets without repair, with it, and with the network agreeing first. It takes about ten minutes.
+- To train the network again: `node spacion/learn/gen.mjs DIR/train_p 1000 1080 3 pretend 1 2`, the same with `train_p2 1080 1200`, then `val_r 3000 3050 1 real` and `test_r 4000 4080 1 real`, then `python3 spacion/learn/train.py DIR`.
 - `node spacion/test.mjs` checks all the claims above. Add `?seed=123` to the URL to pick the flights.
 
 ## Spacion Live
