@@ -43,7 +43,7 @@
 <div class="open">
   <h1><span class="it">How</span> Beam <span class="it">works</span></h1>
   <p class="lead">Beam sends a file from a screen to a phone’s camera as flashing barcodes. It needs no Wi-Fi, no cable and no app.</p>
-  <div class="acts"><a class="btn" href="https://joshkoppanalil.com/beam/">Open the demo <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a><a class="src" href="https://github.com/joshkopp/joshkoppanalil.com/tree/main/beam">Source on GitHub</a></div>
+  <div class="acts"><a class="btn" href="/beam/">Open the demo <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a><a class="src" href="https://github.com/joshkopp/7josh.com/tree/main/beam">Source on GitHub</a></div>
 </div>
 
 <section aria-labelledby="s1">
@@ -111,26 +111,27 @@
   <h2 id="s5">Removing the blur</h2>
   <div class="b">
     <p>Each cell also holds a bit of its neighbors.</p>
-    <div class="eq" role="math" aria-label="x equals z minus beta N plus minus gamma N times, over 1 minus 4 beta minus 4 gamma"><span><i>x</i> = <span class="fr"><span><i>z</i> − <i>β</i> <i>N</i><sub>+</sub> − <i>γ</i> <i>N</i><sub>×</sub></span><span>1 − 4<i>β</i> − 4<i>γ</i></span></span></span></div>
+    <div class="eq" role="math" aria-label="x equals z minus beta N plus minus gamma N times"><span><i>x</i> = <i>z</i> − <i>β</i> <i>N</i><sub>+</sub> − <i>γ</i> <i>N</i><sub>×</sub></span></div>
     <dl class="sym"><dt><i>z</i>, <i>x</i></dt><dd>the cell’s value before and after</dd><dt><i>N</i><sub>+</sub>, <i>N</i><sub>×</sub></dt><dd>the sums of the four cells beside it and the four at its corners</dd><dt><i>β</i>, <i>γ</i></dt><dd>how much of those leaks in, fitted from the frame itself, separately for brightness and color because cameras blur color more</dd></dl>
-    <p>The catch is that the neighbors aren’t known yet. So the phone guesses every cell, removes the blur, and guesses again, up to three times with 8 colors and four with 64. As soon as a tile checks out, its cells are known exactly, and that helps the tiles next to it.</p>
+    <p>The catch is that the neighbors aren’t known yet. So the phone guesses every cell, removes the blur, and guesses again, up to five times. A cell that could be two colors counts as something in between, so one wrong guess doesn’t drag its neighbors along. As soon as a tile checks out, its cells are known exactly, and that helps the tiles next to it.</p>
   </div>
 </section>
 
 <section aria-labelledby="s6">
   <h2 id="s6">Repairing the rest</h2>
   <div class="b">
-    <p>For every bit, the phone works out how sure it is instead of only 0 or 1.</p>
-    <div class="eq" role="math" aria-label="Lambda equals the smallest x minus l squared over levels where the bit is 1, minus the smallest over levels where it is 0, over 2 sigma squared"><span><i>Λ</i> = <span class="fr"><span>min<sub>bit = 1</sub> (<i>x</i> − <i>ℓ</i>)<sup>2</sup> − min<sub>bit = 0</sub> (<i>x</i> − <i>ℓ</i>)<sup>2</sup></span><span>2<i>σ</i><sup>2</sup></span></span></span></div>
-    <dl class="sym"><dt><i>Λ</i></dt><dd>above zero means the bit is probably 0, below zero 1. The further from zero, the surer</dd><dt><i>ℓ</i></dt><dd>the color levels as this camera sees them</dd><dt><i>σ</i></dt><dd>the noise, measured in this frame</dd></dl>
+    <p>Once the blur is gone, the phone measures where each color really lands in this picture. Then it compares every cell with all 8 or 64 colors, and works out how sure it is of each bit instead of only 0 or 1.</p>
+    <div class="eq" role="math" aria-label="d of c equals the sum over k of x k minus c k squared, over 2 sigma k squared"><span><i>d</i>(<b>c</b>) = ∑<sub><i>k</i></sub> <span class="fr"><span>(<i>x<sub>k</sub></i> − <i>c<sub>k</sub></i>)<sup>2</sup></span><span>2<i>σ<sub>k</sub></i><sup>2</sup></span></span></span></div>
+    <div class="eq" role="math" aria-label="Lambda equals the smallest d of c over colors where the bit is 1, minus the smallest over colors where it is 0"><span><i>Λ</i> = min<sub>bit = 1</sub> <i>d</i>(<b>c</b>) − min<sub>bit = 0</sub> <i>d</i>(<b>c</b>)</span></div>
+    <dl class="sym"><dt><i>Λ</i></dt><dd>above zero means the bit is probably 0, below zero 1. The further from zero, the surer</dd><dt><b>c</b></dt><dd>where a color lands in this picture</dd><dt><i>k</i></dt><dd>brightness and the two color differences</dd><dt><i>σ<sub>k</sub></i></dt><dd>the noise in each of them, measured in this frame</dd></dl>
     <figure>
       <div class="plate plain"><svg viewBox="0 0 640 306" role="img" aria-labelledby="f2t">
 <title id="f2t">How sure the decoder is of each of the two bits in a color level, against the measured value.</title>
 <path class="hair" d="M95.2 150H632.8"/><path class="hair" d="M124 40V268"/><text class="t" x="124" y="292" text-anchor="middle">00</text><path class="hair" d="M284 40V268"/><text class="t" x="284" y="292" text-anchor="middle">01</text><path class="hair" d="M444 40V268"/><text class="t" x="444" y="292" text-anchor="middle">11</text><path class="hair" d="M604 40V268"/><text class="t" x="604" y="292" text-anchor="middle">10</text><path class="l3" d="M95.2 48L144.5 48L146.7 48.7L202.7 90L205 91.3L523 208.7L525.3 210L581.3 251.3L583.5 252L632.8 252"/><path class="l3 dash" d="M95.2 109.9L364 209L632.8 109.9"/><path class="l1" d="M349.6 30V268"/><circle class="fill" cx="349.6" cy="144.7" r="6"/><circle class="dot" cx="349.6" cy="203.7" r="6"/><text class="t" x="0" y="53">sure 0</text><text class="t" x="0" y="155">no idea</text><text class="t" x="0" y="257">sure 1</text>
 </svg></div>
-      <figcaption>The two bits of one color with four levels, for a noise <i class="m">σ</i> of 0.08. <span class="key ln" aria-hidden="true"></span> is the first bit and <span class="key da" aria-hidden="true"></span> the second. The thin line is a reading that falls almost halfway between two levels. It says little about the first bit, but the second one is surely 1. That works because levels next to each other always differ in only one bit.</figcaption>
+      <figcaption>The two bits of a single channel with four levels, for a noise <i class="m">σ</i> of 0.08. <span class="key ln" aria-hidden="true"></span> is the first bit and <span class="key da" aria-hidden="true"></span> the second. The thin line is a reading that falls almost halfway between two levels. It says little about the first bit, but the second one is surely 1. That works because levels next to each other always differ in only one bit.</figcaption>
     </figure>
-    <p>Each tile is one LDPC codeword, and 17% of its bits are there for repairs. Bits and parity checks pass their confidence back and forth (min-sum decoding) until every check adds up. Then the checksum has to agree as well. A tile that fails is thrown away, and the fountain code makes up for it. On phones where the graphics chip is faster at this, it does the work.</p>
+    <p>Each tile is one LDPC codeword, and 17% of its bits are there for repairs. Bits and parity checks pass their confidence back and forth (min-sum decoding) until every check adds up. Then the checksum has to agree as well. A tile that fails is thrown away, and the fountain code makes up for it. The phone does this for eight tiles at a time, with WebAssembly SIMD.</p>
   </div>
 </section>
 
@@ -160,7 +161,22 @@
     </div>
     <div class="scroll cmd" role="region" aria-label="Command"><pre><code>node beam/tests/raptorq.test.js</code></pre></div>
     <p>Bigger files are split into blocks, and each block needs its own share of packets. That’s where the extra 0.4% for 12 MB comes from.</p>
-    <p>There’s also a <a href="https://joshkoppanalil.com/beam/bench/">benchmark you can run on your own device</a>. It makes camera pictures that are tilted, blurred, darker in the corners and saved as JPEG. The decoder reads every tile of them in all three color modes, but they’re cleaner than what a real camera sees.</p>
+    <p>For the color modes I built a simulated phone: perspective, blur, noise, a hand that shakes, and a picture that’s taken line by line while the screen changes. These are 24 of its pictures per row, before and after I rewrote the decoder in December 2026. The times are for one decoder on the same slow server, so only compare them with each other.</p>
+    <div class="scroll" role="region" aria-label="The color decoder before and after">
+      <table class="num">
+        <caption><span>Simulated camera: packets read, and time per picture</span></caption>
+        <thead><tr><th scope="col">Mode and hand</th><th scope="col">Read<br>before</th><th scope="col">Read<br>now</th><th scope="col">Time<br>before</th><th scope="col">Time<br>now</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Turbo, steady</th><td>87%</td><td>90%</td><td>341 ms</td><td>141 ms</td></tr>
+          <tr><th scope="row">Turbo, handheld</th><td>26%</td><td>72%</td><td>690 ms</td><td>160 ms</td></tr>
+          <tr><th scope="row">Hyper, steady</th><td>97%</td><td>97%</td><td>339 ms</td><td>189 ms</td></tr>
+          <tr><th scope="row">Ludicrous, steady</th><td>67%</td><td>77%</td><td>1,316 ms</td><td>433 ms</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>This one checks that every packet read is exactly one that was shown, in all six layouts:</p>
+    <div class="scroll cmd" role="region" aria-label="Command"><pre><code>node beam/tests/color.test.js</code></pre></div>
+    <p>There’s also a <a href="/beam/bench/">benchmark you can run on your own device</a>. It makes camera pictures that are tilted, blurred, darker in the corners and saved as JPEG. The decoder reads every tile of them in all three color modes, but they’re cleaner than what a real camera sees.</p>
   </div>
 </section>
 
@@ -170,7 +186,7 @@
     <ul>
       <li>The speeds above are what the screen sends. The phone gets less, and I don’t have a proper table of what different phones really receive yet.</li>
       <li>4K pictures are slow to handle. On an iPhone 15 it took about 23 ms to cut the picture out and 49 ms to read its pixels, and at 30 frames a second a new one comes every 33 ms.</li>
-      <li>Phones blur color much more than brightness. In one simulation that stopped Turbo completely at 1080p, while at 4K 91% still got through.</li>
+      <li>With 64 colors a phone has to be held still. For the simulated phone in an ordinary hand, Hyper and Ludicrous read nothing.</li>
       <li>Files can be up to 50 MB.</li>
       <li>Some parts are libraries: the RaptorQ math is the <code>raptorq</code> crate for Rust, ZXing-C++ reads the QR codes, and zstd does the compressing. The color code with its decoder, the LDPC code and the chirps are Beam’s own.</li>
     </ul>
@@ -178,7 +194,7 @@
 </section>
 
 <div class="end">
-  <div class="acts"><a class="btn" href="https://joshkoppanalil.com/beam/">Open the demo <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a><a class="src" href="https://github.com/joshkopp/joshkoppanalil.com/tree/main/beam">Source on GitHub</a></div>
+  <div class="acts"><a class="btn" href="/beam/">Open the demo <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a><a class="src" href="https://github.com/joshkopp/7josh.com/tree/main/beam">Source on GitHub</a></div>
   <nav class="more" aria-label="The other two projects">
     <a href="/how/pincer/"><span class="it">How</span> Pincer V2 <span class="it">works</span></a>
     <a href="/how/spacion/"><span class="it">How</span> Spacion <span class="it">works</span></a>

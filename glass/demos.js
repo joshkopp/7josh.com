@@ -1,11 +1,12 @@
-// The little film inside the glass: a chase that really happened (see demo-data.js), drawn the way /pincerv2/ draws it live.
+// The little film inside the glass: a chase that really happened (see demo-data.js), drawn the way /pincerv2/ used to draw it.
+// pincer/ holds the drawing code from back then, so this page keeps its look when that one changes.
 import { CHASE } from './demo-data.js';
 
 const { hz, slow, frames, s: CAUGHT, said, by } = CHASE, END = (frames - 1) / hz, raw = b => Uint8Array.from(atob(b), c => c.charCodeAt(0)).buffer, P = new Int16Array(raw(CHASE.poses)), M = new Int8Array(raw(CHASE.minds)), EACH = 1 + 44 * 4;
 const idle = () => new Promise(r => (window.requestIdleCallback ? requestIdleCallback(() => r(), { timeout: 500 }) : setTimeout(r, 80)));
 
 async function film(cv, still) {
-  const [{ Scene, prepare }, { View, Tail, Orbit, Shot, step }, { Bubble }, D, { WAYS, unit }] = await Promise.all(['scene', 'view', 'bubble', 'show', 'geom'].map(f => import(`../pincerv2/${f}.js`)));
+  const [{ Scene, prepare }, { View, Tail, Orbit, Shot, step }, { Bubble }, D, { WAYS, unit }] = await Promise.all(['scene', 'view', 'bubble', 'show', 'geom'].map(f => import(`./pincer/${f}.js`)));
   await prepare(1024, still ? () => {} : idle); const S = new Scene(cv, { detail: 1024 }), V = new View(.64, .25), tail = new Tail(), orbit = new Orbit(), shot = new Shot(), dust = new D.Dust(), skin = new Bubble(D.INK.flat()), say = cv.closest('.lens').querySelector('.say'), dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
   let W = 0, H = 0, raf = 0, last = 0, t = 0, clock = 0, rate = 1, fall = null, near = 0, C = V, flew = [0, 0, 0];
   // drone b at time t: where, which way up and how fast

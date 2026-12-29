@@ -1,5 +1,5 @@
 // The page around the glass: links, the "used by" count, sound on or off, leaving.
-import { play } from './demos.js?v=7';
+import { play } from './demos.js?v=8';
 import { play as playSpacion } from './demo-spacion.js?v=7';
 import * as sound from './sound.js?v=7';
 const d = document, html = d.documentElement, $ = id => d.getElementById(id);

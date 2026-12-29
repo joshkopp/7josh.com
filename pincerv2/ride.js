@@ -1,7 +1,7 @@
 // The chase view: what A and B see, as big as it gets. Who to watch is up to you, one of them or both, and so is how close: right on red, the whole
 // picture its camera takes, or out of the drone and behind it, as far back as you like. This only decides where to look from, app.js draws it
 import { ASPECT, DEG, SPAN, camAxes, clamp, dot, len, sub } from './geom.js';
-import { Shot, Tail, View, basis } from './view.js';
+import { Shot, Tail, View, basis } from './view.js?v=1';
 
 export const EYES = 0.36; // up to here on the slider you look through its camera, from there on you're behind it
 const NEAR = 2.8, FAR = 42; // how far behind it you can go, in meters

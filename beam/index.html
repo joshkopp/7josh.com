@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Beam | 7josh</title>
+<meta name="description" content="Beam sends a file from a screen to a phone's camera as flashing barcodes. No Wi-Fi, no cable, no app, and it works offline.">
+<link rel="canonical" href="https://7josh.com/beam/">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<script>/* dark or light, shared with the rest of the site and set before anything is painted */
+(d=>{window.neg7=on=>{d.classList.toggle('neg',on);for(const [k,v] of [['theme-color',on?'#ffffff':'#000000'],['color-scheme',on?'light':'dark']])document.querySelector(`meta[name=${k}]`).content=v};try{neg7(localStorage.getItem('j7-neg')==='1')}catch(_){}})(document.documentElement)</script>
+<link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/beam/icon-180.png">
+<link rel="manifest" href="/beam/manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Beam">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://7josh.com/beam/">
+<meta property="og:title" content="Beam">
+<meta property="og:site_name" content="7josh">
+<meta property="og:description" content="Choose a file, point your phone's camera at the screen, and it arrives. No Wi-Fi, no cable, no app.">
+<meta property="og:image" content="https://7josh.com/beam/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script>window.goatcounter={path:function(p){return location.host+p}}</script>
+<script data-goatcounter="https://joshkopp.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+<link rel="preload" href="/fonts/martian-mono.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preconnect" href="https://api.fontshare.com" crossorigin>
+<link href="https://api.fontshare.com/v2/css?f[]=tanker@400&f[]=switzer@400,500,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/beam/beam.css">
+</head>
+<body>
+<div class="grain" aria-hidden="true"></div>
+
+<header class="top" id="hdr">
+  <a class="logo" href="/" aria-label="7josh, home"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="22" cy="22" r="8.5" fill="#a9c6d8"/><path d="M36 22H80L56.5 63C50.5 73.4 40 89 23 80" fill="none" stroke="currentColor" stroke-width="12"/></svg></a>
+  <span class="where">Beam</span>
+  <a class="how" href="/how/beam/">How it works</a>
+  <button class="flip" id="flip" type="button" aria-pressed="false" aria-label="Light mode" title="Dark / light"><i aria-hidden="true"></i></button>
+</header>
+
+<!-- start -->
+<main class="home" id="vHome">
+  <div class="hi">
+    <h1 id="title"><span>Beam</span></h1>
+    <p class="lead on-pc">Choose a file, point your phone's camera at this screen, and it arrives. No Wi-Fi, no cable, no app.</p>
+    <p class="lead on-touch">Open 7josh.com/beam on a computer and choose a file there. Then point this camera at its screen, and it arrives. No Wi-Fi, no cable, no app.</p>
+    <div class="gap on-touch"></div>
+    <div class="pick" id="pick">
+      <button class="btn" id="goSend" type="button">Send a file</button>
+      <button class="btn" id="goRecv" type="button">Receive a file</button>
+    </div>
+    <p class="drophint on-pc">You can also drop a file anywhere on this page.</p>
+    <div class="gap on-pc"></div>
+    <button class="quiet" id="goAudio" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg>Send a secret message by sound</button>
+  </div>
+  <aside class="demo" id="demoBox" aria-label="A live code">
+    <canvas id="demo" width="105" height="105" aria-hidden="true"></canvas>
+    <p>Try it now: scan this with your phone's camera.</p>
+  </aside>
+</main>
+
+<!-- send: choosing -->
+<main class="pane" id="vPick" hidden>
+  <button class="back" data-home type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4M10 6l-6 6 6 6"/></svg> Back</button>
+  <h2>What are you sending?</h2>
+  <p class="msg" id="pickMsg" role="alert"></p>
+  <label class="drop" id="drop">
+    <input class="sr" type="file" id="file">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+    <strong class="on-pc">Drop a file here</strong>
+    <span class="btn pri">Choose a file</span>
+    <small>Up to <span id="maxSize">50 MB</span></small>
+  </label>
+  <div class="textbox" id="textBox" hidden>
+    <textarea id="text" aria-label="Your text or link" placeholder="Type or paste anything"></textarea>
+    <button class="btn pri" id="sendText" type="button">Beam it</button>
+  </div>
+  <div class="or"><button class="quiet" id="textToggle" type="button">Send text or a link instead</button><span class="on-pc">Pasting works here too.</span></div>
+</main>
+
+<!-- audio mode -->
+<main class="pane" id="vAudio" hidden>
+  <button class="back" data-home type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4M10 6l-6 6 6 6"/></svg> Back</button>
+  <div class="aud">
+    <div>
+      <h2>Audio mode</h2>
+      <p class="lead">Send a short message as sound. Anyone listening on the same channel hears it. Add a secret code, and only people who know it can read it.</p>
+    </div>
+    <div class="form">
+      <div class="seg" role="radiogroup" aria-label="Send or listen" id="aTab">
+        <button type="button" role="radio" data-tab="send" aria-checked="true">Send</button>
+        <button type="button" role="radio" data-tab="listen" aria-checked="false">Listen</button>
+      </div>
+      <div class="field">
+        <span class="lbl">Channel</span>
+        <div class="chans" role="radiogroup" aria-label="Channel" id="aChan"></div>
+        <small id="aChanHint" aria-live="polite"></small>
+      </div>
+      <div class="field">
+        <label class="lbl" for="aCode">Secret code <i>optional</i></label>
+        <input id="aCode" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Empty means anyone can read it">
+      </div>
+      <div id="aSendBox">
+        <textarea id="aText" aria-label="Your message" placeholder="Your message"></textarea>
+        <div class="arow">
+          <span id="aCount"></span>
+          <button class="btn pri" id="aPlay" type="button">Play it</button>
+        </div>
+        <div class="astat" id="aSendStat" hidden><span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>Playing</span><div class="prog"><i id="aSendBar"></i></div></div>
+      </div>
+      <div id="aListenBox" hidden>
+        <button class="btn pri" id="aListen" type="button">Start listening</button>
+        <div class="astat" id="aStat" role="status" hidden></div>
+        <ul class="inbox" id="aInbox" aria-label="Messages"></ul>
+      </div>
+      <p class="msg" id="aMsg" role="alert"></p>
+    </div>
+  </div>
+</main>
+
+<!-- send: beaming -->
+<section class="beam" id="vBeam" aria-label="Sending" hidden>
+  <div class="qrbox" id="qrbox"><canvas id="qr" role="img" aria-label="Flashing code carrying your file"></canvas></div>
+  <div class="filltip" id="fillTip" aria-live="polite">Tap anywhere to exit</div>
+  <div class="side"><div class="sin" id="side">
+    <div class="info" id="info">
+      <div class="fname"><b id="bName"></b><div class="facts"><span id="bMeta"></span><span><i>So far</i><em id="bFor">0 s</em></span></div></div>
+      <p class="bhint" id="bhint">On your phone, <b>open the camera, point it here and tap the link.</b><span class="more"> Keep the whole code in view.</span></p>
+      <button id="autoBtn" type="button" hidden><b>Use Auto (recommended)</b><span>Listens for your phone's chirps to find its fastest speed. Needs the microphone, records nothing.</span></button>
+      <button id="shrink" type="button" hidden title="Sends a smaller JPEG copy of the photo (at most 2560 px, without location or other metadata) instead of the original"></button>
+    </div>
+    <div class="speeds" id="picker" hidden>
+      <div id="speed" role="radiogroup" aria-label="Speed">
+        <button type="button" role="radio" data-mode="auto" aria-checked="false"><b>Auto</b><span>Listens for your phone and finds the fastest speed it can take. Uses the microphone.</span></button>
+        <div class="sg"><p><b>One code</b>For any phone. Ultra has to be closer.</p><div style="--n:2">
+          <button type="button" role="radio" data-mode="normal" aria-checked="true"><b>Normal</b><span></span></button>
+          <button type="button" role="radio" data-mode="ultra" aria-checked="false"><b>Ultra</b><span></span></button>
+        </div></div>
+        <div class="sg"><p><b>Several codes at once</b>Phone sideways. Tera and Peta need 4K video.</p><div style="--n:4">
+          <button type="button" role="radio" data-mode="mega" aria-checked="false"><b>Mega</b><span></span></button>
+          <button type="button" role="radio" data-mode="giga" aria-checked="false"><b>Giga</b><span></span></button>
+          <button type="button" role="radio" data-mode="tera" aria-checked="false"><b>Tera</b><span></span></button>
+          <button type="button" role="radio" data-mode="peta" aria-checked="false"><b>Peta</b><span></span></button>
+        </div></div>
+        <div class="sg"><p><b>Color codes</b>For newer phones, sideways and held still.</p><div style="--n:3">
+          <button type="button" role="radio" data-mode="turbo" aria-checked="false"><b>Turbo</b><span></span></button>
+          <button type="button" role="radio" data-mode="hyper" aria-checked="false"><b>Hyper</b><span></span></button>
+          <button type="button" role="radio" data-mode="ludicrous" aria-checked="false"><b>Ludicrous</b><span></span></button>
+        </div></div>
+      </div>
+    </div>
+    <div class="ctl">
+      <button id="speedBtn" type="button" aria-expanded="false" aria-controls="picker"><span>Speed</span><b id="speedNow">Normal</b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
+      <button id="fs" type="button" title="Fill the screen with the code"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Fill</button>
+      <button id="stop" type="button">Stop</button>
+    </div>
+  </div></div>
+</section>
+
+<!-- receiving -->
+<section class="recv" id="vRecv" aria-label="Receiving" hidden>
+  <div class="view">
+    <video id="cam" playsinline muted autoplay></video>
+    <div class="aim" id="aim" aria-hidden="true"><svg viewBox="0 0 52 52"><path d="M5 46V24A19 19 0 0 1 24 5H46"/><path d="M5 46V24A19 19 0 0 1 24 5H46"/></svg><svg viewBox="0 0 52 52"><path d="M5 46V24A19 19 0 0 1 24 5H46"/><path d="M5 46V24A19 19 0 0 1 24 5H46"/></svg><svg viewBox="0 0 52 52"><path d="M5 46V24A19 19 0 0 1 24 5H46"/><path d="M5 46V24A19 19 0 0 1 24 5H46"/></svg><svg viewBox="0 0 52 52"><path d="M5 46V24A19 19 0 0 1 24 5H46"/><path d="M5 46V24A19 19 0 0 1 24 5H46"/></svg></div>
+    <pre class="dbg" id="dbg" hidden></pre>
+    <button class="dbgsave" id="dbgSave" type="button" hidden>Save camera frames</button>
+  </div>
+  <div class="sheet">
+    <p id="rTip" role="status">Starting the camera</p>
+    <div class="prog" id="rProg" role="progressbar" aria-label="Received" aria-valuemin="0" aria-valuemax="100"><i id="rBar"></i></div>
+    <div class="stat">
+      <div><div class="row"><span id="rPct"></span><span id="rTitle">Looking for a code</span></div><div id="rMeta"></div></div>
+      <button id="rClose" type="button">Stop</button>
+    </div>
+    <p class="answer" id="rSound" hidden>Tap here, so your phone can answer by sound.</p>
+  </div>
+  <div class="rerr" id="rErr" hidden>
+    <svg viewBox="0 0 56 56" preserveAspectRatio="xMinYMid meet" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17h7l4-6h10l4 6h7a5 5 0 0 1 5 5v18a5 5 0 0 1-5 5H12a5 5 0 0 1-5-5V22a5 5 0 0 1 5-5z"/><circle cx="28" cy="30" r="8"/><path d="M6 6l44 44"/></svg>
+    <p id="rErrMsg" role="alert"></p>
+    <div>
+      <button class="btn pri" id="rRetry" type="button">Try again</button>
+      <button class="btn" data-home type="button">Back</button>
+    </div>
+  </div>
+</section>
+
+<!-- received -->
+<main class="pane" id="vDone" hidden>
+  <button class="back" data-home type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4M10 6l-6 6 6 6"/></svg> Back</button>
+  <h2>It arrived</h2>
+  <div class="got">
+    <div id="dView"></div>
+    <div class="gtx">
+      <div><p id="dName"></p><p class="meta" id="dMeta"></p></div>
+      <div class="acts" id="dActs"></div>
+    </div>
+  </div>
+  <button class="quiet" id="again" type="button">Receive another</button>
+</main>
+
+<footer class="foot" id="ftr"><span>© Josh Koppanalil</span><span id="offline" hidden>Works offline</span></footer>
+
+<script src="/beam/vendor/qrcode.js"></script>
+<script src="/beam/beam.js"></script>
+<script src="/beam/turbo.js"></script>
+<script src="/beam/vendor/fzstd.js"></script>
+<script src="/beam/sound.js"></script>
+<script src="/beam/audio.js"></script>
+<script src="/beam/core.js"></script>
+<script src="/beam/ui.js"></script>
+<script src="/beam/send.js"></script>
+<script src="/beam/receive.js"></script>
+<script src="/beam/audio-mode.js"></script>
+<script src="/beam/start.js"></script>
+</body>
+</html>

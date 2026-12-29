@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Beam benchmark · Josh Koppanalil</title>
+<meta name="description" content="Measures how fast this device can run Beam's receiver: decode time, resolution and worker scaling.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#09090b">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Martian+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#09090b;--panel:#111114;--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.16);--ink:#f5f3ee;--mute:#9b9aa3;--dim:#5f5e67;--acc:#ffe14d;--on:#1c1700;--bad:#ff8a7a;
+  --body:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"Martian Mono",ui-monospace,Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+html{background:var(--bg);-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--body);-webkit-font-smoothing:antialiased}
+main{max-width:760px;margin:0 auto;padding:max(28px,env(safe-area-inset-top)) 20px 60px}
+a{color:inherit}
+.back{color:var(--mute);text-decoration:none;font-size:15px}
+h1{font-size:clamp(34px,8vw,52px);line-height:1.02;letter-spacing:-.03em;margin:22px 0 10px}
+.lead{color:var(--mute);max-width:56ch;margin:0 0 22px}
+.dev{font:400 12px/1.7 var(--mono);color:var(--dim);margin:0 0 22px}
+.btn{height:52px;padding:0 24px;border-radius:14px;border:0;background:var(--acc);color:var(--on);font:600 16px var(--body);cursor:pointer}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.ghost{background:var(--panel);color:var(--ink);border:1px solid var(--line2)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+#status{color:var(--mute);margin:16px 0 0;min-height:1.6em}
+.prog{height:4px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:10px;max-width:420px}
+.prog i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+h2{font-size:19px;margin:34px 0 4px}
+h2+p{color:var(--mute);font-size:14px;margin:0 0 12px}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:14px}
+table{border-collapse:collapse;width:100%;font:400 13px/1.4 var(--mono)}
+th,td{padding:10px 12px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mute);font-weight:400}
+tr:last-child td{border-bottom:0}
+td.best{color:var(--acc)}
+.sum{margin-top:30px;padding:18px 20px;border-radius:16px;background:var(--panel);border:1px solid var(--line2)}
+.sum p{margin:6px 0}
+.err{color:var(--bad)}
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="/beam/">← Beam</a>
+  <h1>Beam benchmark</h1>
+  <p class="lead">Runs Beam's real receiver on this device with simulated camera frames, and measures what limits it: decode time, resolution, and how many decoders help. Takes about a minute; keep the screen on. The times are real; the frames are cleaner than a real camera's, so "tiles read" is on the optimistic side.</p>
+  <p class="dev" id="dev"></p>
+  <div class="row">
+    <button class="btn" id="run" type="button">Run benchmark</button>
+    <button class="btn ghost" id="copy" type="button" hidden>Copy results</button>
+  </div>
+  <p id="status"></p>
+  <div class="prog" id="progBox" hidden><i id="prog"></i></div>
+  <div id="out"></div>
+</main>
+<script src="/beam/vendor/qrcode.js"></script>
+<script src="/beam/beam.js"></script>
+<script src="/beam/turbo.js"></script>
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id), B = window.Beam;
+Turbo.useQR(qrcode);
+const MODES = [
+  { name: 'Turbo', tx: 10, ty: 6, L: 2, fps: 60, cam: [1920, 1080] },
+  { name: 'Hyper', tx: 10, ty: 6, L: 4, fps: 30, cam: [2880, 1620] },
+  { name: 'Ludicrous', tx: 14, ty: 8, L: 4, fps: 30, cam: [3840, 2160] }
+];
+// the several-QR modes: gx × gy QR codes of version v, each carrying `units` packets
+const GRIDS = [
+  { name: 'Mega', v: 22, gx: 3, gy: 2, units: 3, fps: 24, cam: [1920, 1080] },
+  { name: 'Giga', v: 25, gx: 3, gy: 2, units: 4, fps: 24, cam: [1920, 1080] },
+  { name: 'Tera', v: 25, gx: 4, gy: 2, units: 4, fps: 24, cam: [3840, 2160] },
+  { name: 'Peta', v: 37, gx: 3, gy: 2, units: 8, fps: 24, cam: [3840, 2160] }
+];
+const cores = navigator.hardwareConcurrency || 0;
+const RESULTS = [];
+function deviceLine() {
+  $('dev').textContent = `${cores || '?'} cores · ${navigator.deviceMemory ? navigator.deviceMemory + ' GB memory · ' : ''}${navigator.userAgent.replace(/^Mozilla\/5\.0 /, '')}`;
+}
+deviceLine();
+
+/* ---------- simulated camera frames ---------- */
+const blob = new Uint8Array(400000);
+for (let i = 0, x = 2463534242; i < blob.length; i++) { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; blob[i] = x & 255; } // random-looking file
+const enc = new B.Encoder(blob, B.UNIT_S);
+let pid = 0;
+// draw `src` (a canvas) into a camera-sized frame: dark surround, slight tilt, blur, vignetting, JPEG
+async function cameraFrame(src, W, H, fill, blurPasses) {
+  const c = new OffscreenCanvas(W, H), x = c.getContext('2d');
+  x.fillStyle = '#1b1b1e'; x.fillRect(0, 0, W, H);
+  const k = Math.min(W * fill / src.width, H * fill / src.height), dw = src.width * k, dh = src.height * k;
+  x.save(); x.translate(W / 2, H / 2); x.rotate(0.02);
+  x.imageSmoothingEnabled = false; x.drawImage(src, -dw / 2, -dh / 2, dw, dh); x.restore();
+  // blur: down to half size and back up, smoothly (works in every browser, unlike ctx.filter)
+  for (let i = 0; i < blurPasses; i++) {
+    const h = new OffscreenCanvas(W >> 1, H >> 1), hx = h.getContext('2d');
+    hx.imageSmoothingEnabled = true; hx.imageSmoothingQuality = 'high'; hx.drawImage(c, 0, 0, W >> 1, H >> 1);
+    x.imageSmoothingEnabled = true; x.drawImage(h, 0, 0, W, H);
+  }
+  const g = x.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.2, W / 2, H / 2, Math.max(W, H) * 0.7);
+  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.28)');
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  const blob = await c.convertToBlob({ type: 'image/jpeg', quality: 0.88 });
+  return createImageBitmap(blob);
+}
+async function colorFrames(mode, n) {
+  const Ly = Turbo.layout(mode.tx, mode.ty, mode.L), out = [];
+  for (let f = 0; f < n; f++) {
+    const small = new OffscreenCanvas(Ly.NX, Ly.NY), sx = small.getContext('2d'), img = sx.createImageData(Ly.NX, Ly.NY);
+    const units = []; for (let i = 0; i < Ly.PER_FRAME * Ly.UNITS; i++) units.push(enc.packet(pid++));
+    Ly.render(img, units, qrcode); sx.putImageData(img, 0, 0);
+    out.push(await cameraFrame(small, mode.cam[0], mode.cam[1], 0.86, 1));
+  }
+  return { Ly, frames: out };
+}
+async function qrFrames(n) {
+  const out = [];
+  for (let f = 0; f < n; f++) {
+    const q = qrcode(25, 'L'); q.addData(B.LINK, 'Byte'); q.addData(enc.textUnits(pid, 4), 'Alphanumeric'); q.make(); pid += 4;
+    const m = q.getModuleCount(), N = m + 8, small = new OffscreenCanvas(N, N), sx = small.getContext('2d');
+    sx.fillStyle = '#fff'; sx.fillRect(0, 0, N, N); sx.fillStyle = '#000';
+    for (let r = 0; r < m; r++) for (let c = 0; c < m; c++) if (q.isDark(r, c)) sx.fillRect(c + 4, r + 4, 1, 1);
+    out.push(await cameraFrame(small, 2880, 1620, 0.62, 1));
+  }
+  return out;
+}
+
+async function gridFrames(g, n) {
+  const out = [];
+  for (let f = 0; f < n; f++) {
+    const qs = [];
+    for (let k = 0; k < g.gx * g.gy; k++) {
+      const q = qrcode(g.v, 'L'); q.addData(B.LINK, 'Byte'); q.addData(enc.textUnits(pid, g.units), 'Alphanumeric');
+      if (q.makeWithMask) q.makeWithMask(k + f); else q.make();
+      pid += g.units; qs.push(q);
+    }
+    const m = qs[0].getModuleCount(), N = m + 8, small = new OffscreenCanvas(N * g.gx, N * g.gy), sx = small.getContext('2d');
+    sx.fillStyle = '#fff'; sx.fillRect(0, 0, small.width, small.height); sx.fillStyle = '#000';
+    qs.forEach((q, k) => {
+      const ox = (k % g.gx) * N + 4, oy = Math.floor(k / g.gx) * N + 4;
+      for (let r = 0; r < m; r++) for (let c = 0; c < m; c++) if (q.isDark(r, c)) sx.fillRect(ox + c, oy + r, 1, 1);
+    });
+    out.push(await cameraFrame(small, g.cam[0], g.cam[1], 0.86, 1));
+  }
+  return out;
+}
+
+/* ---------- running Beam's real decoder (the same worker the receiver uses) ---------- */
+function makeWorker() {
+  return new Promise(res => {
+    const w = new Worker('/beam/worker.js');
+    w.onmessage = () => res(w);
+    w.postMessage({ warm: true });
+  });
+}
+function decodeOn(w, bmp, W, H, force, quality, ds) {
+  return createImageBitmap(bmp, { resizeWidth: W, resizeHeight: H, resizeQuality: quality || 'medium' }).then(b => new Promise(res => {
+    const t0 = performance.now();
+    w.onmessage = e => res({ m: e.data, rt: performance.now() - t0 });
+    w.postMessage({ seq: 1, w: W, h: H, bitmap: b, force, ds }, [b]);
+  }));
+}
+const pct = (a, f) => { const s = a.slice().sort((x, y) => x - y); return s.length ? s[Math.min(s.length - 1, Math.floor(s.length * f))] : 0; };
+const ms = v => Math.round(v) + ' ms';
+const kb = v => v >= 1024 ? (v / 1024).toFixed(2) + ' MB/s' : Math.round(v) + ' KB/s';
+
+/* ---------- report ---------- */
+function section(title, note, head, rows, bestCol, bestLow) {
+  const out = $('out');
+  const h = document.createElement('h2'); h.textContent = title; out.appendChild(h);
+  const p = document.createElement('p'); p.textContent = note; out.appendChild(p);
+  const tw = document.createElement('div'); tw.className = 'tw';
+  const t = document.createElement('table');
+  const tr = document.createElement('tr'); head.forEach(x => { const th = document.createElement('th'); th.textContent = x; tr.appendChild(th); }); t.appendChild(tr);
+  let best = -1;
+  if (bestCol != null) { const vals = rows.map(r => r.v); const target = bestLow ? Math.min(...vals) : Math.max(...vals); best = vals.indexOf(target); }
+  rows.forEach((r, i) => {
+    const row = document.createElement('tr');
+    r.cells.forEach((x, j) => { const td = document.createElement('td'); td.textContent = x; if (i === best && j === bestCol) td.className = 'best'; row.appendChild(td); });
+    t.appendChild(row);
+  });
+  tw.appendChild(t); out.appendChild(tw);
+  RESULTS.push('## ' + title, head.join(' | '), ...rows.map(r => r.cells.join(' | ')), '');
+}
+let total = 1, done = 0;
+function step(msg) { done++; $('prog').style.width = Math.min(100, 100 * done / total) + '%'; if (msg) $('status').textContent = msg; }
+
+async function run() {
+  $('run').disabled = true; $('copy').hidden = true; $('out').innerHTML = ''; RESULTS.length = 0;
+  $('progBox').hidden = false; done = 0; total = 11 + GRIDS.length;
+  RESULTS.push('# Beam benchmark', $('dev').textContent, '');
+  const w = await makeWorker();
+  const summary = [];
+
+  // 1. each color mode at its usual camera resolution (capped the way the receiver caps it)
+  step('Making test frames…');
+  const sets = [];
+  for (const mode of MODES) sets.push(await colorFrames(mode, 6));
+  const rows1 = [];
+  for (let i = 0; i < MODES.length; i++) {
+    const mode = MODES[i], { Ly, frames } = sets[i];
+    step(`Decoding ${mode.name}…`);
+    const cap = mode.tx === 14 ? 3840 : 2880, sc = Math.min(1, cap / mode.cam[0]);
+    const W = Math.round(mode.cam[0] * sc), H = Math.round(mode.cam[1] * sc);
+    const lat = [], rt = []; let good = 0, tiles = 0;
+    for (let r = 0; r < 2; r++) for (const f of frames) {
+      const x = await decodeOn(w, f, W, H, 'cpu');
+      if (r) { lat.push(x.m.ms || 0); rt.push(x.rt); good += x.m.good || 0; tiles += x.m.tiles || 0; }
+    }
+    const per = Ly.PER_FRAME * Ly.UNITS * B.UNIT_S / 1024, yieldF = tiles ? good / tiles : 0;
+    mode.lat = pct(lat, 0.5); mode.yield = yieldF; mode.per = per;
+    rows1.push({ v: mode.lat, cells: [mode.name, `${W}×${H}`, ms(pct(lat, 0.5)), ms(pct(lat, 0.95)), Math.round(100 * yieldF) + '%', ms(pct(rt, 0.5))] });
+  }
+  section('Decode time per frame', 'One decoder, at the resolution the receiver uses for each mode. "Round trip" includes handing the frame to the decoder.',
+    ['Mode', 'Pixels', 'p50', 'p95', 'Tiles read', 'Round trip'], rows1);
+
+  // 1b. the several-QR modes, at the size the receiver decodes them once it has found the codes
+  // (about 4.5 camera pixels per module)
+  step('Making QR grid frames…');
+  const rows1b = [];
+  for (const g of GRIDS) {
+    step(`Decoding ${g.name}…`);
+    const frames = await gridFrames(g, 5);
+    const mod = g.cam[0] * 0.86 / (g.gx * (17 + 4 * g.v + 8)), sc = Math.min(1, 4.5 / mod);
+    const W = Math.round(g.cam[0] * (sc > 0.8 ? 1 : sc)), H = Math.round(g.cam[1] * (sc > 0.8 ? 1 : sc));
+    const lat = []; let read = 0, all = 0;
+    for (let r = 0; r < 2; r++) for (const f of frames) {
+      const x = await decodeOn(w, f, W, H, null, null, false); // as the receiver does once it's reading them
+      if (!r) continue;
+      lat.push(x.m.ms || 0); all += g.gx * g.gy;
+      (x.m.texts || (x.m.text ? [x.m.text] : [])).forEach(t => { if (B.parse(t)) read++; });
+    }
+    g.lat = pct(lat, 0.5); g.yield = all ? read / all : 0; g.per = g.gx * g.gy * g.units * B.UNIT_S / 1024;
+    rows1b.push({ v: g.lat, cells: [g.name + ` (${g.gx * g.gy} QR)`, `${W}×${H}`, ms(pct(lat, 0.5)), ms(pct(lat, 0.95)), Math.round(100 * g.yield) + '%'] });
+  }
+  section('Several QR codes a frame', 'Mega, Giga, Tera and Peta frames (black and white, so they survive the screen-and-camera problems that can stop the color codes), decoded at the size the receiver uses.',
+    ['Mode', 'Pixels', 'p50', 'p95', 'Codes read'], rows1b);
+
+  // 1c. RaptorQ: how long the phone needs to set up and to solve a block (the receiver does the
+  // solve on the page, so this is how long the page pauses once per 2.3 MB of file)
+  step('RaptorQ…');
+  const rqRows = [];
+  if (await B.loadRQ('/beam/rq.wasm')) {
+    for (const size of [280 * 1024, 2300 * 1024]) {
+      const raw = new Uint8Array(size); for (let i = 0; i < size; i += 7) raw[i] = i & 255;
+      const blob1 = B.packBlob({ kind: 2, name: 'x', type: '', size }, raw);
+      let t0 = performance.now(); const e1 = new B.Encoder(blob1, B.UNIT_S); const setup = performance.now() - t0;
+      const d1 = new B.Decoder(); let st, n = 0, worst = 0;
+      for (let id = e1.K; st !== 'done' && n < e1.K * 2; id++) { // repair packets only: the hardest case
+        const pk = B.parseBytes(e1.packet(id)); const a = performance.now(); st = d1.push(pk); worst = Math.max(worst, performance.now() - a); n++;
+      }
+      e1.close();
+      rqRows.push({ v: worst, cells: [(size >= 1048576 ? (size / 1048576).toFixed(1) + ' MB' : Math.round(size / 1024) + ' KB'), String(e1.K), `${n} (${n - e1.K >= 0 ? '+' : ''}${n - e1.K})`, ms(setup), ms(worst)] });
+    }
+  }
+  section('Fountain code (RaptorQ)', 'Packets the phone needed to rebuild a file from repair packets alone, and the time the sender takes to set up and the receiver to solve (the page pauses that long, once per 2.3 MB).',
+    ['File', 'Packets in file', 'Needed', 'Sender setup', 'Receiver solve'], rqRows);
+
+  // 2. resolution: does decoding fewer pixels help?
+  step('Trying resolutions…');
+  const rows2 = [];
+  const hy = sets[1];
+  for (const Wd of [2880, 2048, 1536, 1024]) {
+    const H = Math.round(Wd * 1620 / 2880), lat = []; let good = 0, tiles = 0;
+    for (const f of hy.frames) { const x = await decodeOn(w, f, Wd, H, 'cpu'); lat.push(x.m.ms || 0); good += x.m.good || 0; tiles += x.m.tiles || 0; }
+    rows2.push({ v: pct(lat, 0.5), cells: ['Hyper ' + Wd + ' px', ms(pct(lat, 0.5)), ms(pct(lat, 0.95)), tiles ? Math.round(100 * good / tiles) + '%' : '0% (too small)'] });
+  }
+  step('Trying QR resolutions…');
+  const qf = await qrFrames(6);
+  for (const Wd of [2880, 2048, 1536, 1024]) {
+    const H = Math.round(Wd * 1620 / 2880), lat = []; let ok = 0;
+    for (const f of qf) { const x = await decodeOn(w, f, Wd, H); lat.push(x.m.ms || 0); if (x.m.text && x.m.text.indexOf('#') > 0) ok++; }
+    rows2.push({ v: pct(lat, 0.5), cells: ['Ultra QR ' + Wd + ' px', ms(pct(lat, 0.5)), ms(pct(lat, 0.95)), Math.round(100 * ok / qf.length) + '%'] });
+  }
+  // how frames are scaled down (the receiver uses 'medium')
+  for (const q of ['low', 'medium', 'high']) {
+    const lat = []; let good = 0, tiles = 0, ok = 0;
+    for (const f of hy.frames) { const x = await decodeOn(w, f, 2048, 1152, 'cpu', q); lat.push(x.rt); good += x.m.good || 0; tiles += x.m.tiles || 0; }
+    for (const f of qf) { const x = await decodeOn(w, f, 1280, 720, null, q); lat.push(x.rt); if (x.m.text && x.m.text.indexOf('#') > 0) ok++; }
+    rows2.push({ v: pct(lat, 0.5), cells: [`Scaling: ${q}`, ms(pct(lat, 0.5)), ms(pct(lat, 0.95)), `${tiles ? Math.round(100 * good / tiles) : 0}% / QR ${Math.round(100 * ok / qf.length)}%`] });
+  }
+  section('Resolution', 'The same frames decoded at different sizes, and with each way of scaling them down (Hyper at 2048 px plus QR at 1280 px). Color codes are decoded per cell, so fewer pixels mostly saves the copy; the QR reader works per pixel.',
+    ['Frames', 'p50', 'p95', 'Read'], rows2);
+
+  // 4. how many decoders in parallel
+  step('Testing parallel decoders…');
+  const rows4 = [], pool = [w];
+  const maxW = Math.min(6, Math.max(2, cores || 4));
+  const counts = [1, 2, 3, 4, maxW].filter((v, i, a) => v <= maxW && a.indexOf(v) === i);
+  while (pool.length < Math.max(...counts)) pool.push(await makeWorker());
+  for (const n of counts) {
+    let count = 0; const end = performance.now() + 4000, fr = sets[1].frames;
+    await Promise.all(pool.slice(0, n).map(async (ww, k) => {
+      let i = k;
+      while (performance.now() < end) { await decodeOn(ww, fr[i++ % fr.length], 2880, 1620, 'cpu'); count++; }
+    }));
+    rows4.push({ v: count / 4, cells: [n + (n === 1 ? ' decoder' : ' decoders'), (count / 4).toFixed(1) + ' frames/s'] });
+  }
+  step();
+  section('Parallel decoders', 'Hyper frames decoded back to back for 4 seconds. Past a point more decoders stop helping (and the phone gets warm).',
+    ['Decoders', 'Throughput'], rows4, 1);
+  const bestFps = Math.max(...rows4.map(r => r.v));
+
+  // summary: what each mode could deliver on this device
+  const sum = document.createElement('div'); sum.className = 'sum';
+  const h = document.createElement('b'); h.textContent = 'What this device could receive'; sum.appendChild(h);
+  RESULTS.push('## Estimated receive speed');
+  // parallel throughput was measured on Hyper frames; other modes scale by their decode time
+  const giga30 = Object.assign({}, GRIDS[1], { name: 'Giga 30 (Auto, 60 fps cameras)', fps: 30 }); // same frames, faster
+  const giga60 = Object.assign({}, GRIDS[1], { name: 'Giga 60 (Auto, 60 fps cameras)', fps: 60 });
+  for (const mode of GRIDS.slice(0, 2).concat(giga30, giga60, GRIDS.slice(2), MODES)) {
+    const rate = Math.min(mode.fps, bestFps * MODES[1].lat / Math.max(1, mode.lat));
+    const v = rate * mode.per * mode.yield;
+    const line = `${mode.name}: decodes ~${rate.toFixed(0)} of ${mode.fps} frames/s → up to ${kb(v)} if the camera keeps up`;
+    const p = document.createElement('p'); p.textContent = line; sum.appendChild(p); RESULTS.push(line);
+  }
+  $('out').appendChild(sum);
+  pool.forEach(x => x.terminate());
+  $('status').textContent = 'Done. Copy the results to share them.';
+  $('progBox').hidden = true; $('run').disabled = false; $('copy').hidden = false;
+}
+$('run').addEventListener('click', () => run().catch(e => {
+  $('status').innerHTML = '<span class="err">Something went wrong: ' + String(e && e.message || e).replace(/</g, '&lt;') + '</span>';
+  $('run').disabled = false; $('progBox').hidden = true;
+}));
+$('copy').addEventListener('click', async () => {
+  const text = RESULTS.join('\n');
+  try { await navigator.clipboard.writeText(text); $('copy').textContent = 'Copied'; }
+  catch (_) { const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); $('copy').textContent = 'Copied'; }
+  setTimeout(() => { $('copy').textContent = 'Copy results'; }, 1600);
+});
+})();
+</script>
+</body>
+</html>

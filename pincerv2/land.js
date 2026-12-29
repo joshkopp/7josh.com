@@ -16,9 +16,9 @@ const wet = (x, y, more = 0) => Math.abs(y - bed(x)) < wide(x) * 1.25 + more;
 
 export function grow(seed = 11) {
   const r = mulberry32(seed), rnd = (a, b) => a + (b - a) * r(), L = { fields: [], roads: [], hedges: [], trees: [], far: [], houses: [], lamps: [], mills: [] }, off = (x, y) => Math.hypot(x - MID[0], y - MID[1]), H = WIDE / 2 + 200;
-  const KINDS = [['pasture', [84, 106, 56]], ['pasture', [98, 118, 64]], ['crop', [74, 108, 54]], ['crop', [96, 124, 66]], ['stubble', [164, 142, 86]], ['stubble', [148, 126, 78]], ['earth', [104, 80, 60]], ['earth', [122, 97, 74]], ['hay', [136, 134, 78]]];
+  const KINDS = [['pasture', 84], ['pasture', 95], ['crop', 76], ['crop', 90], ['stubble', 126], ['stubble', 112], ['earth', 58], ['earth', 68], ['hay', 106]]; // how light it is, 0 to 255. It's night, so there are no colors
   function split(P, lvl) {
-    if (area(P) < rnd(15000, 62000) || P.length < 3) { const wood = r() < 0.075, k = KINDS[Math.floor(r() * KINDS.length)], t = rnd(0.9, 1.1); L.fields.push({ P, kind: wood ? 'wood' : k[0], c: (wood ? [40, 54, 34] : k[1]).map((v) => v * t), rows: rnd(3.5, 7) }); return; }
+    if (area(P) < rnd(15000, 62000) || P.length < 3) { const wood = r() < 0.075, k = KINDS[Math.floor(r() * KINDS.length)], t = rnd(0.9, 1.1); L.fields.push({ P, kind: wood ? 'wood' : k[0], c: (wood ? 44 : k[1]) * t, rows: rnd(3.5, 7) }); return; }
     let far = 0, e = [1, 0]; P.forEach((p, i) => { const q = P[(i + 1) % P.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l > far) { far = l; e = [(q[0] - p[0]) / l, (q[1] - p[1]) / l]; } });
     const span = (n) => { const s = P.map((p) => p[0] * n[0] + p[1] * n[1]); return [Math.min(...s), Math.max(...s)]; }, a = span(e), b = span([-e[1], e[0]]); let n = a[1] - a[0] >= b[1] - b[0] ? e : [-e[1], e[0]]; const w = rnd(-0.13, 0.13); n = [n[0] * Math.cos(w) - n[1] * Math.sin(w), n[0] * Math.sin(w) + n[1] * Math.cos(w)];
     const [lo, hi] = span(n), [A, B, s] = cut(P, n, lo + (hi - lo) * rnd(0.36, 0.64)); edge(s, lvl); split(A, lvl + 1); split(B, lvl + 1);
@@ -45,22 +45,41 @@ export function grow(seed = 11) {
   return L;
 }
 
-// Draw a map of it, `size` metres across. Water is painted pure blue, which nothing else is: that's how the shader tells
+// Draw a map of it, `size` metres across, in shades of grey. Water is painted pure blue, which nothing else is: that's how the shader tells.
+// The landing spot isn't in here, the shader draws that one itself so it stays sharp up close
 export function chart(c, L, size) {
-  const N = c.width, g = c.getContext('2d'), k = N / size, X = (x) => ((x - MID[0]) / size + 0.5) * N, Y = (y) => ((y - MID[1]) / size + 0.5) * N, fine = size <= CLOSE, r = mulberry32(5), css = (v, a = 1) => `rgba(${v.map((q) => Math.round(q)).join()},${a})`, half = size / 2 + 80;
-  const path = (P) => { g.beginPath(); P.forEach(([x, y], i) => (i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y)))); }, near = (P) => P.some((p) => Math.abs(p[0] - MID[0]) < half && Math.abs(p[1] - MID[1]) < half) || within(P, MID[0], MID[1]) || size > CLOSE;
-  g.fillStyle = '#5a6a3e'; g.fillRect(0, 0, N, N);
-  const stripes = (P, step, w, c, along = 0) => { let l = 0, e = [1, 0]; P.forEach((p, i) => { const q = P[(i + 1) % P.length], d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (d > l) { l = d; e = [(q[0] - p[0]) / d, (q[1] - p[1]) / d]; } }); if (along) e = along; const n = [-e[1], e[0]], a = P.map((p) => p[0] * n[0] + p[1] * n[1]), b = P.map((p) => p[0] * e[0] + p[1] * e[1]), b0 = Math.min(...b) - 9, b1 = Math.max(...b) + 9; g.save(); path(P); g.clip(); g.beginPath(); for (let t = Math.min(...a); t < Math.max(...a); t += step) { g.moveTo(X(e[0] * b0 + n[0] * t), Y(e[1] * b0 + n[1] * t)); g.lineTo(X(e[0] * b1 + n[0] * t), Y(e[1] * b1 + n[1] * t)); } g.strokeStyle = c; g.lineWidth = w * k; g.stroke(); g.restore(); };
-  for (const f of L.fields) { if (!near(f.P)) continue; path(f.P); g.closePath(); g.fillStyle = css(f.c); g.fill(); g.strokeStyle = css(f.c.map((v) => v * 0.72)); g.lineWidth = Math.max(1, 1.6 * k); g.stroke(); if (f.kind === 'pasture' || f.kind === 'wood') continue; if (fine) { stripes(f.P, f.rows, f.rows * 0.42, css(f.c.map((v) => v * 0.8), 0.55)); stripes(f.P, 24, 1.1, css(f.c.map((v) => v * 0.68), 0.7)); } else stripes(f.P, 24, 7, css(f.c.map((v) => v * 0.86), 0.5)); }
+  const N = c.width, g = c.getContext('2d'), k = N / size, X = (x) => ((x - MID[0]) / size + 0.5) * N, Y = (y) => ((y - MID[1]) / size + 0.5) * N, fine = size <= CLOSE, half = size / 2 + 80;
+  const grey = (v, a = 1) => { const q = Math.round(v); return `rgba(${q},${q},${q},${a})`; };
+  const path = (P) => { g.beginPath(); P.forEach(([x, y], i) => (i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y)))); };
+  const near = (P) => size > CLOSE || P.some((p) => Math.abs(p[0] - MID[0]) < half && Math.abs(p[1] - MID[1]) < half) || within(P, MID[0], MID[1]);
+  const longest = (P) => { let l = 0, e = [1, 0]; P.forEach((p, i) => { const q = P[(i + 1) % P.length], d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (d > l) { l = d; e = [(q[0] - p[0]) / d, (q[1] - p[1]) / d]; } }); return e; };
+  const stripes = (P, step, w, color, e = longest(P)) => { // rows across a field
+    const n = [-e[1], e[0]], a = P.map((p) => p[0] * n[0] + p[1] * n[1]), b = P.map((p) => p[0] * e[0] + p[1] * e[1]), b0 = Math.min(...b) - 9, b1 = Math.max(...b) + 9, end = Math.max(...a);
+    g.save(); path(P); g.clip(); g.beginPath();
+    for (let t = Math.min(...a); t < end; t += step) { g.moveTo(X(e[0] * b0 + n[0] * t), Y(e[1] * b0 + n[1] * t)); g.lineTo(X(e[0] * b1 + n[0] * t), Y(e[1] * b1 + n[1] * t)); }
+    g.strokeStyle = color; g.lineWidth = w * k; g.stroke(); g.restore();
+  };
+  g.fillStyle = grey(84); g.fillRect(0, 0, N, N);
+  for (const f of L.fields) {
+    if (!near(f.P)) continue; path(f.P); g.closePath(); g.fillStyle = grey(f.c); g.fill(); g.strokeStyle = grey(f.c * 0.62); g.lineWidth = Math.max(1, 1.6 * k); g.stroke();
+    if (f.kind === 'pasture' || f.kind === 'wood') continue;
+    if (fine) { stripes(f.P, f.rows, f.rows * 0.42, grey(f.c * 0.78, 0.6)); stripes(f.P, 24, 1.1, grey(f.c * 0.6, 0.8)); } else stripes(f.P, 24, 7, grey(f.c * 0.84, 0.5));
+  }
   // the flying field: mown in bands, with a rougher edge
-  path(L.field); g.closePath(); g.fillStyle = '#6b7f47'; g.fill(); const e = [Math.cos(0.024), Math.sin(0.024)]; stripes(L.field, 18, 9, 'rgba(132,150,86,.62)', e); g.strokeStyle = '#51623a'; g.lineWidth = 5 * k; path(L.field); g.closePath(); g.stroke();
-  if (fine) { g.strokeStyle = 'rgba(120,104,76,.75)'; g.lineWidth = 0.6 * k; for (const d of [-0.9, 0.9]) { g.beginPath(); g.moveTo(X(-92), Y(BASE[1] + 30 + d)); g.quadraticCurveTo(X(-60), Y(BASE[1] + 6 + d), X(BASE[0] + 1), Y(BASE[1] + d)); g.stroke(); } }
-  const strip = (grow, c) => { g.beginPath(); L.river.forEach(([x, y, w], i) => (i ? g.lineTo(X(x), Y(y - w - grow)) : g.moveTo(X(x), Y(y - w - grow)))); [...L.river].reverse().forEach(([x, y, w]) => g.lineTo(X(x), Y(y + w + grow))); g.closePath(); g.fillStyle = c; g.fill(); }; strip(7, '#4c5636'); strip(1.6, '#7c7256'); strip(0, '#0000ff');
-  g.lineCap = 'round'; for (const { s, w } of L.roads) { const lane = w < 5; g.beginPath(); g.moveTo(X(s[0][0]), Y(s[0][1])); g.lineTo(X(s[1][0]), Y(s[1][1])); g.strokeStyle = 'rgba(92,100,62,.9)'; g.lineWidth = (w + 4) * k; g.stroke(); g.strokeStyle = lane ? '#8d7f63' : '#5f6063'; g.lineWidth = Math.max(lane ? 0.9 : 1.6, w * k); g.stroke(); if (fine && !lane) { g.setLineDash([3 * k, 6 * k]); g.strokeStyle = 'rgba(214,212,200,.8)'; g.lineWidth = 0.35 * k; g.lineCap = 'butt'; g.stroke(); g.setLineDash([]); g.lineCap = 'round'; } }
-  const T = fine ? [L.trees] : [L.trees, L.far]; for (const A of T) for (let i = 0; i < A.length; i += 4) { const x = X(A[i]), y = Y(A[i + 1]), q = A[i + 2] * (fine ? 0.62 : 0.46) * k; g.fillStyle = fine ? 'rgba(24,30,20,.34)' : 'rgba(34,46,28,.8)'; g.beginPath(); g.arc(x, y, Math.max(0.8, q), 0, 6.283); g.fill(); }
-  if (!fine) { for (const { s: [p, q], full } of L.hedges) { g.beginPath(); g.moveTo(X(p[0]), Y(p[1])); g.lineTo(X(q[0]), Y(q[1])); g.strokeStyle = `rgba(38,50,30,${0.35 + full * 0.5})`; g.lineWidth = 1.1; g.stroke(); } for (const f of L.fields) if (f.kind === 'wood') { path(f.P); g.closePath(); g.fillStyle = 'rgba(34,46,28,.85)'; g.fill(); } }
-  if (fine) { const [x, y] = [X(PAD[0]), Y(PAD[1])], ring = (r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r * k, 0, 6.283); g.fill(); }; ring(RING + 0.6, '#e9e6da'); ring(RING, '#3c4048'); ring(RING * 0.62, '#e9e6da'); ring(RING * 0.57, '#3c4048'); g.strokeStyle = '#e9e6da'; g.lineWidth = 1.1 * k; g.beginPath(); for (const s of [-1.9, 1.9]) { g.moveTo(x - 2.8 * k, y + s * k); g.lineTo(x + 2.8 * k, y + s * k); } g.moveTo(x, y - 1.9 * k); g.lineTo(x, y + 1.9 * k); g.stroke(); } // the landing spot
-  if (fine) PADS.forEach(([x, y]) => { g.lineWidth = 1.2 * k; g.fillStyle = '#c9602a'; g.beginPath(); g.arc(X(x), Y(y), 5 * k, 0, 6.283); g.fill(); g.strokeStyle = '#e9e6da'; g.beginPath(); g.arc(X(x), Y(y), 4 * k, 0, 6.283); g.stroke(); g.beginPath(); for (const s of [-1.3, 1.3]) { g.moveTo(X(x + s), Y(y - 1.9)); g.lineTo(X(x + s), Y(y + 1.9)); } g.moveTo(X(x - 1.3), Y(y)); g.lineTo(X(x + 1.3), Y(y)); g.stroke(); });
-  for (let i = 0; i < L.houses.length; i += 8) { const [x, y, a, , w, l] = L.houses.slice(i, i + 8); g.save(); g.translate(X(x), Y(y)); g.rotate(a); g.fillStyle = 'rgba(26,26,24,.55)'; g.fillRect((-l / 2 - 1.4) * k, (-w / 2 - 1.4) * k, (l + 2.8) * k, (w + 2.8) * k); g.restore(); }
+  path(L.field); g.closePath(); g.fillStyle = grey(80); g.fill(); stripes(L.field, 20, 10, grey(96, 0.7), [Math.cos(0.024), Math.sin(0.024)]); g.strokeStyle = grey(52); g.lineWidth = 4 * k; path(L.field); g.closePath(); g.stroke();
+  if (fine) { g.strokeStyle = grey(120, 0.6); g.lineWidth = 0.6 * k; for (const d of [-0.9, 0.9]) { g.beginPath(); g.moveTo(X(-92), Y(BASE[1] + 30 + d)); g.quadraticCurveTo(X(-60), Y(BASE[1] + 6 + d), X(BASE[0] + 1), Y(BASE[1] + d)); g.stroke(); } }
+  const strip = (grow, color) => { g.beginPath(); L.river.forEach(([x, y, w], i) => (i ? g.lineTo(X(x), Y(y - w - grow)) : g.moveTo(X(x), Y(y - w - grow)))); [...L.river].reverse().forEach(([x, y, w]) => g.lineTo(X(x), Y(y + w + grow))); g.closePath(); g.fillStyle = color; g.fill(); };
+  strip(7, grey(58)); strip(1.6, grey(104)); strip(0, '#0000ff');
+  g.lineCap = 'round';
+  for (const { s, w } of L.roads) {
+    const lane = w < 5, line = (color, width) => { g.strokeStyle = color; g.lineWidth = width; g.stroke(); }; g.beginPath(); g.moveTo(X(s[0][0]), Y(s[0][1])); g.lineTo(X(s[1][0]), Y(s[1][1]));
+    line(grey(66, 0.9), (w + 4) * k); line(grey(lane ? 128 : 142), Math.max(lane ? 0.9 : 1.6, w * k)); if (fine && !lane) { g.setLineDash([3 * k, 6 * k]); g.lineCap = 'butt'; line(grey(215, 0.8), 0.35 * k); g.setLineDash([]); g.lineCap = 'round'; }
+  }
+  for (const A of fine ? [L.trees] : [L.trees, L.far]) for (let i = 0; i < A.length; i += 4) { g.fillStyle = fine ? grey(12, 0.42) : grey(34, 0.8); g.beginPath(); g.arc(X(A[i]), Y(A[i + 1]), Math.max(0.8, A[i + 2] * (fine ? 0.62 : 0.46) * k), 0, 6.283); g.fill(); }
+  if (!fine) {
+    for (const { s: [p, q], full } of L.hedges) { g.beginPath(); g.moveTo(X(p[0]), Y(p[1])); g.lineTo(X(q[0]), Y(q[1])); g.strokeStyle = grey(38, 0.35 + full * 0.5); g.lineWidth = 1.1; g.stroke(); }
+    for (const f of L.fields) if (f.kind === 'wood') { path(f.P); g.closePath(); g.fillStyle = grey(36, 0.85); g.fill(); }
+  }
+  for (let i = 0; i < L.houses.length; i += 8) { const [x, y, a, , w, l] = L.houses.slice(i, i + 8); g.save(); g.translate(X(x), Y(y)); g.rotate(a); g.fillStyle = grey(14, 0.6); g.fillRect((-l / 2 - 1.4) * k, (-w / 2 - 1.4) * k, (l + 2.8) * k, (w + 2.8) * k); g.restore(); }
   return c;
 }

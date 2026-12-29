@@ -3,7 +3,7 @@
 import { Stick } from './stick.js';
 import { RING, clamp } from './geom.js';
 import { Why } from './why.js';
-import { compare } from './panel.js';
+import { compare } from './panel.js?v=1';
 import { Memory } from './memory.js';
 
 const $ = (id) => document.getElementById(id), KEYS = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', Space: 'b' };
@@ -28,7 +28,7 @@ export class Escape {
   get frozen() { return this.step === 'card' || this.step === 'ready'; } // the sky holds its breath until you're in your seat
   get braking() { return this.held.has('b') || this.second !== null || !!this.pedal; }
   let() { this.held.clear(); this.thumb = this.second = null; this.pedal = false; }
-  show() { const c = document.documentElement.classList; c.toggle('fly', this.on); c.toggle('thumbs', this.on && this.touch); c.toggle('air', this.flying); const ask = this.on && (this.step === 'card' || (this.step === 'over' && this.wait <= 0)); $('card').hidden = !ask; c.toggle('ask', ask); $('fly').textContent = this.on ? 'Stop' : 'Get past them'; this.hooks.size(); } // the page's side of it
+  show() { const c = document.documentElement.classList; c.toggle('fly', this.on); c.toggle('thumbs', this.on && this.touch); c.toggle('air', this.flying); const ask = this.on && (this.step === 'card' || (this.step === 'over' && this.wait <= 0)); $('card').hidden = !ask; c.toggle('ask', ask); $('fly').textContent = this.on ? 'Stop' : 'Fly red'; this.hooks.size(); } // the page's side of it
   to(step, wait = 0) { this.step = step; this.wait = wait; this.show(); }
   turn(on) { this.leave(); this.on = on; this.let(); this.flights = 0; this.to(on ? 'card' : ''); if (on) { scrollTo({ top: 0, behavior: 'instant' }); this.memory.load(); this.intro(); } }
   // a new flight: into red's seat, facing the landing spot
@@ -57,7 +57,7 @@ export class Escape {
 
   // ---- the card ----
   card(title, lines, go, chart, again) { $('ct').textContent = title; $('cp').replaceChildren(...lines.map((s) => { const p = document.createElement('p'); if (s.b) { const b = document.createElement('b'); b.textContent = s.b; p.className = 'why'; p.append(b, s.t ? ` ${s.t}` : ''); } else p.textContent = s; return p; })); $('cg').textContent = go; $('cv').hidden = !chart; this.show(); if (again) return; this.shown = performance.now(); $('cg').focus({ preventScroll: true }); }
-  intro() { this.card('You’re red now', ['Get to the landing spot. A and B will try to stop you. They’re slower than you, but there are two of them.', this.touch ? 'Drag anywhere to steer. Hold Brake to turn on the spot.' : 'Steer with the arrow keys or WASD, or drag with the mouse. Space brakes, so you can turn on the spot.', ...(this.memory.on ? ['They learn from your flights. Those get saved without your name.'] : [])], 'Start'); }
+  intro() { this.card('You fly red', ['Get to the landing spot. A and B will try to stop you. They’re slower than you, but there are two of them.', this.touch ? 'Drag anywhere to steer. Hold Brake to turn on the spot.' : 'Steer with the arrow keys or WASD, or drag with the mouse. Space brakes, so you can turn on the spot.', ...(this.memory.on ? ['They learn from your flights. Those get saved without your name.'] : [])], 'Start'); }
   result(again) {
     const { how, s: secs, by, near, best, was, usual, steered, seen, before, why } = this.last, all = this.memory.all, n = all?.near?.length || 0, enough = n >= FEW, home = how === 'home', x = seen && seen.better, m = (d) => `${Math.round(d)} m`, share = enough ? (100 * all.near.filter((d) => d <= 0).length) / n : 0;
     const title = home ? 'You landed' : how === 'flat' ? 'Battery’s empty' : `${'AB'[by]} got you`, less = enough ? Math.round((100 * all.near.filter((d) => d > near).length) / n) : 0;

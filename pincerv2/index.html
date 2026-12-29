@@ -6,8 +6,7 @@
 <title>Pincer V2 | 7josh</title>
 <meta name="description" content="Two drones guard a landing spot from a faster one, live in your browser. Fly it yourself and try to get past them. Physics from measured motors and props, and all they get is their own cameras, sensors and a radio.">
 <link rel="canonical" href="https://7josh.com/pincerv2/">
-<meta name="theme-color" content="#0b1220">
-<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#000000">
 <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
 <meta property="og:type" content="website">
@@ -15,12 +14,18 @@
 <meta property="og:title" content="Pincer V2">
 <meta property="og:site_name" content="7josh">
 <meta property="og:description" content="Two drones guard a landing spot from a faster one, live in your browser. Fly it yourself and try to get past them.">
-<meta property="og:image" content="https://7josh.com/pincerv2/og.jpg">
+<meta property="og:image" content="https://7josh.com/pincerv2/og.jpg?v=2">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preload" href="/fonts/b612.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/fonts/b612-bold.woff2" as="font" type="font/woff2" crossorigin>
+<script>/* dark or light, shared with the home page and set before anything is drawn. The picture itself is always night */
+(function(d){var m=document.querySelector('meta[name=theme-color]');window.neg7=function(on){d.classList.toggle('neg',on);m.content=on?'#ffffff':'#000000'};try{neg7(localStorage.getItem('j7-neg')==='1')}catch(e){}})(document.documentElement)</script>
+<link rel="preconnect" href="https://api.fontshare.com" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://api.fontshare.com/v2/css?f[]=tanker@400&f[]=switzer@400,500,600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Martian+Mono:wdth,wght@75..112.5,300..500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./pincer.css?v=1">
 <link rel="modulepreload" href="./engine.js">
 <link rel="modulepreload" href="./brain.js">
 <link rel="modulepreload" href="./tell.js">
@@ -32,183 +37,94 @@
 <link rel="modulepreload" href="./memory.js">
 <link rel="modulepreload" href="./geom.js">
 <link rel="modulepreload" href="./drone.js">
-<link rel="modulepreload" href="./scene.js">
-<link rel="modulepreload" href="./land.js">
-<link rel="modulepreload" href="./view.js">
-<link rel="modulepreload" href="./ride.js">
-<link rel="modulepreload" href="./bubble.js">
-<link rel="modulepreload" href="./show.js">
-<link rel="modulepreload" href="./likely.js">
-<link rel="modulepreload" href="./hud.js">
-<link rel="modulepreload" href="./panel.js">
-<link rel="modulepreload" href="./results.js">
+<link rel="modulepreload" href="./scene.js?v=1">
+<link rel="modulepreload" href="./shaders.js?v=1">
+<link rel="modulepreload" href="./models.js?v=1">
+<link rel="modulepreload" href="./land.js?v=1">
+<link rel="modulepreload" href="./view.js?v=1">
+<link rel="modulepreload" href="./ride.js?v=1">
+<link rel="modulepreload" href="./bubble.js?v=1">
+<link rel="modulepreload" href="./show.js?v=1">
+<link rel="modulepreload" href="./likely.js?v=1">
+<link rel="modulepreload" href="./hud.js?v=1">
+<link rel="modulepreload" href="./panel.js?v=1">
+<link rel="modulepreload" href="./results.js?v=1">
 <link rel="modulepreload" href="./sound.js">
-<link rel="modulepreload" href="./escape.js">
+<link rel="modulepreload" href="./escape.js?v=1">
 <link rel="modulepreload" href="./why.js">
 <link rel="modulepreload" href="./red.js">
 <link rel="modulepreload" href="./skill.js">
 <link rel="modulepreload" href="./stick.js">
 <script>window.goatcounter={path:function(p){return location.host+p}}</script>
 <script data-goatcounter="https://joshkopp.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
-<style>
-@font-face{font-family:B612;src:url("/fonts/b612.woff2") format("woff2");font-weight:400;font-display:swap}
-@font-face{font-family:B612;src:url("/fonts/b612-bold.woff2") format("woff2");font-weight:700;font-display:swap}
-:root{--night:#0b1220;--deep:#070c16;--bone:#eef2f4;--soft:#a9b7c9;--rule:rgba(190,205,225,.17);--a:#6ea8ff;--b:#3fdca6;--r:#ff5a45;--g:clamp(16px,2vw,26px);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
-*,*::before,*::after{box-sizing:border-box}
-html{background:var(--night);-webkit-text-size-adjust:100%;scroll-behavior:smooth}
-body{margin:0;color:var(--bone);font:400 15px/1.5 B612,"DejaVu Sans",Verdana,sans-serif;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
-h1,h2,h3,p{margin:0}h1,h2,h3{font-weight:700;line-height:1.25}a{color:inherit;text-underline-offset:4px;text-decoration-thickness:1px}
-button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer}
-canvas{display:block}
-:focus-visible{outline:2px solid var(--bone);outline-offset:3px}
-
-/* the picture, and the instruments beside it */
-#top{display:grid;grid-template-columns:minmax(0,1fr) clamp(360px,23.4vw,450px);height:100vh;height:100svh;min-height:560px}
-#stage{--edge:calc(var(--g) + var(--sb));--low:0px;--bar:58px;--cut:.5;position:relative;overflow:hidden;background:#141c2e}
-#sky,#hud{position:absolute;inset:0;width:100%;height:100%}#hud{touch-action:pan-y;cursor:grab}#hud:active{cursor:grabbing}
-.top{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:14px;padding:calc(14px + var(--st)) calc(var(--g) + var(--sr)) 34px calc(var(--g) + var(--sl));background:linear-gradient(rgba(7,12,22,.62),rgba(7,12,22,.34) 55%,transparent);pointer-events:none}.top>*{pointer-events:auto}
-.logo{display:block;margin:-6px;padding:6px}.logo svg{display:block;width:34px;height:34px;overflow:visible}.logo path{fill:none;stroke:currentColor;stroke-width:10}.logo circle{fill:#a9c6d8}
-.name{flex:1;min-width:0}h1{font-size:21px;letter-spacing:-.01em}.name p{font-size:14px;line-height:1.35;color:#d3dbe5}
-#score{text-align:right;line-height:1.2;font-size:13.5px;color:#d3dbe5;text-shadow:0 0 4px rgba(7,12,22,.7)}#score b{display:block;font-size:25px;color:var(--bone)}#count{font-variant-numeric:tabular-nums}#count.low{color:var(--r);font-weight:700}
-.tools{display:flex;gap:8px}.tools button{display:flex;align-items:center;justify-content:center;gap:9px;min-width:44px;height:44px;padding:0 12px;background:rgba(7,12,22,.58);border-radius:6px}.tools svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-.cam{position:absolute;bottom:var(--edge);width:clamp(200px,25%,300px);aspect-ratio:4/3}#ca{left:calc(var(--g) + var(--sl))}#cb{right:var(--g)}
-#say{position:absolute;left:calc(25% + 40px);right:calc(25% + 40px);bottom:calc(var(--edge) + var(--low) + var(--bar));text-align:center;font-size:19px;font-weight:700;line-height:1.3;text-shadow:0 0 3px rgba(7,12,22,.9),0 1px 12px rgba(7,12,22,.8);pointer-events:none;transform-origin:50% 100%;transition:transform .16s cubic-bezier(.2,.9,.3,1.2)}#say.got{transform:scale(1.42)}.slim #say,.ride #say{left:var(--g);right:var(--g)}.slim #say.got{transform:scale(1.3)}.ask:not(.thumbs) .slim #say{visibility:hidden}
-
-/* where to watch it from. In the chase view: who, and how close */
-#watch{position:absolute;left:calc(var(--g) + var(--sl));right:calc(var(--g) + var(--sr));bottom:calc(var(--edge) + var(--low));display:flex;flex-wrap:wrap;justify-content:center;gap:8px;pointer-events:none}#watch>*{pointer-events:auto;margin:0;background:rgba(7,12,22,.62)}
-#watch .seg label{height:40px;min-width:70px;padding:0 10px}#watch .seg.eyes label{min-width:50px}#watch i{display:grid;place-items:center;width:21px;height:21px;font-style:normal;font-weight:700;font-size:14px;line-height:1;color:#07101d;background:var(--a)}#watch label+label i{background:var(--b)}
-.eyes{display:none!important}.ride .eyes{display:grid!important}#watch .far{flex:1 1 146px;max-width:332px;grid-template-columns:104px minmax(0,1fr);align-items:center;height:46px;padding:0 14px;border-radius:6px;font-size:14px;color:#cfd8e3;font-variant-numeric:tabular-nums;cursor:pointer}.tight #watch .far{grid-template-columns:minmax(0,1fr);padding-top:4px;font-size:12px;line-height:14px;text-align:center}.tight #back{height:28px}
-#back{--c:linear-gradient(90deg,#c9d2dc calc(5px + (100% - 16px)*.36),transparent 0 calc(11px + (100% - 16px)*.36),#c9d2dc 0)} /* left of the gap is through its camera, right of it from behind */
-.ride .cam{display:none}.both #say{width:fit-content;max-width:calc(100% - 2*var(--g));margin:0 auto;padding:3px 14px;border-radius:6px;background:rgba(11,17,29,.94)}
-/* the line between their two pictures. You can drag it */
-#cut{display:none;position:absolute;left:0;right:0;top:calc(var(--cut)*100% - 16px);height:32px;cursor:ns-resize;touch-action:none}.both #cut{display:block}#cut::before,#cut::after{content:"";position:absolute;background:var(--deep)}#cut::before{left:0;right:0;top:14px;height:4px}#cut::after{left:50%;top:50%;width:40px;height:6px;margin:-3px -20px;border-radius:3px;background:var(--bone)}
-.row #cut{left:calc(var(--cut)*100% - 16px);right:auto;top:0;bottom:0;width:32px;height:auto;cursor:ew-resize}.row #cut::before{left:14px;right:auto;top:0;bottom:0;width:4px;height:auto;background:linear-gradient(transparent 60px,var(--deep) 100px)}.row #cut::after{width:6px;height:40px;margin:-20px -3px}#cut:focus-visible{outline-offset:-8px}
-
-#panel{overflow:auto;padding:18px 24px 20px;display:flex;flex-direction:column;gap:16px;background:var(--night)}
-#track{width:100%;height:70px;flex:none}#math{flex:1 1 auto;display:flex;flex-direction:column;min-height:0}
-#panel h2{font-size:17px}#math>p,.meanwhile>p{color:var(--soft);font-size:13.5px;line-height:1.45;margin-top:3px}#how1{min-height:2.9em}
-#dial{width:100%;flex:1 1 220px;min-height:170px;max-height:400px;margin:12px 0}
-#sums div,#know div,#you div{display:flex;justify-content:space-between;gap:12px;padding:4.5px 0;border-top:1px solid var(--rule);font-size:14px;line-height:1.4}#sums b,#know b,#you b{font-weight:700;white-space:nowrap}#sums span,#know span,#you span{color:#cfd8e3}
-#sums .a span::before,#sums .b span::before,#sums .r span::before,#know .a span::before,#know .b span::before,#know .r span::before{content:"";display:inline-block;width:9px;height:9px;margin-right:8px;background:var(--a)}#sums .b span::before,#know .b span::before{background:var(--b)}#sums .r span::before,#know .r span::before{background:var(--r);border-radius:50%}#know,#you{margin-top:8px}.mine{display:none}.fly .mine{display:block}
-#dial,#sums{transition:opacity .4s}.asleep #dial,.asleep #sums{opacity:.32}
-.meanwhile{padding-top:14px;border-top:1px solid var(--rule)}.lanes{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:12px;margin-top:8px;font-size:14px}.lanes span,.lanes div{height:27px;line-height:27px;white-space:nowrap}.lanes canvas{grid-area:1/2/3/3;width:100%;height:54px}.lanes span{grid-area:1/1}.lanes div{grid-area:1/3;text-align:right}.lanes span+span,.lanes div+div{grid-row:2}.lanes i{font-style:normal;color:var(--soft);margin-left:8px;font-size:13px}
-
-@media (min-width:901px) and (max-height:1010px){.with{display:none}}
-.with{padding-top:14px;border-top:1px solid var(--rule)}
-
-/* how it works */
-#how{max-width:1180px;margin:0 auto;padding:clamp(56px,9vh,110px) calc(var(--g) + var(--sr)) calc(80px + var(--sb)) calc(var(--g) + var(--sl));font-size:16px;line-height:1.6}
-#how>h2{font-size:clamp(25px,3vw,36px);letter-spacing:-.015em}#how>h2:not(:first-child){margin-top:clamp(56px,9vh,96px)}#how>p{max-width:42em;margin-top:.8em}#how p{color:#d3dbe5}
-.steps{list-style:none;margin:28px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(24px,3.4vw,48px)}.steps img{display:block;width:100%;height:auto;border-radius:4px;margin-bottom:16px}.steps h3{font-size:18px}.steps p{margin-top:.5em}
-.plot{position:relative;margin-top:26px;height:clamp(290px,34vw,380px);max-width:880px;touch-action:pan-y}.plot svg{display:block;width:100%;height:100%;overflow:visible}.plot text{font:400 13.5px B612,"DejaVu Sans",sans-serif;fill:var(--soft)}.plot text.big{font-weight:700;fill:var(--bone)}#curve{height:clamp(230px,26vw,300px);max-width:700px}
-#crowd{width:100%;max-width:700px;height:132px;margin-top:22px}#crowd[hidden],#better[hidden]{display:none}#better>p{max-width:42em;margin-top:.8em}
-.tip{position:absolute;pointer-events:none;padding:9px 12px;background:#1b2638;border-radius:4px;font-size:14px;line-height:1.5;white-space:nowrap;visibility:hidden}.tip b{display:inline-block;min-width:4em}.tip i{display:inline-block;width:14px;height:3px;margin-right:9px;vertical-align:.22em}
-dl{margin:10px 0 0;max-width:46em}dt{font-weight:700;margin-top:18px}dd{margin:4px 0 0;color:#d3dbe5}code{font:inherit;color:var(--bone);background:#16223a;border-radius:4px;padding:2px 8px;-webkit-box-decoration-break:clone;box-decoration-break:clone}dd>code:first-child{display:block;width:fit-content;max-width:100%;margin-bottom:7px;overflow-wrap:anywhere}.math{margin-top:30px}
-details{margin-top:12px}summary{cursor:pointer;width:max-content;color:var(--soft);padding:9px 0}table{border-collapse:collapse;font-size:15px}th,td{text-align:right;padding:6px 0 6px 26px;font-weight:400}th:first-child,td:first-child{text-align:left;padding-left:0}thead th{color:var(--soft)}tbody tr{border-top:1px solid var(--rule)}
-
-/* flying red yourself */
-.me,.fly .see{display:none!important}.fly .me{display:inline!important}
-#fly{flex:none;height:44px;padding:0 18px;border-radius:6px;background:var(--r);color:#07101d;font-weight:700;white-space:nowrap}.fly #fly{background:rgba(7,12,22,.58);color:var(--bone)}
-.fly .cam{cursor:default;pointer-events:none}.fly #stage{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.fly #hud{touch-action:none;cursor:default}
-#card{position:absolute;inset:0;display:grid;place-items:end center;padding:20px 16px calc(18px + var(--sb));pointer-events:none}@media (min-width:641px){#card{place-items:start;padding:86px 0 0 calc(var(--g) + var(--sl))}}#card[hidden]{display:none}
-#card>div{pointer-events:auto;width:min(410px,100%);padding:24px 26px 14px;border-radius:8px;background:rgba(9,15,27,.93)}#card h2{font-size:32px;letter-spacing:-.015em;line-height:1.15}#card p{margin-top:9px;font-size:16px;line-height:1.5;color:#d3dbe5}#card .go{margin-top:20px}#card .why{color:var(--bone);font-size:17px;line-height:1.45}
-#cv{width:100%;height:92px;margin-top:16px}#cv[hidden]{display:none}#cs{display:block;width:100%;height:48px;margin-top:2px;color:var(--soft)}
-#how .go{width:auto;padding:0 28px;background:var(--r)}
-#brake{display:none;position:absolute;right:calc(22px + var(--sr));bottom:calc(30px + var(--sb));width:92px;height:92px;border-radius:50%;background:rgba(7,12,22,.5);border:2px solid rgba(238,242,244,.75);font-weight:700;touch-action:none;-webkit-touch-callout:none}#brake.down{background:var(--bone);color:#07101d}.thumbs.air #brake{display:block}
-
-/* settings */
-dialog{position:fixed;inset:0 0 0 auto;width:min(384px,100vw);max-width:none;height:100%;max-height:none;margin:0;padding:calc(14px + var(--st)) 24px calc(26px + var(--sb));border:0;background:#121b2c;color:var(--bone);overflow:auto;overscroll-behavior:contain}
-dialog::backdrop{background:rgba(4,8,16,.45)}
-dialog header{display:flex;justify-content:space-between;align-items:center}dialog h2{font-size:21px}
-.x{width:44px;height:44px;margin-right:-12px;display:grid;place-items:center}.x svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.9;stroke-linecap:round}
-fieldset{border:0;margin:18px 0 0;padding:0;min-width:0}legend,.lab{display:flex;justify-content:space-between;width:100%;padding:0;font-weight:700}.lab output{font-weight:400;color:#d3dbe5}
-.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;margin-top:8px;background:var(--deep);border-radius:6px;padding:3px}
-.seg label{position:relative;display:grid;place-items:center;height:42px;cursor:pointer;border-radius:4px;color:#cfd8e3}.seg input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}.seg label:has(:checked){background:var(--bone);color:#07101d;font-weight:700}.seg label:has(:focus-visible){outline:2px solid var(--a);outline-offset:1px}
-input[type=range]{-webkit-appearance:none;appearance:none;display:block;width:100%;height:44px;margin:0;background:none;cursor:pointer;--c:var(--bone)}
-input[type=range]::-webkit-slider-runnable-track{height:4px;background:var(--c);border-radius:2px}input[type=range]::-moz-range-track{height:4px;background:var(--c);border-radius:2px}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:28px;margin-top:-12px;border-radius:3px;background:var(--bone);border:0}input[type=range]::-moz-range-thumb{width:16px;height:28px;border-radius:3px;background:var(--bone);border:0}
-.go{width:100%;height:50px;margin-top:24px;border-radius:6px;background:var(--bone);color:#07101d;font-weight:700}
-
-.flat #sky,.flat #hud,.flat .cam,.flat #watch,.flat #cut,.flat #panel,.flat .tools,.flat #score,.flat #fly,.flat #card,.flat #now{display:none}.flat #top{grid-template-columns:minmax(0,1fr);height:50vh;min-height:0}
-@media (max-width:900px){
-  #top{display:block;height:auto;min-height:0}#stage{height:76vh;height:76svh;min-height:500px;max-height:900px}
-  #panel{overflow:visible;padding:18px var(--g) 8px;gap:18px;max-width:640px;margin:0 auto}#math{display:block}#dial{height:min(74vw,320px);max-height:none}#sums div{padding:6px 0;font-size:15px}
-  .steps{grid-template-columns:minmax(0,1fr)}
-}
-@media (max-width:640px){
-  .top{flex-wrap:wrap;gap:4px 12px;padding-bottom:26px;padding-top:calc(10px + var(--st))}#score{order:3;flex:1 1 calc(100% - 160px);display:flex;align-items:baseline;gap:10px;text-align:left;white-space:nowrap}#fly{order:4;padding:0 14px}#score b{font-size:22px}.name p{font-size:12.5px}.tools span{display:none}.tools{gap:6px}
-  #stage{--edge:calc(12px + var(--sb))}.cam{width:calc(50% - var(--g) - 4px);aspect-ratio:3/2}#say{font-size:17px}
-}
-@media (max-height:500px) and (orientation:landscape){#stage{height:100svh;min-height:300px}#stage{--edge:12px}.name p{display:none}.cam{width:min(170px,26%)}#say{font-size:16px}.top{padding-top:8px}}
-@media (min-width:641px) and (max-width:780px),(min-width:901px) and (max-width:1140px){.name p{display:none}}
-/* thumbs need the bottom of the picture, so the cameras move up */
-.thumbs .cam{bottom:auto;top:calc(var(--st) + 82px);width:clamp(112px,31%,210px);aspect-ratio:3/2}.thumbs #say{bottom:auto;top:calc(var(--st) + 82px);left:calc(clamp(112px,31%,210px) + var(--g) + 14px);right:calc(clamp(112px,31%,210px) + var(--g) + 14px);transform-origin:50% 0}
-@media (max-width:900px){.fly{overflow:hidden}.fly #stage,#stage.ride{height:100svh;max-height:none}}
-@media (max-width:640px){.thumbs .cam{top:calc(var(--st) + 114px)}.thumbs #say{left:var(--g);right:var(--g);top:calc(var(--st) + 114px + 20.7vw + 10px)}.thumbs .name p{display:none}}
-@media (max-height:500px) and (orientation:landscape){.thumbs .cam{top:calc(var(--st) + 58px);width:132px}.thumbs #say{top:calc(var(--st) + 62px);left:170px;right:170px}#card>div{display:grid;grid-template:auto auto auto 1fr/minmax(0,1.25fr) minmax(0,1fr);column-gap:24px;width:min(560px,66vw);padding:16px 22px 12px}#card h2{font-size:25px;grid-area:1/1}#cp{grid-area:2/1/5/2}#card p{margin-top:5px;font-size:14.5px;line-height:1.42}#card .go{grid-area:3/2;margin-top:12px;height:44px}#cv{grid-area:1/2/3/3;height:84px;margin:0}#cs{grid-area:4/2;height:40px}#card{place-items:center start;padding:52px 0 6px calc(var(--g) + var(--sl))}#card>div{background:#0b1220}.ask #say{visibility:hidden}#brake{width:82px;height:82px;bottom:18px}}
-@media (min-width:641px) and (min-height:501px){.thumbs #card{padding-top:calc(var(--st) + 244px)}}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}#dial,#sums,#say{transition:none}}
-</style>
 </head>
 <body>
+<a class="skip" href="#how">Skip to how it works</a>
+<header class="top">
+  <a class="logo" href="/" aria-label="7josh, home"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="22" cy="22" r="8.5" fill="#a9c6d8"/><path d="M36 22H80L56.5 63C50.5 73.4 40 89 23 80" fill="none" stroke="currentColor" stroke-width="12"/></svg></a>
+  <h1>Pincer V2</h1><p class="line">Red wants to land. A and B won’t let it.</p>
+  <button id="fly" type="button">Fly red</button>
+  <button class="ic" id="play" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
+  <button class="ic" id="open" type="button" aria-haspopup="dialog" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h9M18 7h3M3 17h3M12 17h9"/><circle cx="15" cy="7" r="3"/><circle cx="9" cy="17" r="3"/></svg><span>Settings</span></button>
+  <button class="ic flip" id="flip" type="button" aria-label="Light page" title="Dark / light"><i aria-hidden="true"></i></button>
+</header>
 <main id="top">
   <section id="stage" aria-label="The chase">
     <canvas id="sky" aria-hidden="true"></canvas>
-    <canvas id="hud" role="img" aria-label="Right behind one of two drones, A in blue and B in green, as they keep a faster red one away from a landing spot, above fields at dusk. Points of light around it show who shuts which way in."></canvas>
+    <canvas id="hud" role="img" aria-label="Two drones, A in blue and B in green, keep a faster red one away from a bright landing spot, above fields at night. Marks around the landing spot show who shuts which way in: squares for A, circles for B, open diamonds for ways that are still open."></canvas>
     <div id="cut" role="separator" tabindex="0" aria-label="Where the picture is split" aria-valuemin="25" aria-valuemax="75" aria-valuenow="50"></div>
-    <header class="top">
-      <a class="logo" href="/" aria-label="7josh, home"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M36 22H80L56.5 63C50.5 73.4 40 89 23 80"/><circle cx="22" cy="22" r="7"/></svg></a>
-      <div class="name"><h1>Pincer V2</h1><p>Red wants to land. A and B won’t let it.</p></div>
-      <p id="score"><b id="time">0.0 s</b><span id="count">none caught yet</span></p>
-      <button id="fly">Get past them</button>
-      <div class="tools">
-        <button id="play" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
-        <button id="open" aria-haspopup="dialog" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h9M18 7h3M3 17h3M12 17h9"/><circle cx="15" cy="7" r="3"/><circle cx="9" cy="17" r="3"/></svg><span>Settings</span></button>
-      </div>
-    </header>
-    <button class="cam" id="ca" aria-label="See what A sees, in big"></button>
-    <button class="cam" id="cb" aria-label="See what B sees, in big"></button>
+    <p id="score"><b id="time">0.0 s</b><span id="count">none caught yet</span></p>
+    <button class="cam" id="ca" type="button" aria-label="See what A sees, in big"></button>
+    <button class="cam" id="cb" type="button" aria-label="See what B sees, in big"></button>
     <p id="say">&nbsp;</p>
     <div id="watch" class="see">
       <div class="seg" role="radiogroup" aria-label="Watch from"><label><input type="radio" name="view" value="auto" checked>Auto</label><label><input type="radio" name="view" value="above">Above</label><label><input type="radio" name="view" value="chase">Chase</label></div>
-      <div class="seg eyes" role="radiogroup" aria-label="Who to watch"><label><input type="radio" name="who" value="a" aria-label="A"><i>A</i></label><label><input type="radio" name="who" value="b" aria-label="B"><i>B</i></label><label><input type="radio" name="who" value="ab" checked>Both</label></div>
+      <div class="seg eyes" role="radiogroup" aria-label="Who to watch"><label><input type="radio" name="who" value="a" aria-label="A"><i class="ba">A</i></label><label><input type="radio" name="who" value="b" aria-label="B"><i class="bb">B</i></label><label><input type="radio" name="who" value="ab" checked>Both</label></div>
       <label class="eyes far"><span id="backo">its camera</span><input type="range" id="back" min="0" max="100" value="14" aria-label="How close"></label>
     </div>
-    <button id="brake" tabindex="-1">Brake</button>
+    <button id="brake" type="button" tabindex="-1">Brake</button>
     <div id="card" role="dialog" aria-labelledby="ct" hidden><div>
-      <h2 id="ct"></h2><div id="cp"></div><canvas id="cv" role="img" aria-label="Your time next to all the real flights before it" hidden></canvas>
-      <button class="go" id="cg">Start</button><button id="cs">Back to watching</button>
+      <h2 id="ct"></h2><div id="cp"></div><canvas id="cv" role="img" aria-label="Your flight next to all the real flights before it" hidden></canvas>
+      <button class="go" id="cg" type="button">Start</button><button id="cs" type="button">Back to watching</button>
     </div></div>
   </section>
+  <section id="key" aria-label="The most important numbers">
+    <div><b id="k0">–</b><span id="l0k">Red to the ring</span></div>
+    <div><b id="k1">–</b><span>Ways in still open</span></div>
+    <div><b id="k2">–</b><span id="l2k">Red could be in after</span></div>
+    <div><b id="k3">–</b><span id="l3k">Nearest to red</span></div>
+    <button id="more" type="button" aria-expanded="false" aria-controls="panel">All the data</button>
+  </section>
   <aside id="panel" aria-label="What they’re working out">
-    <canvas id="track" role="img" aria-label="How far A and B are from red"></canvas>
-    <div id="math">
-      <h2 id="what">Can it still get in?</h2><p id="how1">49 spots around the light. How soon could red be at each, and who’d be there first?</p>
-      <canvas id="dial" role="img" aria-label="The landing spot from above, with a dot for every way in, in the color of whoever shuts it. Up close it’s every direction as red sees it."></canvas>
-      <div id="sums"><div><span>Spots it could still reach</span><b>–</b></div><div><span>A or B shuts</span><b>–</b></div><div><span>Still open</span><b>–</b></div><div><span>It could be in after</span><b>–</b></div><div><span>A pushes, in g</span><b>–</b></div></div>
-    </div>
-    <div class="with">
-      <h2>What they have to go on</h2>
-      <div id="know"><div class="r"><span class="see">Where red is</span><span class="me">Where you are</span><b id="kr">–</b></div><div class="a"><span>Where A thinks it is</span><b id="ka">–</b></div><div class="b"><span>Where B thinks it is</span><b id="kb">–</b></div><div><span>Their newest picture</span><b id="kp">–</b></div><div><span>What the radio says</span><b>65 ms late, 1 in 12 lost</b></div></div>
-    </div>
-    <div class="meanwhile mine">
-      <h2>How well they know you</h2>
-      <div id="you"><div><span>Real flights they learned from</span><b id="y0">–</b></div><div><span>Yours they remember</span><b id="y1">–</b></div><div><span>Their guesses right now</span><b id="y2">–</b></div></div>
-    </div>
-    <div class="meanwhile see">
-      <h2>Racing the first Pincer</h2><p>V1 guards its own copy of this sky. A bar is a catch, a red dot got through.</p>
-      <div class="lanes"><span>V2</span><span>V1</span><canvas id="race" aria-hidden="true"></canvas><div><b id="r0">0</b><i id="e0"></i></div><div><b id="r1">0</b><i id="e1"></i></div></div>
+    <button class="ic" id="less" type="button" aria-label="Close the data"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+    <details class="grp" data-k="far" open><summary><h2>Distance to <span class="see">red</span><span class="me">you</span></h2><output id="v0"></output></summary>
+      <canvas id="track" role="img" aria-label="How far A and B are from red, in meters"></canvas>
+    </details>
+    <details class="grp" data-k="math" id="math" open><summary><h2 id="what">Can it still get in?</h2></summary>
+      <p id="how1">49 spots around the light. How soon could red be at each, and who’d be there first?</p>
+      <canvas id="dial" role="img" aria-label="The landing spot from above, with a mark for every way in, in the color and shape of whoever shuts it. Up close it’s every direction as red sees it."></canvas>
+      <div class="rows" id="sums"><div><span>Spots it could still reach</span><b>–</b></div><div><span>A or B shuts</span><b>–</b></div><div><span>Still open</span><b>–</b></div><div><span>It could be in after</span><b>–</b></div><div><span>A pushes, in g</span><b>–</b></div></div>
+    </details>
+    <details class="grp see" data-k="race"><summary><h2>Racing the first Pincer</h2><output id="v3"></output></summary>
+      <p>V1 guards its own copy of this sky. A bar is a catch, a red diamond got through.</p>
+      <div class="lanes"><span>V2</span><span>V1</span><canvas id="race" role="img" aria-label="When V2 and V1 caught a red or let one through"></canvas><div><b id="r0">0</b><i id="e0"></i></div><div><b id="r1">0</b><i id="e1"></i></div></div>
       <p id="l0"></p>
-    </div>
+    </details>
+    <details class="grp me" data-k="you" open><summary><h2>How well they know you</h2></summary>
+      <div class="rows" id="you"><div><span>Real flights they learned from</span><b id="y0">–</b></div><div><span>Yours they remember</span><b id="y1">–</b></div><div><span>Their guesses right now</span><b id="y2">–</b></div></div>
+    </details>
+    <details class="grp" data-k="know"><summary><h2>What they have to go on</h2><output id="v2"></output></summary>
+      <div class="rows" id="know"><div class="r"><span><span class="see">Where red is</span><span class="me">Where you are</span></span><b id="kr">–</b></div><div class="a"><span>Where A thinks it is</span><b id="ka">–</b></div><div class="b"><span>Where B thinks it is</span><b id="kb">–</b></div><div><span>Their newest picture</span><b id="kp">–</b></div><div><span>Radio between them</span><b>65 ms late, 1 in 12 lost</b></div></div>
+    </details>
   </aside>
 </main>
 
 <section id="how">
   <h2>How it works</h2>
   <ol class="steps">
-    <li><img src="how/wait.webp" width="900" height="600" loading="lazy" alt="The landing spot from above. Blue waits on one side of the way red is coming in, green on the other, and thin lines run from red to the near side of the ring."><h3>1. Stay home, together</h3><p>Red is faster, so chasing it goes nowhere. But it has to come to the landing spot. So both of them wait right there, one on either side of the way red is coming in, and turn with it. If red takes its time they come out for it, but never so far that they couldn’t both be back first. For that they go by what its motors could do, not by how fast it has been so far.</p></li>
-    <li><img src="how/doors.webp" width="900" height="600" loading="lazy" alt="Seen from the landing spot: lines fan out from red to 25 points of light in front of it. About half of them are blue, the others green, with one drone on either side."><h3>2. Shut every door</h3><p>There are 49 spots around and over the light where red could come in. 60 times a second they work out how soon it could be at each one, and if A or B would be there first. Then they pick the two pushes that leave the least open. Both do the same sum, so nobody has to be the boss.</p></li>
-    <li><img src="how/read.webp" width="900" height="600" loading="lazy" alt="Red through B’s camera, up close, leaning hard to one side"><h3>3. Read it up close</h3><p>A camera is 0.1 s late, too late to copy a dodge. So they look at what gives it away. A drone has to lean before it turns. It reacts to what it saw a quarter second ago. And it has habits, learned from <span id="seen"></span> moves they watched. What it usually does next counts extra, and whoever gets within 3 m fires a net.</p></li>
+    <li><img src="how/wait.webp?v=2" width="900" height="600" loading="lazy" alt="The landing spot from above. Blue waits on one side of the way red is coming in, green on the other, and thin lines run from red to the near side of the ring."><h3>1. Stay home, together</h3><p>Red is faster, so chasing it goes nowhere. But it has to come to the landing spot. So both of them wait there, one on either side of the way red is coming in, and turn with it. If red takes its time they come out for it, but never so far that they couldn’t both be back first. For that they go by what its motors could do, not by how fast it has been so far.</p></li>
+    <li><img src="how/doors.webp?v=2" width="900" height="600" loading="lazy" alt="Seen from the landing spot: lines fan out from red to 25 points of light in front of it. About half of them are blue, the others green, with one drone on either side."><h3>2. Shut every door</h3><p>There are 49 spots around and over the light where red could come in. 60 times a second they work out how soon it could be at each one, and if A or B would be there first. Then they pick the two pushes that leave the least open. Both do the same sum, so nobody has to be the boss.</p></li>
+    <li><img src="how/read.webp?v=2" width="900" height="600" loading="lazy" alt="Red through B’s camera, up close, leaning hard to one side"><h3>3. Read it up close</h3><p>A camera is 0.1 s late, too late to copy a dodge. So they look at what gives it away. A drone has to lean before it turns. It reacts to what it saw a quarter second ago. And it has habits, learned from <span id="seen"></span> moves they watched. What it usually does next counts extra, and whoever gets within 3 m fires a net.</p></li>
   </ol>
   <details class="math">
     <summary>The math, for engineers</summary>
@@ -231,10 +147,10 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
     </dl>
   </details>
 
-  <h2 id="away">Can you get past them?</h2>
-  <p>You can fly red yourself. Get inside the ring of light and you’ve landed. There’s no wall and no ceiling, so fly around them as wide as you want, but your battery only lasts about half a minute flat out. You’re faster than both of them, so it sounds easy. Afterwards you get told what went wrong. <span id="people"></span></p>
+  <h2 id="away">Fly it yourself</h2>
+  <p>You can fly red yourself. Get inside the bright ring and you’ve landed. There’s no wall and no ceiling, so fly around them as wide as you want, but your battery only lasts about half a minute flat out. You’re faster than both of them, so it sounds easy. Afterwards you get told what went wrong. <span id="people"></span></p>
   <canvas id="crowd" role="img" aria-label="How close to the landing spot real flights got" hidden></canvas>
-  <button class="go" id="now">Get past them</button>
+  <button class="go" id="now" type="button">Fly red</button>
 
   <h2>They learn from every flight</h2>
   <p>When a person is flying, A and B look at 60 ways you could go from where you are, work out how likely each one is, and mind the doors you’d end up at the most. What they know about people comes from real flights only, and every single one teaches them something. Whether it also stops more of you, only real flights can tell: in simulations their guesses got better, but not many got through to begin with.</p>
@@ -271,17 +187,24 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
 </section>
 
 <dialog id="set" aria-labelledby="st">
-  <header><h2 id="st">Settings</h2><button class="x" id="shut" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></header>
-  <fieldset><legend>How they hunt</legend><div class="seg"><label><input type="radio" name="tell" value="1" checked>Pincer V2</label><label><input type="radio" name="tell" value="">The first one</label></div></fieldset>
-  <fieldset><legend>A and B</legend><div class="seg"><label><input type="radio" name="team" value="1" checked>Together</label><label><input type="radio" name="team" value="">On their own</label></div></fieldset>
-  <fieldset class="see"><legend>Reds at once</legend><div class="seg"><label><input type="radio" name="reds" value="1" checked>1</label><label><input type="radio" name="reds" value="3">3</label><label><input type="radio" name="reds" value="6">6</label></div></fieldset>
-  <fieldset><label class="lab" for="red">Red’s top speed <output id="redo"></output></label><input type="range" id="red" min="25" max="55" step="1" value="55" style="--c:var(--r)"></fieldset>
-  <fieldset><label class="lab" for="blue">A and B’s top speed <output id="blueo"></output></label><input type="range" id="blue" min="25" max="55" step="1" value="45" style="--c:var(--a)"></fieldset>
-  <fieldset class="see"><legend>Close calls</legend><div class="seg"><label><input type="radio" name="slow" value="1" checked>Slow motion</label><label><input type="radio" name="slow" value="">Real speed</label></div></fieldset>
-  <fieldset><legend>Sound</legend><div class="seg"><label><input type="radio" name="sound" value="" checked>Off</label><label><input type="radio" name="sound" value="1">On</label></div></fieldset>
-  <fieldset><legend>Learn from my flights</legend><div class="seg"><label><input type="radio" name="learn" value="1" checked>On</label><label><input type="radio" name="learn" value="">Off</label></div></fieldset>
-  <button class="go" id="again">New chase</button>
+  <header><h2 id="st">Settings</h2><button class="ic" id="shut" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></header>
+  <section><h3>A and B</h3>
+    <fieldset><legend>How they guard</legend><p>V2 shuts every way in and reads the next dodge. The first Pincer only cuts red off.</p><div class="seg"><label><input type="radio" name="tell" value="1" checked>Pincer V2</label><label><input type="radio" name="tell" value="">First Pincer</label></div></fieldset>
+    <fieldset><legend>Teamwork</legend><p>Together they split the ways in between them. Alone, each acts as if the other weren’t there.</p><div class="seg"><label><input type="radio" name="team" value="1" checked>Together</label><label><input type="radio" name="team" value="">Alone</label></div></fieldset>
+    <fieldset><label class="lab" for="blue">Their top speed</label><p>How fast A and B may fly. The usual is 45 m/s.</p><div class="slide"><input type="range" id="blue" min="25" max="55" step="1" value="45" style="--c:var(--a)"><output id="blueo" for="blue"></output></div></fieldset>
+  </section>
+  <section><h3>Red</h3>
+    <fieldset class="see"><legend>Reds at once</legend><p>More reds are a lot harder, because two cameras can’t watch them all.</p><div class="seg"><label><input type="radio" name="reds" value="1" checked>1</label><label><input type="radio" name="reds" value="3">3</label><label><input type="radio" name="reds" value="6">6</label></div></fieldset>
+    <fieldset><label class="lab" for="red">Its top speed</label><p>How fast red may fly. 55 m/s is all its motors have.</p><div class="slide"><input type="range" id="red" min="25" max="55" step="1" value="55" style="--c:var(--r)"><output id="redo" for="red"></output></div></fieldset>
+  </section>
+  <section><h3>This page</h3>
+    <fieldset class="see"><legend>Close calls</legend><p>Slow down for a moment when somebody is about to catch red.</p><div class="seg"><label><input type="radio" name="slow" value="1" checked>Slow motion</label><label><input type="radio" name="slow" value="">Real speed</label></div></fieldset>
+    <fieldset><legend>Sound</legend><p>The motors, as loud as they’d be from where the camera is.</p><div class="seg"><label><input type="radio" name="sound" value="" checked>Off</label><label><input type="radio" name="sound" value="1">On</label></div></fieldset>
+    <fieldset><legend>Learn from my flights</legend><p>Saves A’s notes about your flights, without your name. Off also deletes the ones kept in this browser.</p><div class="seg"><label><input type="radio" name="learn" value="1" checked>On</label><label><input type="radio" name="learn" value="">Off</label></div></fieldset>
+    <fieldset><legend>Page color</legend><p>The picture is always at night.</p><div class="seg"><label><input type="radio" name="page" value="" checked>Dark</label><label><input type="radio" name="page" value="1">Light</label></div></fieldset>
+  </section>
+  <button class="go" id="again" type="button">Start a new chase</button>
 </dialog>
-<script type="module" src="./app.js"></script>
+<script type="module" src="./app.js?v=1"></script>
 </body>
 </html>
