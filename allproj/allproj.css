@@ -1,0 +1,87 @@
+/* 7josh.com/allproj. Everything else comes from home/home.css.
+   Size says how big a project is: three cards as wide as the page, eight half as wide, eleven rows */
+
+/* the film grain holds still here, so a page this long scrolls smoothly */
+.grain{inset:0;opacity:.06;animation:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 1.4 0 0 0 -.2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
+.neg .grain{opacity:.06;mix-blend-mode:normal}
+
+/* the same bar as on the pages behind "How it works" */
+.bar{display:flex;align-items:center;gap:14px;padding:max(12px,env(safe-area-inset-top)) var(--gut) 12px;border-bottom:1.5px solid var(--fg)}
+.logo{display:grid;place-items:center;width:44px;height:44px;margin-left:-6px}
+.logo svg{width:34px;height:34px}
+.where{font:400 12px/1.4 var(--mono);font-stretch:87.5%}
+.flip{display:grid;place-items:center;width:44px;height:44px;margin:0 -12px 0 auto;padding:0;background:none;border:0;cursor:pointer}
+.flip i{width:18px;height:18px;border-radius:50%;border:1.5px solid currentColor;background:linear-gradient(90deg,currentColor 50%,transparent 50%);transition:transform .7s var(--ease)}
+.neg .flip i{transform:rotate(180deg)}
+
+.all{--gap:clamp(14px,1.9vw,30px);padding:0 var(--gut)}
+
+/* the heading fills the width. Its box has the height Tanker needs, so nothing moves when the type arrives or allproj.js fits it */
+.open{padding:clamp(40px,8vh,96px) 0 clamp(32px,5.5vh,64px)}
+.open h1{--em:calc((100vw - 2*var(--gut))/4.75);display:flex;align-items:flex-end;height:calc(var(--em)*.86);font:400 var(--em)/.82 var(--disp);text-transform:uppercase;letter-spacing:-.005em;white-space:nowrap}
+.open h1 .ln+.ln{margin-left:.2em}
+.open p{margin-top:clamp(16px,2vw,28px);font-size:clamp(17px,1.5vw,22px);line-height:1.45;color:var(--mute);text-wrap:balance}
+@media (max-width:620px){.open h1{--em:calc((100vw - 2*var(--gut))/3.45);flex-direction:column;align-items:flex-start;justify-content:flex-end;height:calc(var(--em)*1.68)}.open h1 .ln+.ln{margin-left:0}}
+
+/* ---------- one to three: the cards of the home page, one after the other instead of stacked ---------- */
+.card{position:relative;top:auto;will-change:auto}
+.full{display:grid;gap:var(--gap)}
+
+/* ---------- four to eleven: half as wide ---------- */
+.half{display:grid;gap:var(--gap);margin-top:var(--gap)}
+.half .card{display:flex;flex-direction:column;min-height:0;border-radius:24px}
+.half .card:nth-child(odd){--cb:var(--fg);--ck:var(--bg)}
+.half .pv{order:-1;height:auto;aspect-ratio:35/22;padding:0;border:0;border-bottom:1.5px solid var(--ck)}
+.half .tx{flex:1;gap:24px;padding:clamp(20px,2.3vw,36px)}
+.half h3{font-size:clamp(33px,4vw,72px);line-height:.88;margin-bottom:14px}
+.half .one{max-width:46ch;font-size:clamp(15.5px,1.2vw,18px)}
+.half .btn{min-height:48px;padding:0 24px;font-size:15px;gap:12px}
+.half .btn svg{width:14px;height:14px}
+@media (min-width:700px){
+  .half{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .half .pv{aspect-ratio:30/17}
+  /* two next to each other are never the same, and neither are two on top of each other */
+  .half .card:nth-child(odd){--cb:var(--bg);--ck:var(--fg)}
+  .half .card:nth-child(4n+1),.half .card:nth-child(4n){--cb:var(--fg);--ck:var(--bg)}
+}
+@media (min-width:1100px){.half .btn{min-height:54px;padding:0 28px;font-size:16px}}
+
+/* ---------- twelve to twenty-two: the rows of the link tree ---------- */
+.all .tree{margin-top:clamp(56px,9vw,130px)}
+.row{--ck:var(--fg);--cb:var(--bg);height:auto;grid-template-columns:minmax(0,1fr) auto;gap:10px 18px;padding:18px 0}
+.row h3{grid-column:1/-1;grid-row:1;padding-right:34px;font:400 clamp(27px,2.8vw,50px)/.92 var(--disp);text-transform:uppercase}
+.row :is(.say,.th){grid-row:2}
+.row .say{align-self:start;font-size:15px;line-height:1.45;color:var(--mute);text-wrap:pretty}
+.row .th{position:relative;display:block;width:96px;height:72px;border:1.5px solid var(--ck);border-radius:12px;overflow:hidden;background-image:radial-gradient(color-mix(in srgb,var(--ck) 26%,transparent) 1px,transparent 1.4px);background-size:12px 12px}
+.row canvas{position:absolute;inset:0;width:100%;height:100%}
+.row .ar{grid-column:2;grid-row:1;justify-self:end;width:18px;height:18px}
+@supports (text-box:trim-both cap alphabetic){.row h3{text-box:trim-both cap alphabetic}}
+/* the text and the picture move towards each other, so the text keeps some room for that. On a phone they only move a little */
+@media (max-width:699px){
+  .row .th{align-self:start;margin-top:3px}
+  .row:is(:focus-visible,:active)>*{transform:translateX(9px)}.row:is(:focus-visible,:active)>:is(.th,.ar){transform:translateX(-8px)}
+}
+@media (max-width:699px) and (hover:hover){.row:hover>*{transform:translateX(9px)}.row:hover>.th{transform:translateX(-8px)}.row:hover>.ar{transform:translateX(-8px) rotate(45deg)}}
+/* eleven fills that blend with what's under them cost something even where you can't see them, so they're only there when needed */
+.row::after{visibility:hidden;transition:transform .5s var(--ease),visibility 0s .5s}
+.row:is(:focus-visible,:active)::after{visibility:visible;transition-delay:0s}
+@media (hover:hover){.row:hover::after{visibility:visible;transition-delay:0s}}
+@media (min-width:700px){
+  .row{grid-template-columns:minmax(0,1fr) auto auto;gap:12px clamp(20px,2.6vw,44px);padding:16px 0}
+  .row h3{grid-column:1;padding:0;align-self:end;font-size:clamp(32px,2.9vw,52px)}
+  .row .say{grid-column:1;grid-row:2;max-width:46ch;padding-right:12px}
+  .row:is(:focus-visible,:active)>.th{transform:translateX(calc(-1*clamp(14px,1.8vw,30px)))}
+  .row .th{grid-column:2;grid-row:1/3;width:200px;height:112px;border-radius:14px;background-size:14px 14px}
+  .row .ar{grid-column:3;grid-row:1/3;width:22px;height:22px}
+}
+@media (min-width:700px) and (hover:hover){.row:hover>.th{transform:translateX(calc(-1*clamp(14px,1.8vw,30px)))}}
+@media (min-width:1000px){
+  .row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto auto}
+  .row h3{align-self:center}
+  .row .say{grid-column:2;grid-row:1;align-self:center;max-width:50ch;padding-right:18px;font-size:clamp(15px,1.15vw,18px)}
+  .row .th{grid-column:3;grid-row:1;width:clamp(200px,14.5vw,250px);height:auto;aspect-ratio:200/112}
+  .row .ar{grid-column:4;grid-row:1;width:clamp(22px,2.2vw,34px);height:clamp(22px,2.2vw,34px)}
+}
+
+.all .ft{padding-top:clamp(56px,10vh,110px)}
+@media (max-width:480px){.all .ft{font-stretch:75%;letter-spacing:.02em}}

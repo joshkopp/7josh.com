@@ -1,0 +1,33 @@
+// The match predictor: 156 small decision trees, each nudging the forecast towards red or blue, on real 2026 teams.
+// Worked out with the model the app itself uses (frc-predictor, deploy/win.json, the first 156 trees, and deploy/team_ratings.json). The first match is the one the app opens with.
+import { TAU, clamp, mix, ease, out, ink, path, lens, say, small, foot, readout, quiet, key, tick } from './preview-kit.js';
+
+// for each match: six teams (red, then blue), how many points each is worth next to an average robot, red's chance to win, and what every tree said, in thousandths (more than 0 is for red)
+const MATCHES = [[[254,1678,971,118,148,111],[252,216,93,131,108,90],0.9597,[53,47,45,48,35,44,47,46,46,39,39,35,35,41,27,28,41,37,38,32,37,30,29,35,37,36,33,34,29,29,28,28,31,21,18,31,29,32,30,27,28,4,31,28,29,21,26,27,6,29,31,24,21,33,28,28,31,29,29,27,26,16,12,21,29,18,17,18,25,21,20,1,20,13,26,24,8,28,4,29,20,21,27,20,22,19,7,16,25,27,-5,18,19,17,-2,13,18,24,-1,16,11,12,24,9,13,9,25,25,14,9,26,-16,23,-12,28,16,-3,16,24,14,-8,24,11,9,21,13,27,24,15,1,-19,25,21,-9,-8,-6,7,-3,23,3,6,14,-5,4,20,18,19,9,0,18,-1,6,18,-14,9,-5]],[[9023,6647,10340,694,5907,955],[131,105,119,133,110,105],0.3973,[-7,-17,-11,-21,-15,3,-23,-15,-16,-16,-2,-4,14,-9,-1,-6,2,-9,-4,-5,-22,-3,7,2,7,-6,-23,-13,7,10,9,2,-2,-3,0,-1,-9,7,-4,-3,-2,1,11,-24,-5,-25,1,0,-21,-5,-5,2,-8,-21,-9,-2,-7,3,-6,-5,-3,-6,-12,2,-5,-9,-7,-21,-1,-3,-14,6,-5,-3,0,-13,1,0,-6,0,3,-1,18,-3,-2,-6,0,-10,9,-17,-3,-4,-5,5,-9,14,0,-3,7,-1,-2,13,3,-6,0,-10,5,7,0,3,1,-6,23,-4,-24,2,20,-1,-4,2,0,-1,0,5,-2,-2,1,-7,0,5,1,5,8,6,-2,5,-21,-2,0,-8,4,14,5,4,-14,3,-3,1,0,-2,17,-3,-3,-14,-4,-5]],[[4476,9496,9408,5736,1678,5813],[136,151,120,127,216,121],0.1915,[-54,-51,-27,-23,-43,-44,-41,-27,-19,-43,-27,-41,-24,-34,-36,-26,-25,-34,-28,-22,-31,-24,-29,-32,-32,-8,-19,-31,-24,-20,2,-15,-21,3,4,-19,3,-19,-23,0,9,-4,0,-26,-13,-23,-29,-9,-27,-16,-14,-9,-26,-14,-17,-11,-9,-10,10,8,8,-3,-1,-10,1,12,-3,-10,-10,-6,-7,17,-2,-1,-24,-3,-12,4,-8,6,-8,3,-2,-14,23,-24,6,0,9,-16,-3,0,-16,-12,-23,3,-24,11,-16,-26,1,0,17,8,-15,-16,-3,-7,-8,5,-4,10,23,-25,7,2,13,3,-5,2,0,-23,0,5,-23,-7,-24,1,8,5,-12,7,8,6,-2,13,18,20,0,3,-1,14,5,-21,1,3,-3,-3,-10,-2,17,-3,-12,-14,-4,-5]]];
+const EACH = 4.7, TREES = MATCHES[0][3].length, GO = .95, TOP = 252, SPOT = [[3, 1.5], [5.5, 4.1], [1.7, 6.7], [13.5, 1.5], [11, 4.1], [14.8, 6.7]], FW = 16.5, FH = 8.2, sigmoid = m => 1 / (1 + Math.exp(-m));
+const CHANCE = MATCHES.map(([, , , L]) => { let m = 0; return [.5, ...L.map(v => sigmoid((m += v) / 1000))]; }); // red's chance after 0, 1, 2 ... 156 trees
+
+export default function () {
+  const me = { t: 3.3, hold: false, paint };
+  function paint(s, dt) {
+    const { g, W } = s, n = small(s), f = foot(s), t = tick(me, dt, EACH * MATCHES.length, 3.6), i = Math.floor(t / EACH), u = t - i * EACH, [teams, worth, p, votes] = MATCHES[i], low = f.top; quiet(s, .85);
+    const leave = 1 - ease(EACH - .5, EACH - .05, u), done = Math.floor(TREES * clamp((u - GO) / 2.05) ** 1.35), at = clamp((u - GO) / 2.05) ** 1.35 * TREES, k = Math.min(TREES - 1, Math.floor(at)), c = CHANCE[i], red = mix(.5, mix(c[k], c[k + 1], clamp(at - k)), leave);
+    const z = Math.min((W - f.x * 2) / 17.6, low / 8.2), P0 = lens({ az: .05 * Math.sin(t / EACH / 3 * TAU), el: .62, x: W / 2, y: low * (n ? .66 : .655), z, d: 38 }), P = (x, y, h = 0) => P0([x - FW / 2, h, FH / 2 - y]), edge = red * FW, b = z / 30;
+
+    // the field, split where the forecast is. Red's side is hatched, blue's is filled
+    const quad = (a, z1) => [P(a, 0), P(z1, 0), P(z1, FH), P(a, FH)]; g.beginPath(); path(g, quad(edge, FW), true); g.globalAlpha = .2; g.fill(); g.beginPath(); for (let x = .55; x < FW + FH; x += .55) { const a = Math.max(0, x - FH), e = Math.min(x, edge); if (e <= a) continue; path(g, [P(a, x - a), P(e, x - e)]); } ink(g, n ? .7 : 1, .3);
+    g.beginPath(); path(g, [P(FW / 2, 0), P(FW / 2, FH)]); ink(g, 1.1, .6, [2, 5]); g.beginPath(); path(g, quad(0, FW), true); ink(g, n ? 1.1 : 1.6, 1);
+    const net = n ? .9 : .8; g.beginPath(); path(g, [P(edge, 0), P(edge, FH), P(edge, FH, net), P(edge, 0, net)], true); g.fillStyle = s.paper; g.globalAlpha = .7; g.fill(); g.fillStyle = s.ink; ink(g, n ? 1.6 : 2.4, 1);
+
+    // six robots, as tall as they're good
+    [2, 5, 1, 4, 0, 3].forEach(j => { const [x, y] = SPOT[j], up = out(.05 + j * .07, .7 + j * .07, u) * leave, h = Math.max(.02, worth[j] / TOP * 2.9 * up), w = .62, C = [[-w, -w], [w, -w], [w, w], [-w, w]], A = C.map(q => P(x + q[0], y + q[1])), B = C.map(q => P(x + q[0], y + q[1], h)), blue = j > 2; if (up < .01) return;
+      g.beginPath(); path(g, [A[0], A[1], A[2], B[2], B[3], B[0]], true); path(g, [A[0], A[3], B[3], B[2], A[2], A[1]], true); g.lineWidth = n ? 4 : 6; g.globalAlpha = 1; g.strokeStyle = s.paper; g.stroke(); g.fillStyle = blue ? s.ink : s.paper; for (const F of [[A[3], A[0], B[0], B[3]], [A[1], A[2], B[2], B[1]], [A[0], A[1], B[1], B[0]], B]) { g.beginPath(); path(g, F, true); g.fill(); if (!blue) { g.lineWidth = n ? .9 : 1.3; g.strokeStyle = s.ink; g.stroke(); } } if (blue) { g.strokeStyle = s.paper; g.beginPath(); path(g, [B[0], B[1], B[2]]); path(g, [B[3], B[0], A[0]]); path(g, [B[1], A[1]]); ink(g, n ? .9 : 1.4, 1); } g.strokeStyle = s.ink; g.fillStyle = s.ink;
+      const top = P(x, y + w, h); say(s, String(teams[j]), top[0], top[1] - (n ? 4 : 6), { align: 'center', size: n ? 9 : 12, weight: 500, alpha: up, halo: 3 }); });
+
+    // every tree so far: up is for red, down is for blue
+    const cell = f.w / TREES, my = f.bottom - f.tall / 2, most = 54; for (const up of [1, 0]) { g.beginPath(); for (let j = 0; j < TREES; j++) { const v = votes[j]; if (j >= done ? !up : (v > 0) !== !!up) continue; const h = j >= done ? .5 : Math.max(.8, Math.min(1, (Math.abs(v) / most) ** .55) * f.tall / 2 * out(0, 14, done - j) * leave); g.rect(f.x + j * cell, j >= done ? my - .5 : v > 0 ? my - h : my, cell * .62, j >= done ? 1 : h); } g.globalAlpha = up ? 1 : .5; g.fill(); }
+    const a = red, show = leave < 1 ? leave ** 4 : ease(0, .4, u), big = n ? 13 : 20, y = n ? 20 : 34, win = Math.max(p, 1 - p), who = p >= .5 ? 'Red' : 'Blue', end = u > GO + 2.15; for (const [left, v] of [[1, a], [0, 1 - a]]) say(s, `${left ? 'Red' : 'Blue'} ${Math.round(v * 100)}%`, left ? f.x : W - f.x, y, { size: big, weight: 500, align: left ? 'left' : 'right', alpha: end && (left ? p < .5 : p >= .5) ? mix(1, .5, ease(GO + 2.15, GO + 2.5, u)) * show : show, halo: 3 });
+    readout(s, end ? `${who} ${win < .55 ? 'leans' : win >= .75 ? 'wins' : 'favored'}, ${Math.round(win * 100)}% sure` : `${done} of ${TREES} trees`); key(s, [['o', 'red'], ['.', 'blue']]);
+  }
+  return me;
+}

@@ -6,7 +6,7 @@ The logo is a 7 with a dot, which makes it a j. The home page has the same black
 
 1. The opening: the dot drops in, bounces, and draws the 7 behind it. The two snap together, a tile bursts out of the dot and spreads into a sheet, and the camera dives through the dot to the page. It takes 3.2 seconds, and about half that when you come back in the same session.
 2. My name, a few words about me and three numbers. "Users" is GoatCounter's visitors, accounts and YouTube subscribers.
-3. A card each for Pincer V2, Spacion and Beam, with the real thing running in it, a button to the demo and one to a page about how it works. A fourth card leads to everything else.
+3. A card each for Pincer V2, Spacion and Beam, with the real thing running in it, a button to the demo and one to a page about how it works. A fourth card leads to all projects.
 4. My links.
 
 Plain HTML, CSS and JavaScript with no build step and no libraries, hosted on GitHub Pages. In `home/`:
@@ -16,6 +16,8 @@ Plain HTML, CSS and JavaScript with no build step and no libraries, hosted on Gi
 - `displays.js` runs the three displays, each only while it's on screen. `display-pincer.js` plays back a chase from the real engine (recorded by `bake/pincer.mjs`), `display-spacion.js` a stretch of the real sensor fusion, and `display-beam.js` sends a small file through Beam's fountain code. `display-kit.js` is what they share.
 
 The pages behind "How it works" are in `how/`. Every number on them comes from the code or from a test in this repo or in [joshkoppanalil.com](https://github.com/joshkopp/joshkoppanalil.com). The results have the command that reproduces them next to them.
+
+[7josh.com/allproj](https://7josh.com/allproj/) has all 22 projects, the most impressive ones first, and it gets smaller on the way down: three big cards like on the home page, eight medium ones and eleven rows. It's in `allproj/`. The styles come from `home/home.css`, with what's new in `allproj.css`. `previews.js` runs the small animations, each only while it's on screen, and the `preview-*.js` files draw them, from the projects' own rules or data where that's practical.
 
 The files the page loads itself have a `?v=` behind their name. Change one of them and count it up everywhere, or browsers keep the old one for a while.
 
