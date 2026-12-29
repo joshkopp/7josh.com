@@ -51,7 +51,7 @@ const readEl=$('read');
 const words=$$('#read .w');
 
 /* stats: odometer digits */
-const buildOdo=b=>{const n=b.dataset.n,sup=b.querySelector('sup');b.textContent='';[...n].forEach(ch=>{const od=document.createElement('span');od.className='od';const col=document.createElement('span');let s='';for(let k=0;k<30;k++)s+=`<i>${k%10}</i>`;col.innerHTML=s;col.dataset.t=20+ +ch;od.append(col);b.append(od)});b.append(sup);b.setAttribute('aria-label',n+'+');b.classList.toggle('long',n.length>3)};
+const buildOdo=b=>{const n=b.dataset.n,sup=b.querySelector('sup');b.textContent='';[...n].forEach(ch=>{const od=document.createElement('span');od.className='od';const col=document.createElement('span');let s='';for(let k=0;k<30;k++)s+=`<i>${k%10}</i>`;col.innerHTML=s;col.dataset.t=20+ +ch;od.append(col);b.append(od)});if(sup)b.append(sup);b.setAttribute('aria-label',n+(sup?'+':''));b.classList.toggle('long',n.length>3)};
 const roll=b=>b.querySelectorAll('.od>span').forEach((c,i)=>{c.style.transitionDelay=(i*.12)+'s';c.style.transform=`translateY(${-c.dataset.t*.9}em)`});
 const odo=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;odo.unobserve(e.target);e.target.dataset.rolled=1;roll(e.target)}),{threshold:.5});
 $$('.num b').forEach(b=>{buildOdo(b);if(RM)roll(b);else odo.observe(b)});
