@@ -2,7 +2,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { runInThisContext } from 'node:vm';
 const at = f => new URL(f, import.meta.url);
-for (const f of ['math', 'world', 'sensors', 'adapters', 'map', 'engine', 'calibrate', 'metrics', 'sim']) runInThisContext(readFileSync(at(`../../spacion/js/${f}.js`), 'utf8'));
+for (const f of ['math', 'world', 'sensors', 'adapters', 'map', 'heal', 'engine', 'calibrate', 'metrics', 'sim']) runInThisContext(readFileSync(at(`../../spacion/js/${f}.js`), 'utf8'));
 const { SF } = globalThis, HZ = 8, SECS = 15, s = new SF.Simulation({ mapping: false, seed: 1, mishaps: false }).run(12), out = [], n = 5; let sum = 0, m = 0;
 for (let f = 0; f < HZ * SECS; f++) {
   while (s.t < 12 + f / HZ - 1e-6) s.step(); const T = s.engine.output();

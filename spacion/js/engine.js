@@ -5,12 +5,12 @@
   const zeros = (r, c) => Array.from({ length: r }, () => new Array(c).fill(0));
 
   class Engine {
-    constructor(opt = {}) { this.opt = { res: 8, mode: 'evidence', captureTime: true, mapping: true, ...opt }; this.sensors = new Map(); this.reset(); }
-    reset() { this.map = new SF.SpatialMap(this.opt.res); this.tracks = []; this.queue = []; this.loose = []; this.nextId = 1; this.t = 0; this.now = 0; this.log = []; this.counts = { observations: 0, frames: 0, used: 0, unmatched: 0 }; this.lastPrune = 0; }
+    constructor(opt = {}) { this.opt = { res: 8, mode: 'evidence', captureTime: true, mapping: true, heal: true, ...opt }; this.sensors = new Map(); this.reset(); }
+    reset() { this.map = new SF.SpatialMap(this.opt.res); this.tracks = []; this.queue = []; this.loose = []; this.nextId = 1; this.t = 0; this.now = 0; this.log = []; this.counts = { observations: 0, frames: 0, used: 0, unmatched: 0 }; this.lastPrune = 0; this.healer = new SF.Healer(this); }
     setResolution(r) { this.opt.res = r; const m = this.map.memory; this.map = new SF.SpatialMap(r); this.map.memory = m; }
     /* All the engine is told about a sensor: where it believes it stands, what it covers, how it measures, how far to trust it. */
     register(s) { s.slot ??= this.sensors.get(s.id)?.slot ?? this.sensors.size; if (s.slot >= SF.MAX_SENSORS) throw new Error('Too many sensors'); this.sensors.set(s.id, s); this.pose(s.id, s.calibration); return s; }
-    pose(id, cal) { const s = this.sensors.get(id); s.calibration = { sigmaPos: .15, sigmaAng: .15 * D, version: 0, ...cal }; s.R = M.rot(cal.yaw, cal.pitch, cal.roll); }
+    pose(id, cal, healed) { const s = this.sensors.get(id); if (!healed) this.healer.forget(s); s.calibration = { sigmaPos: .15, sigmaAng: .15 * D, version: 0, ...cal }; s.R = M.rot(cal.yaw, cal.pitch, cal.roll); }
     unregister(id) { this.sensors.get(id).enabled = false; }
     weights() { const w = new Float32Array(SF.MAX_SENSORS); for (const s of this.sensors.values()) w[s.slot] = s.enabled ? s.reliability : 0; return w; }
 
@@ -31,7 +31,9 @@
       if (now - this.lastPrune > 1) { this.map.prune(this.t); this.lastPrune = now; }
       this.tracks = this.tracks.filter(k => this.alive(k)); this.merge();
       for (const k of this.tracks) this.status(k);
+      if (this.heals()) this.healer.step(this.t);
     }
+    heals() { return this.opt.heal && this.opt.mode !== 'naive'; }
 
     /* ---- one frame from one sensor ---- */
     fuse(f) {
@@ -40,7 +42,8 @@
       const c = s.calibration, rel = this.opt.mode === 'naive' ? 1 : Math.max(.05, s.reliability);
       const obs = f.observations.map(o => ({ o, d: M.apply(s.R, o.direction), rng: o.range }));
       if (this.opt.mapping) this.mapFrame(s, f, obs);
-      this.track(s, c, rel, f.t, obs);
+      this.took = new Map(); this.track(s, c, rel, f.t, obs);
+      if (this.heals()) { for (const ob of obs) { const q = this.took.get(ob.o); ob.k = q?.k; ob.x = q?.x; } this.healer.note(s, f.t, obs); }
     }
 
     /* ---- evidence map ---- */
@@ -123,6 +126,7 @@
     }
     covers(s, k) { const l = M.applyT(s.R, M.sub(k.x.slice(0, 3), s.calibration.p)), r = M.len(l), [az, el] = M.azel(l), v = s.coverage; return r < v.range && Math.abs(az) < v.fovAz / 2 && el > v.elLo && el < v.elHi; }
     credit(k, s, t, share, o) {
+      if (share > .5) { k.uid ??= this.nextUid = (this.nextUid ?? 0) + 1; this.took?.set(o, { k, x: k.x.slice() }); }
       const e = k.ev.get(s.id) || { score: 0, hits: 0, conf: 0, last: t, since: t }; if (t - e.last > Math.max(1.3, 3.2 * (s.every ?? .2))) e.since = t;      /* a witness has to keep watching, not glance once */ e.score = Math.min(1.8 * s.reliability + .2, e.score * Math.exp(-(t - e.last) / 6) + share * (.35 + .6 * o.confidence)); e.hits++; if (o.identity && share > .4) { for (const q of this.tracks) if (q !== k && q.claim === o.identity) q.claim = null; k.claim = o.identity; }
       if (share > .4) { const say = o.looks * (o.range == null && Math.max(o.uncertainty.az, o.uncertainty.el) > 3 * D ? .6 : 1); e.looks = (e.looks ?? 0) + (say - (e.looks ?? 0)) * (e.hits < 3 ? .5 : .15); if (o.measured) e.measured = { ...e.measured, ...o.measured }; if (o.range != null) { const c = s.calibration, q = M.add(c.p, M.apply(s.R, o.direction), o.range); e.off = M.len(M.sub(q, k.x)); } } e.conf += (o.confidence * share - e.conf) * (e.hits < 4 ? .6 : .2); e.last = t; k.ev.set(s.id, e); const vague = o.range == null && Math.max(o.uncertainty.az, o.uncertainty.el) > 3 * D; k.hits += vague ? .2 : 1; e.vague = vague; k.lastHit = Math.max(k.lastHit, t); k.misses = 0;
       // One direction-only sensor can never say how far away something is. Note when the position was last truly pinned down.

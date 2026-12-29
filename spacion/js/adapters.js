@@ -3,6 +3,7 @@
      dims               what it measures: any of 'range', 'direction', 'rangeRate'
      detectionProb      chance it reports an object it could see
      falsePerScan       expected false reports per scan
+     absolute           true if it reports places on the map by itself, so it doesn't matter where it points
    Nothing here may look at the world, and nothing after here may know what kind of device it was. */
 (() => {
   const M = SF.math, D = M.DEG; let serial = 0;
@@ -69,7 +70,7 @@
     // Home Wi-Fi is 20 MHz wide and sits on the same few channels. Drone links are narrower and hop.
     toObservations: raw => ({ observations: raw.signals.filter(s => s.width_MHz < 18).map(s => { const e = raw.noise * (1 + 4 * Math.max(0, (-80 - s.power_dBm) / 14)); return SF.observation(raw, { direction: M.dirOf(s.bearing_deg * D, s.elevation_deg * D), sigmaAz: raw.spec.sAz * e, sigmaEl: raw.spec.sEl * e, confidence: (s.power_dBm + 100) / 50, looks: 2.4, measured: { Link: s.freq_MHz, 'Signal': s.power_dBm } }); }) }) });
   /* A broadcast is a claim, so it is passed on as a position with an identity attached. The engine still wants a second witness. */
-  const RemoteIdAdapter = () => ({ name: 'Remote ID receiver', profile: { dims: ['range', 'direction'], detectionProb: .5, falsePerScan: .05 },
+  const RemoteIdAdapter = () => ({ name: 'Remote ID receiver', profile: { absolute: true, dims: ['range', 'direction'], detectionProb: .5, falsePerScan: .05 },
     // GPS error drifts, so ten messages are hardly better than one. The error bars say so.
     toObservations: raw => ({ observations: raw.messages.map(m => { const v = [m.east_m - raw.receiver.east_m, m.alt_m - raw.receiver.alt_m, -(m.north_m - raw.receiver.north_m)], r = Math.max(4, M.len(v)); return SF.observation(raw, { direction: M.norm(v), range: r, sigmaRange: 6 * raw.noise + m.speed_mps * .3, sigmaAz: (6 * raw.noise + m.speed_mps * .3) / r, sigmaEl: 9 * raw.noise / r, confidence: .7, identity: m.id, looks: 1.2, measured: { 'Says it is at': [m.east_m, m.north_m, m.alt_m] } }); }) }) });
 

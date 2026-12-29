@@ -96,7 +96,7 @@
     }
     setAir(a) {
       const e = ENV[a], u = this.sky.material.uniforms; u.a.value.set(e.top); u.b.value.set(e.low); u.s.value.set(e.sun).multiplyScalar(Math.min(1, e.si * .4)); u.n.value = a === 'night' ? 1 : 0;
-      this.scene.fog.color.set(e.fog); this.scene.fog.density = e.den; this.sun.color.set(e.sun); this.sun.intensity = e.si; this.hemi.color.set(e.sky); this.hemi.groundColor.set(e.gnd); this.hemi.intensity = e.hi; this.renderer.toneMappingExposure = e.exp; this.lit?.forEach(m => m.emissiveIntensity = a === 'night' ? 1.3 : a === 'fog' || a === 'rain' ? .35 : 0); this.wet = a === 'rain'; this.renderer.shadowMap.needsUpdate = true; this.env = e; this.air = a;
+      this.scene.fog.color.set(e.fog); this.scene.fog.density = e.den; this.sun.color.set(e.sun); this.sun.intensity = e.si; this.hemi.color.set(e.sky); this.hemi.groundColor.set(e.gnd); this.hemi.intensity = e.hi; this.renderer.toneMappingExposure = e.exp; this.lit?.forEach(m => m.emissiveIntensity = a === 'night' ? 1.3 : a === 'fog' || a === 'rain' ? .35 : 0); this.wet = a === 'rain'; this.renderer.shadowMap.needsUpdate = true; this.env = e; this.air = a; for (const id in this.feeds) this.feeds[id].t = null;
     }
     /* Everything that moves, one mesh each, made when it shows up. Drawn bigger than life in the world view, true to size in the cameras. */
     buildDrones() { for (const o of this.movers?.values() || []) this.scene.remove(o.g); this.movers = new Map(); for (const o of this.paths?.values() || []) this.scene.remove(o); this.paths = new Map(); }
@@ -278,7 +278,7 @@
       const d = M.dirOf(c.yaw + Math.PI, c.pitch), p = this.cam.position.set(c.target.x + d[0] * c.dist, c.target.y + d[1] * c.dist, c.target.z + d[2] * c.dist); if (this.W) p.y = Math.max(p.y, this.W.height(p.x, p.z) + 2.5); this.cam.up.set(0, 1, 0); if (c.pitch > 1.5) this.cam.up.set(Math.sin(c.yaw), 0, Math.cos(c.yaw)); this.cam.lookAt(c.target); this.cam.updateMatrixWorld();
       this.split += (this.goal - this.split) * (1 - Math.exp(-dt * 6)); if (Math.abs(this.goal - this.split) < .002 && this.split !== this.goal) { this.split = this.goal; this.onsettle?.(); }
       const look = this.look && sim.sensors.find(q => q.id === this.look); this.cloudOn = !!look && /lidar|depth/.test(look.type);
-      if ((this.count_ || (!this.look && ((this.split < .999 && this.right === 'evidence') || (this.split > .001 && this.show.blobs)))) && sim.t !== this.cellT && (sim.t - (this.cellT ?? -9) > .1 || sim.t < this.cellT)) { this.drawCells(sim); this.cellT = sim.t; }
+      if ((this.counting || (!this.look && ((this.split < .999 && this.right === 'evidence') || (this.split > .001 && this.show.blobs)))) && sim.t !== this.cellT && (sim.t - (this.cellT ?? -9) > .1 || sim.t < this.cellT)) { this.drawCells(sim); this.cellT = sim.t; }
       if (look && this.cloudOn) this.fillCloud(sim, look);
       this.drawObservations(sim); this.drawTracks(sim, tracks, lead, picked);
       const sx = G.x + G.w * this.split, side = x => this.split > .001 && x < sx ? this.left : this.right; for (const q of sim.sensors) { const v = this.sens[q.id]; const x = this.place(v.b, M.add(q.survey.p, [0, 4.5, 0]), !look && v.g.visible); if (!look && side(x) === 'objects') v.b.style.display = 'none'; v.b.classList.toggle('off', !q.enabled); }
