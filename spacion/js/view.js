@@ -71,9 +71,9 @@
         inst(stem, W.trees, bark, t => [t.y + t.h * .2, t.h * .35, t.h * .45, '#4b4034']); inst(cone, pine, green, t => [t.y + t.h * .45, t.r, t.h * .6, pg(t)]); inst(cone, pine, green, t => [t.y + t.h * .74, t.r * .68, t.h * .52, pg(t)]); inst(ball, leaf, green, t => [t.y + t.h * .62, t.r * 1.15, t.h * .36, lg(t)]);
         // buildings
         for (const b of W.buildings) {
-          const box = new T.BoxGeometry(b.w, b.h, b.d); let o;
+          const box = new T.BoxGeometry(b.w, b.h, b.d); let o; if (b.kind !== 'glass') { box.clearGroups(); box.addGroup(0, 12, 0); box.addGroup(24, 12, 0); box.addGroup(12, 12, 1); }
           if (b.kind === 'glass') { o = add(box, new T.MeshStandardMaterial({ color: '#8fb9c9', roughness: .08, metalness: .55, transparent: true, opacity: .42 }), false); const L = []; const hw = b.w / 2, hd = b.d / 2, hh = b.h / 2; for (let y = 0; y <= 5; y++) { const v = -hh + b.h * y / 5; L.push(-hw, v, -hd, hw, v, -hd, hw, v, -hd, hw, v, hd, hw, v, hd, -hw, v, hd, -hw, v, hd, -hw, v, -hd); } for (let i = 0; i <= 8; i++) { const v = -hw + b.w * i / 8; L.push(v, -hh, -hd, v, hh, -hd, v, -hh, hd, v, hh, hd); } for (let i = 0; i <= 6; i++) { const v = -hd + b.d * i / 6; L.push(-hw, -hh, v, -hw, hh, v, hw, -hh, v, hw, hh, v); } const lg = new T.BufferGeometry(); lg.setAttribute('position', new T.Float32BufferAttribute(L, 3)); o.add(new T.LineSegments(lg, new T.LineBasicMaterial({ color: '#2f434c' }))); }
-          else { const wall = this.windows(b), roof = new T.MeshStandardMaterial({ color: b.kind === 'brick' ? '#5d5552' : '#6d7170', roughness: 1 }); o = add(box, [wall, wall, roof, roof, wall, wall]); this.lit.push(wall); const cap = new T.Mesh(new T.BoxGeometry(b.w * .3, 1.8, b.d * .26), roof); cap.position.set(b.w * .14, b.h / 2 + .9, -b.d * .1); cap.castShadow = true; o.add(cap); }
+          else { const wall = this.windows(b), roof = new T.MeshStandardMaterial({ color: b.kind === 'brick' ? '#5d5552' : '#6d7170', roughness: 1 }); o = add(box, [wall, roof]); this.lit.push(wall); const cap = new T.Mesh(new T.BoxGeometry(b.w * .3, 1.8, b.d * .26), roof); cap.position.set(b.w * .14, b.h / 2 + .9, -b.d * .1); cap.castShadow = true; o.add(cap); }
           o.position.set(b.x, b.y + b.h / 2, b.z); this.warm(o, b.kind === 'glass' ? .3 : .42); o.children.forEach(c => c.isMesh && this.warm(c, .75));
         }
       }
@@ -109,9 +109,11 @@
       else if (d.is === 'bird') { const m = d.type === 'Crow' ? P.crow : P.bird, b = add(P.hull, m); b.scale.set(.32, .3, 1.1); const L = add(P.wing, m), R = add(P.wing, m); R.scale.x = -1; g.userData.wings = [L, R]; g.userData.size = [d.span * 2.6, d.span]; }
       else if (d.model === 'wing') { add(P.delta, P.pale); const b = add(P.hull, P.body); b.scale.set(.3, .3, .8); g.userData.size = [2.6 + d.span * 2.2, d.span]; }
       else { const n = d.model === 'heavy' ? 6 : 4, h = add(P.hull, d.model === 'mini' ? P.pale : P.body); h.scale.set(1, .55, 1.5); for (let k = 0; k < n; k++) { const a = (k + .5) * 2 * Math.PI / n, m = add(P.arm, P.body); m.scale.x = .5; m.rotation.y = Math.PI / 2 - a; m.position.set(Math.sin(a) * .25, 0, Math.cos(a) * .25); const r = add(P.rot, P.disc); r.rotation.x = -Math.PI / 2; r.position.set(Math.sin(a) * .5, .09, Math.cos(a) * .5); const l = add(P.lamp, this.lamps ??= new T.MeshBasicMaterial({ color: '#8dff9a' })); l.position.set(Math.sin(a) * .5, -.05, Math.cos(a) * .5); } g.userData.size = [2.6 + d.span * 2.2, d.span]; }
+      for (const m of new Set(g.children.map(o => o.material))) { const L = g.children.filter(o => o.material === m && !(g.userData.wings || []).includes(o)); if (L.length < 2) continue; const P3 = [], N3 = [], v = new T.Vector3(); for (const o of L) { o.updateMatrix(); const q = o.geometry, a = q.attributes.position, b = q.attributes.normal, ix = q.index; for (let i = 0; i < (ix ? ix.count : a.count); i++) { const k = ix ? ix.getX(i) : i; P3.push(...v.fromBufferAttribute(a, k).applyMatrix4(o.matrix)); N3.push(...v.fromBufferAttribute(b, k).transformDirection(o.matrix)); } g.remove(o); } const q = new T.BufferGeometry(); q.setAttribute('position', new T.Float32BufferAttribute(P3, 3)); q.setAttribute('normal', new T.Float32BufferAttribute(N3, 3)); g.add(new T.Mesh(q, m)); }
       g.traverse(o => { if (o.isMesh) this.warm(o, d.is === 'bird' ? .8 : d.is === 'car' ? 1 : 1.6); }); this.scene.add(g); return g;
     }
     move(sim, lead) {
+      if (sim.t !== this.pastT) { if (sim.t < this.pastT) this.past = []; this.pastT = sim.t; (this.past ??= []).push({ t: sim.t, at: new Map([...sim.drones, ...sim.birds, ...sim.cars].map(d => [d, d.p])) }); if (this.past.length > 14) this.past.shift(); }
       const live = new Set(), all = [...sim.drones, ...sim.birds, ...sim.cars];
       for (const d of all) {
         live.add(d); let o = this.movers.get(d); if (!o) this.movers.set(d, o = { g: this.mesh(d) }); const g = o.g; g.position.set(d.p[0] + d.v[0] * lead, d.p[1] + d.v[1] * lead, d.p[2] + d.v[2] * lead); const h = Math.atan2(d.v[0], d.v[2]);
@@ -120,6 +122,9 @@
       }
       for (const [d, o] of this.movers) if (!live.has(d)) { this.scene.remove(o.g); this.movers.delete(d); }
     }
+    /* put everything back where it was when a camera took its picture */
+    then(t) { const L = this.past || [], q = L.reduce((a, b) => Math.abs(b.t - t) < Math.abs(a.t - t) ? b : a, L[0]); if (q) for (const [d, o] of this.movers) { const p = q.at.get(d); if (p) { o.now = o.g.position.toArray(); o.g.position.set(...p); } } }
+    back() { for (const o of this.movers.values()) if (o.now) { o.g.position.set(...o.now); o.now = null; } }
     size(real) { for (const o of this.movers.values()) o.g.scale.setScalar(o.g.userData.size[real ? 1 : 0]); }
     /* The truth, drawn only for comparing: where each drone really went and really is. */
     truth(sim, tracks, lead, picked) {
@@ -203,12 +208,12 @@
       this.cloud = new T.Points(g, new T.ShaderMaterial({ transparent: true, depthWrite: true, uniforms: { k: { value: 1 } }, vertexShader: 'attribute vec3 col;uniform float k;varying vec3 c;void main(){c=col;vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_PointSize=clamp(1.1*k/-p.z,2.2*k/900.,9.*k/900.);}', fragmentShader: 'varying vec3 c;void main(){vec2 q=gl_PointCoord-.5;if(dot(q,q)>.25)discard;gl_FragColor=vec4(c,1.);}' })); this.cloud.frustumCulled = false; this.cloud.visible = false; this.scene.add(this.cloud);
     }
     target(id, w, h) { let f = this.feeds[id]; w = Math.max(16, w | 0); h = Math.max(16, h | 0); if (!f) f = this.feeds[id] = { rt: new T.WebGLRenderTarget(w, h, { type: T.HalfFloatType, ...(id.length > 5 ? { magFilter: T.NearestFilter, minFilter: T.NearestFilter } : {}) }) }; if (f.w !== w || f.h !== h) { f.rt.setSize(w, h); f.w = w; f.h = h; } return f; }
-    renderEye(s, w, h, crop) {
+    renderEye(s, w, h, crop, t) {
       const f = this.target(crop ? s.id + crop.n : s.id, w, h), c = this.fcam, m = s.mount, R = s.R, hot = s.type === 'thermal', F = this.scene.fog, keep = [F.color.clone(), F.density];
       c.aspect = s.px[0] / s.px[1]; c.fov = 2 * Math.atan(s.px[1] / 2 / s.focal()) / M.DEG; if (crop) c.setViewOffset(s.px[0], s.px[1], crop.u - w / 2, crop.v - h / 2, w, h); else c.clearViewOffset(); c.updateProjectionMatrix(); c.position.set(...m.p); c.up.set(...M.apply(R, [0, 1, 0])); c.lookAt(...M.add(m.p, M.apply(R, [0, 0, 1]), 10)); c.updateMatrixWorld();
       this.lens('world'); this.glow.visible = this.over.visible = this.sensors3.visible = false; const rf = this.refs.o.visible; this.refs.o.visible = this.refs.p.visible = false; this.sky.position.copy(c.position);
-      this.size(true); for (const o of this.paths.values()) o.visible = false; if (hot) { this.swap(true); this.sky.visible = false; F.color.set('#050505'); F.density *= .45; }
-      const r = this.renderer; r.setRenderTarget(f.rt); r.setClearColor(hot ? '#020202' : INK, 1); r.clear(); r.render(this.scene, c); r.setRenderTarget(null); r.setClearColor(INK, 1); this.size(false);
+      if (t != null) this.then(t); this.size(true); for (const o of this.paths.values()) o.visible = false; if (hot) { this.swap(true); this.sky.visible = false; F.color.set('#050505'); F.density *= .45; }
+      const r = this.renderer; r.setRenderTarget(f.rt); r.setClearColor(hot ? '#020202' : INK, 1); r.clear(); r.render(this.scene, c); r.setRenderTarget(null); r.setClearColor(INK, 1); this.size(false); if (t != null) { this.back(); f.t = t; }
       this.refs.o.visible = this.refs.p.visible = rf; if (hot) { this.swap(false); F.color.copy(keep[0]); F.density = keep[1]; }
     }
     paintEye(s, box, id = s.id) { const q = s.type === 'thermal' ? this.qHeat : this.qEye, r = this.renderer, y = this.hh - box.y - box.h; q.m.uniforms.t.value = this.feeds[id].rt.texture; q.m.uniforms.s.value = (this.turn % 97) / 7; q.m.uniforms.n.value = this.air === 'night' ? .05 : .012; r.setScissorTest(true); r.setViewport(box.x, y, box.w, box.h); r.setScissor(box.x, y, box.w, box.h); r.render(q.sc, this.quadCam); }
@@ -273,18 +278,18 @@
       const d = M.dirOf(c.yaw + Math.PI, c.pitch), p = this.cam.position.set(c.target.x + d[0] * c.dist, c.target.y + d[1] * c.dist, c.target.z + d[2] * c.dist); if (this.W) p.y = Math.max(p.y, this.W.height(p.x, p.z) + 2.5); this.cam.up.set(0, 1, 0); if (c.pitch > 1.5) this.cam.up.set(Math.sin(c.yaw), 0, Math.cos(c.yaw)); this.cam.lookAt(c.target); this.cam.updateMatrixWorld();
       this.split += (this.goal - this.split) * (1 - Math.exp(-dt * 6)); if (Math.abs(this.goal - this.split) < .002 && this.split !== this.goal) { this.split = this.goal; this.onsettle?.(); }
       const look = this.look && sim.sensors.find(q => q.id === this.look); this.cloudOn = !!look && /lidar|depth/.test(look.type);
-      if (sim.t !== this.cellT && (sim.t - (this.cellT ?? -9) > .1 || sim.t < this.cellT)) { this.drawCells(sim); this.cellT = sim.t; }
+      if ((this.count_ || (!this.look && ((this.split < .999 && this.right === 'evidence') || (this.split > .001 && this.show.blobs)))) && sim.t !== this.cellT && (sim.t - (this.cellT ?? -9) > .1 || sim.t < this.cellT)) { this.drawCells(sim); this.cellT = sim.t; }
       if (look && this.cloudOn) this.fillCloud(sim, look);
       this.drawObservations(sim); this.drawTracks(sim, tracks, lead, picked);
       const sx = G.x + G.w * this.split, side = x => this.split > .001 && x < sx ? this.left : this.right; for (const q of sim.sensors) { const v = this.sens[q.id]; const x = this.place(v.b, M.add(q.survey.p, [0, 4.5, 0]), !look && v.g.visible); if (!look && side(x) === 'objects') v.b.style.display = 'none'; v.b.classList.toggle('off', !q.enabled); }
       // little camera feeds take turns, one per frame
-      const all = tiles.filter(t => t.s.enabled), eyes = all.filter(t => t.s.id !== this.look), up = eyes[this.turn % Math.max(1, eyes.length)]; const bigEye = look?.focal && look.type !== 'event' && this.eyeBox ? look : null;
-      for (const t of eyes) if (t === up || !this.feeds[t.s.id]) this.renderEye(t.s, t.w * this.dpr, t.h * this.dpr); if (bigEye) this.renderEye(bigEye, this.eyeBox.w * this.dpr, this.eyeBox.h * this.dpr);
+      const all = tiles.filter(t => t.s.enabled), eyes = all.filter(t => t.s.id !== this.look), shot = id => sim.lastRaw[id]?.t, due = eyes.filter(t => shot(t.s.id) !== this.feeds[t.s.id]?.t), up = due[this.turn % Math.max(1, due.length)]; const bigEye = look?.focal && look.type !== 'event' && this.eyeBox ? look : null;
+      for (const t of eyes) if (t === up || !this.feeds[t.s.id]) this.renderEye(t.s, t.w * this.dpr, t.h * this.dpr, null, shot(t.s.id)); if (bigEye && (shot(bigEye.id) !== this.feeds[bigEye.id]?.t || this.feeds[bigEye.id].w !== (this.eyeBox.w * this.dpr | 0))) this.renderEye(bigEye, this.eyeBox.w * this.dpr, this.eyeBox.h * this.dpr, null, shot(bigEye.id));
       const k = this.hh * r.getPixelRatio() / (2 * Math.tan(this.cam.fov * M.DEG / 2)); this.glow.material.uniforms.k.value = this.cloud.material.uniforms.k.value = k; this.sky.position.copy(this.cam.position);
       r.setScissorTest(false); r.setViewport(0, 0, this.w, this.hh); r.clear();
       const pane = (kind, x0, x1) => { if (x1 - x0 < 1) return; this.lens(kind); r.setScissorTest(true); r.setScissor(x0, 0, x1 - x0, this.hh); r.render(this.scene, this.cam); };
       if (this.look) { if (this.cloudOn) pane('cloud', 0, this.w); } else if (this.split <= .001) pane(this.right, 0, this.w); else if (this.split >= .999) pane(this.left, 0, this.w); else { pane(this.left, 0, sx); pane(this.right, sx, this.w); }
-      if (bigEye) { this.paintEye(bigEye, this.eyeBox); const c = chips[this.turn % Math.max(1, chips.length)]; if (c) { this.renderEye(bigEye, c.px, c.px, c); this.lens('world'); } for (const q of chips) if (this.feeds[bigEye.id + q.n]) this.paintEye(bigEye, q, bigEye.id + q.n); } for (const t of all) if (this.feeds[t.s.id]) this.paintEye(t.s, t); r.setScissorTest(false); r.setViewport(0, 0, this.w, this.hh);
+      if (bigEye) { this.paintEye(bigEye, this.eyeBox); const c = chips.filter(q => this.feeds[bigEye.id + q.n]?.t !== shot(bigEye.id))[0]; if (c) { this.renderEye(bigEye, c.px, c.px, c, shot(bigEye.id)); this.lens('world'); } for (const q of chips) if (this.feeds[bigEye.id + q.n]) this.paintEye(bigEye, q, bigEye.id + q.n); } for (const t of all) if (this.feeds[t.s.id]) this.paintEye(t.s, t); r.setScissorTest(false); r.setViewport(0, 0, this.w, this.hh);
     }
   }
   SF.View = View;

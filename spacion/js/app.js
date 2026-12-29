@@ -126,6 +126,7 @@
     const list = raw.boxes || raw.spots || raw.plots || raw.signals || raw.messages || raw.peaks || []; return head + (list.length ? list.map((o, i) => `${i + 1}.\n  ` + tidy(o)).join('\n') : 'nothing');
   }
   function side(full) {
+    if (!full && innerWidth <= 820 && !$('side').parentNode.classList.contains('up')) { const q = app.sim.evaluator.read(), l = app.sim.evaluator.win.at(-1); if (!app.look) $('peek').textContent = `${l ? l.m : 0} of ${app.sim.drones.length} drones held, off by ${q.rmse == null ? '–' : q.rmse.toFixed(1) + ' m'}`; return; }
     if (full) $('side').scrollTop = 0; if (app.look) { $('peek').textContent = app.look === 'above' ? 'Height and colours' : 'Its data and settings'; return page(full); } const el = $('side'); if (!full && el.contains(document.activeElement) && document.activeElement.dataset?.k) { const k = document.activeElement.dataset.k, y = el.scrollTop; el.innerHTML = roster(); el.querySelector(`[data-k="${k}"]`)?.focus({ preventScroll: true }); el.scrollTop = y; } else { const y = el.scrollTop; el.innerHTML = roster(); el.scrollTop = full ? 0 : y; }
     const q = app.sim.evaluator.read(), l = app.sim.evaluator.win.at(-1); $('peek').textContent = `${l ? l.m : 0} of ${app.sim.drones.length} drones held, off by ${q.rmse == null ? '–' : q.rmse.toFixed(1) + ' m'}`; plan();
   }
